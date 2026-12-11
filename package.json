@@ -17,6 +17,8 @@
     "lint:fsd": "steiger ./src",
     "knip": "knip",
     "test": "vitest run",
+    "test:e2e": "playwright test",
+    "lhci": "lhci autorun",
     "check": "pnpm lint && pnpm typecheck && pnpm lint:fsd && pnpm knip && pnpm test",
     "prepare": "lefthook install"
   },
@@ -28,10 +30,13 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@biomejs/biome": "2.6.10",
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@feature-sliced/steiger-plugin": "^0.8.2",
+    "@lhci/cli": "0.17.0",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/postcss": "^4.3.5",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
