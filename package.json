@@ -1,0 +1,51 @@
+{
+  "name": "outlet-scout",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "biome ci .",
+    "format": "biome check --write .",
+    "typecheck": "tsc --noEmit",
+    "lint:fsd": "steiger ./src",
+    "knip": "knip",
+    "test": "vitest run",
+    "check": "pnpm lint && pnpm typecheck && pnpm lint:fsd && pnpm knip && pnpm test",
+    "prepare": "lefthook install"
+  },
+  "dependencies": {
+    "lucide-react": "^1.90.0",
+    "next": "16.5.1",
+    "next-intl": "^4.17.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.10",
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@feature-sliced/steiger-plugin": "^0.8.2",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.2.0",
+    "knip": "^6.55.0",
+    "lefthook": "^2.3.2",
+    "steiger": "^0.10.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

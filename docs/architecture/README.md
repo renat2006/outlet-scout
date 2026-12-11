@@ -53,17 +53,17 @@ flowchart TB
 
 ## 3. Data Model Overview
 
-| Entity | Purpose | Key Attributes |
-| :--- | :--- | :--- |
-| `countries` | Active and planned markets | `id`, `iso_code`, `name_i18n`, `currency`, `default_locale`, `is_active` |
-| `cities` | Zero-code selectable cities | `id`, `country_id`, `name_i18n`, `center_lat`, `center_lng`, `default_zoom`, `archived_at` |
-| `outlets` | Physical retail points (distinct from visits) | `id`, `city_id`, `name`, `mall_name`, `floor_unit`, `place_id`, `geom (Point 4326)` |
-| `visits` | Individual field audit records | `id`, `client_submission_id (UUID)`, `outlet_id`, `agent_id`, `is_multibrand`, `sales_total`, `sales_installment`, `installment_status`, `sales_source`, `gps_distance_m`, `gps_status`, `review_status`, `created_at`, `client_created_at` |
-| `visit_brands` | Normalized smartphone brands per visit | `visit_id`, `brand_id` |
-| `visit_providers` | Country-scoped BNPL / installment services | `visit_id`, `provider_id` |
-| `media` | Photos and audio attachments | `id`, `client_media_id`, `visit_id`, `kind`, `storage_key`, `status (pending/ready)`, `duration_sec`, `consent_logged` |
-| `users` | Telegram-authenticated agents and admins | `id`, `telegram_id`, `username`, `display_name`, `role (agent/admin)`, `status (pending/active/revoked)` |
-| `sessions` | Server-verified auth sessions | `id`, `user_id`, `token_hash (SHA-256)`, `expires_at`, `last_seen_at` |
+| Entity            | Purpose                                       | Key Attributes                                                                                                                                                                                                                              |
+| :---------------- | :-------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `countries`       | Active and planned markets                    | `id`, `iso_code`, `name_i18n`, `currency`, `default_locale`, `is_active`                                                                                                                                                                    |
+| `cities`          | Zero-code selectable cities                   | `id`, `country_id`, `name_i18n`, `center_lat`, `center_lng`, `default_zoom`, `archived_at`                                                                                                                                                  |
+| `outlets`         | Physical retail points (distinct from visits) | `id`, `city_id`, `name`, `mall_name`, `floor_unit`, `place_id`, `geom (Point 4326)`                                                                                                                                                         |
+| `visits`          | Individual field audit records                | `id`, `client_submission_id (UUID)`, `outlet_id`, `agent_id`, `is_multibrand`, `sales_total`, `sales_installment`, `installment_status`, `sales_source`, `gps_distance_m`, `gps_status`, `review_status`, `created_at`, `client_created_at` |
+| `visit_brands`    | Normalized smartphone brands per visit        | `visit_id`, `brand_id`                                                                                                                                                                                                                      |
+| `visit_providers` | Country-scoped BNPL / installment services    | `visit_id`, `provider_id`                                                                                                                                                                                                                   |
+| `media`           | Photos and audio attachments                  | `id`, `client_media_id`, `visit_id`, `kind`, `storage_key`, `status (pending/ready)`, `duration_sec`, `consent_logged`                                                                                                                      |
+| `users`           | Telegram-authenticated agents and admins      | `id`, `telegram_id`, `username`, `display_name`, `role (agent/admin)`, `status (pending/active/revoked)`                                                                                                                                    |
+| `sessions`        | Server-verified auth sessions                 | `id`, `user_id`, `token_hash (SHA-256)`, `expires_at`, `last_seen_at`                                                                                                                                                                       |
 
 ---
 

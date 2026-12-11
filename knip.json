@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["app/**/*.{ts,tsx}", "steiger.config.ts", "src/shared/ui/index.ts"],
+  "project": ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx,css}", "*.{ts,mjs}"]
+}
