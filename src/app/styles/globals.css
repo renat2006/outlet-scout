@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-onest), "Onest", system-ui, -apple-system, sans-serif;
+
+  --color-bg: #ffffff;
+  --color-bg-grouped: #f5f5f7;
+  --color-fill: #f2f2f5;
+  --color-hairline: #e6e6eb;
+  --color-ink: #0b0b0f;
+  --color-ink-secondary: #6b6b76;
+  --color-ink-tertiary: #9a9aa3;
+  --color-accent: #2453ff;
+  --color-accent-pressed: #1a3fd6;
+  --color-accent-soft: #eef2ff;
+  --color-success: #16a34a;
+  --color-warning: #c2410c;
+  --color-danger: #dc2626;
+
+  --radius-mobile-card: 16px;
+  --radius-mobile-btn: 14px;
+  --radius-mobile-input: 12px;
+  --radius-desktop-card: 12px;
+  --radius-desktop-control: 8px;
+  --radius-pill: 9999px;
+
+  --shadow-float: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  dialog::backdrop {
+    background-color: rgba(11, 11, 15, 0.4);
+  }
+}

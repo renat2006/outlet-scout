@@ -6,6 +6,7 @@
 2. Follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`, `ci:`, `chore:`, `refactor:`, `test:`).
 3. Keep pull requests small and single-purpose.
 4. Ensure all local checks pass before opening a PR:
+
    ```bash
    pnpm check
    pnpm build
@@ -18,4 +19,4 @@
 - **Native HTML Components:** Build primitives in `src/shared/ui` on native HTML elements styled with Tailwind CSS v4 and `lucide-react`. Do not add Radix, Base UI, or shadcn/ui dependencies.
 - **Multilingual Safety:** Every user-facing string belongs in `messages/{en,id,ru}.json`. Never hardcode fixed widths on translated text.
 - **Public Repository Hygiene:** Never commit real environment values, API keys, server IPs, hostnames, or private infrastructure details. `.env.example` holds placeholders only.
-- **Comments:** Write clear self-documenting code; use comments only to explain non-obvious *why* decisions.
+- **Comments:** Write clear self-documenting code; use comments only to explain non-obvious _why_ decisions.

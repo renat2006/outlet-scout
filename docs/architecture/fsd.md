@@ -48,25 +48,25 @@ app -> pages -> widgets -> features -> entities -> shared
 
 ## 3. Planned Slice Map
 
-| Layer | Planned Slices | Responsibility |
-| :--- | :--- | :--- |
-| **`pages`** | `sign-in`, `agent-home`, `new-visit`, `my-visits`, `admin-visits`, `admin-locations`, `admin-team` | Screen-level composition mapped directly to App Router routes |
-| **`widgets`** | `app-shell`, `visit-list`, `visit-map`, `visit-drawer`, `visits-table`, `new-visit-wizard` | Composite layouts combining multiple features and domain entities |
-| **`features`** | `auth-telegram`, `resolve-maps-link`, `pick-location`, `fill-sales`, `upload-photos`, `record-audio`, `consent-gate`, `outbox-sync`, `filter-visits`, `review-visit`, `manage-cities`, `manage-team`, `switch-locale` | User actions, mutations, and form step interactions |
-| **`entities`** | `country`, `city`, `outlet`, `visit`, `user`, `media` | Domain types, Zod schemas, query helpers, and read-only display cards |
-| **`shared`** | `ui`, `i18n`, `lib`, `config`, `api` | Native HTML UI primitives, `next-intl` configuration, utilities, env validation |
+| Layer          | Planned Slices                                                                                                                                                                                                        | Responsibility                                                                  |
+| :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
+| **`pages`**    | `sign-in`, `agent-home`, `new-visit`, `my-visits`, `admin-visits`, `admin-locations`, `admin-team`                                                                                                                    | Screen-level composition mapped directly to App Router routes                   |
+| **`widgets`**  | `app-shell`, `visit-list`, `visit-map`, `visit-drawer`, `visits-table`, `new-visit-wizard`                                                                                                                            | Composite layouts combining multiple features and domain entities               |
+| **`features`** | `auth-telegram`, `resolve-maps-link`, `pick-location`, `fill-sales`, `upload-photos`, `record-audio`, `consent-gate`, `outbox-sync`, `filter-visits`, `review-visit`, `manage-cities`, `manage-team`, `switch-locale` | User actions, mutations, and form step interactions                             |
+| **`entities`** | `country`, `city`, `outlet`, `visit`, `user`, `media`                                                                                                                                                                 | Domain types, Zod schemas, query helpers, and read-only display cards           |
+| **`shared`**   | `ui`, `i18n`, `lib`, `config`, `api`                                                                                                                                                                                  | Native HTML UI primitives, `next-intl` configuration, utilities, env validation |
 
 ---
 
 ## 4. Route-to-Page Mapping
 
-| App Router Route | FSD Page Slice | Audience |
-| :--- | :--- | :--- |
-| `/[locale]` | `src/pages/sign-in` | Entry / Telegram sign-in |
-| `/[locale]/agent` | `src/pages/agent-home` | Field agent home & draft resume |
-| `/[locale]/agent/visits/new` | `src/pages/new-visit` | 3-step field visit wizard |
-| `/[locale]/agent/visits` | `src/pages/my-visits` | Agent history & pending outbox |
-| `/[locale]/admin/visits` | `src/pages/admin-visits` | Split-view map, drawer, table |
-| `/[locale]/admin/locations` | `src/pages/admin-locations` | Countries & cities CRUD |
-| `/[locale]/admin/team` | `src/pages/admin-team` | Telegram user roles & approval |
-| `/api/health` | Route Handler | Container & reverse proxy health check |
+| App Router Route             | FSD Page Slice              | Audience                               |
+| :--------------------------- | :-------------------------- | :------------------------------------- |
+| `/[locale]`                  | `src/pages/sign-in`         | Entry / Telegram sign-in               |
+| `/[locale]/agent`            | `src/pages/agent-home`      | Field agent home & draft resume        |
+| `/[locale]/agent/visits/new` | `src/pages/new-visit`       | 3-step field visit wizard              |
+| `/[locale]/agent/visits`     | `src/pages/my-visits`       | Agent history & pending outbox         |
+| `/[locale]/admin/visits`     | `src/pages/admin-visits`    | Split-view map, drawer, table          |
+| `/[locale]/admin/locations`  | `src/pages/admin-locations` | Countries & cities CRUD                |
+| `/[locale]/admin/team`       | `src/pages/admin-team`      | Telegram user roles & approval         |
+| `/api/health`                | Route Handler               | Container & reverse proxy health check |

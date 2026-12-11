@@ -1,30 +1,35 @@
-# AI agent rules & workspace (local only)
+# Local AI agent workspace (never commit)
 .agents/
 AGENTS.md
 CLAUDE.md
 GEMINI.md
-.cursor/
-.claude/
-.gemini/
-.windsurf/
-.codex/
 
 # Dependencies
 node_modules/
+.pnpm-store/
+.npm-cache/
 
-# Environment variables
-.env
-.env.*
-!.env.example
-
-# OS files
-.DS_Store
-
-# Build outputs
-dist/
+# Next.js build outputs
 .next/
-.vercel/
+out/
+next-env.d.ts
+*.tsbuildinfo
 
-# Testing & logs
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Test & audit artifacts
 coverage/
-*.log
+playwright-report/
+test-results/
+.lighthouseci/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/*
+!.vscode/extensions.json

@@ -1,0 +1,13 @@
+{
+  "metadata": {
+    "title": "Outlet Scout",
+    "description": "Аудит магазинов смартфонов за несколько минут."
+  },
+  "signIn": {
+    "title": "Outlet Scout",
+    "subtitle": "Аудит магазинов смартфонов за минуты",
+    "languageLabel": "Язык",
+    "continueWithTelegram": "Продолжить через Telegram",
+    "comingSoon": "Вход через Telegram скоро появится."
+  }
+}
