@@ -1,9 +1,40 @@
 name: outlet-scout
 
 services:
+  db:
+    image: postgis/postgis:17-3.5-alpine
+    restart: unless-stopped
+    command:
+      - postgres
+      - -c
+      - shared_buffers=64MB
+      - -c
+      - max_connections=30
+    environment:
+      POSTGRES_USER: scout
+      POSTGRES_DB: outlet_scout
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scout -d outlet_scout"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 384m
+    shm_size: 128m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   web:
     image: ${IMAGE:?IMAGE must be set}
     restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:${APP_PORT:?APP_PORT must be set}:3000"
     env_file:
@@ -26,3 +57,6 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+
+volumes:
+  pgdata: {}

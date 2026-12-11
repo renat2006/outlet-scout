@@ -34,7 +34,7 @@ compose() {
 
 wait_healthy() {
   local attempts=30
-  local url="http://127.0.0.1:${APP_PORT}/api/health"
+  local url="http://127.0.0.1:${APP_PORT}/api/ready"
   for ((i = 1; i <= attempts; i++)); do
     if curl -fsS --max-time 3 "${url}" >/dev/null 2>&1; then
       return 0
@@ -62,7 +62,7 @@ if ! IMAGE="${IMAGE}" compose up -d --wait; then
 fi
 
 if ! wait_healthy; then
-  echo "Health check failed on http://127.0.0.1:${APP_PORT}/api/health" >&2
+  echo "Readiness check failed on http://127.0.0.1:${APP_PORT}/api/ready" >&2
   rollback
   exit 1
 fi
@@ -79,5 +79,5 @@ done
 docker image prune -f >/dev/null 2>&1 || true
 
 echo "Deployed ${IMAGE} successfully"
-curl -fsS "http://127.0.0.1:${APP_PORT}/api/health"
+curl -fsS "http://127.0.0.1:${APP_PORT}/api/ready"
 echo

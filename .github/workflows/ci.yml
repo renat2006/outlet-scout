@@ -54,6 +54,22 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: scout
+          POSTGRES_PASSWORD: scout
+          POSTGRES_DB: outlet_scout
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U scout"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://scout:scout@127.0.0.1:5432/outlet_scout
     steps:
       - name: Checkout
         uses: actions/checkout@v7
