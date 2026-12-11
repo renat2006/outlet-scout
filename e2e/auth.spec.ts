@@ -1,22 +1,6 @@
-import { createHash, createHmac } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-
-const TEST_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN ?? "123456:ci-test-token";
-
-function signTelegramPayload(fields: Record<string, string | number>, botToken = TEST_BOT_TOKEN) {
-  const dataCheckString = Object.keys(fields)
-    .sort()
-    .map((key) => `${key}=${String(fields[key])}`)
-    .join("\n");
-  const secret = createHash("sha256").update(botToken).digest();
-  const hash = createHmac("sha256", secret).update(dataCheckString).digest("hex");
-  return { ...fields, hash };
-}
-
-function encodeFragment(payload: Record<string, unknown>): string {
-  return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
-}
+import { encodeFragment, loginAs, signTelegramPayload } from "./helpers/telegram";
 
 test("unauthenticated /ru/app redirects to /ru", async ({ page }) => {
   await page.goto("/ru/app", { waitUntil: "networkidle" });
@@ -35,18 +19,12 @@ test("signed Telegram callback creates admin session, passes layout/a11y checks,
   page,
   isMobile,
 }) => {
-  const payload = signTelegramPayload({
-    id: 1001,
-    first_name: "Test",
-    username: "test_admin",
-    auth_date: Math.floor(Date.now() / 1000),
-  });
+  await loginAs(page, { id: 1001, firstName: "Test", username: "test_admin", locale: "ru" });
 
-  await page.goto(`/ru/auth/telegram#tgAuthResult=${encodeFragment(payload)}`);
-
-  await expect(page).toHaveURL(/\/ru\/app$/);
   await expect(page.getByRole("heading", { name: /Test/ })).toBeVisible();
   await expect(page.getByText("Администратор")).toBeVisible();
+  const adminLink = page.getByRole("link", { name: "Страны и города" });
+  await expect(adminLink).toHaveAttribute("href", "/ru/admin/geo");
 
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,

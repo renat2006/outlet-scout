@@ -92,6 +92,12 @@ export async function getCurrentSession(): Promise<CurrentSession | null> {
   }
 }
 
+export async function getAdminSession(): Promise<CurrentSession | null> {
+  const session = await getCurrentSession();
+  if (session?.user.role !== "admin") return null;
+  return session;
+}
+
 export async function revokeSession(token: string): Promise<void> {
   if (!token || !getServerEnv().DATABASE_URL) return;
   try {

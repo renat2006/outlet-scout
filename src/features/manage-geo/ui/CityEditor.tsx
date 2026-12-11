@@ -1,0 +1,210 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useActionState, useEffect, useState } from "react";
+import type { CitySummary } from "@/entities/geo";
+import { parseGoogleMapsCoordinates } from "@/shared/lib";
+import { Button, ExternalLink, Select, Sheet, Switch, TextField } from "@/shared/ui";
+import { saveCity } from "../api/actions";
+import { INITIAL_GEO_ACTION_STATE } from "../model/action-state";
+
+interface CityEditorProps {
+  open: boolean;
+  onClose: () => void;
+  countryId: string;
+  city: CitySummary | null;
+  defaultLat?: number;
+  defaultLng?: number;
+  onSaved?: () => void;
+}
+
+const ZOOM_OPTIONS = Array.from({ length: 16 }, (_, index) => {
+  const value = String(index + 3);
+  return { value, label: value };
+});
+
+export function CityEditor({
+  open,
+  onClose,
+  countryId,
+  city,
+  defaultLat,
+  defaultLng,
+  onSaved,
+}: CityEditorProps) {
+  const t = useTranslations("admin");
+  const [state, formAction, isPending] = useActionState(saveCity, INITIAL_GEO_ACTION_STATE);
+
+  const [nameEn, setNameEn] = useState(city?.nameI18n.en ?? "");
+  const [nameId, setNameId] = useState(city?.nameI18n.id ?? "");
+  const [nameRu, setNameRu] = useState(city?.nameI18n.ru ?? "");
+  const [slug, setSlug] = useState(city?.slug ?? "");
+  const [mapsLink, setMapsLink] = useState("");
+  const [mapsError, setMapsError] = useState<string | undefined>(undefined);
+  const [centerLat, setCenterLat] = useState(
+    city ? String(city.centerLat) : defaultLat !== undefined ? String(defaultLat) : "",
+  );
+  const [centerLng, setCenterLng] = useState(
+    city ? String(city.centerLng) : defaultLng !== undefined ? String(defaultLng) : "",
+  );
+  const [defaultZoom, setDefaultZoom] = useState(String(city?.defaultZoom ?? 12));
+  const [isActive, setIsActive] = useState(city ? city.isActive : true);
+
+  useEffect(() => {
+    if (!state.ok) return;
+    if (onSaved) {
+      onSaved();
+    } else {
+      onClose();
+    }
+  }, [state.ok, onSaved, onClose]);
+
+  const handleMapsLinkChange = (value: string) => {
+    setMapsLink(value);
+    if (!value.trim()) {
+      setMapsError(undefined);
+      return;
+    }
+    const parsed = parseGoogleMapsCoordinates(value);
+    if (parsed) {
+      setCenterLat(String(parsed.lat));
+      setCenterLng(String(parsed.lng));
+      setMapsError(undefined);
+    } else {
+      setMapsError(t("errors.parseFailed"));
+    }
+  };
+
+  const fieldError = (key: string) => {
+    const code = state.fieldErrors?.[key];
+    return code ? t(`errors.${code}`) : undefined;
+  };
+
+  const hasValidCoords =
+    centerLat.trim() !== "" &&
+    centerLng.trim() !== "" &&
+    Number.isFinite(Number(centerLat)) &&
+    Number.isFinite(Number(centerLng));
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={city ? t("geo.editCityTitle") : t("geo.addCityTitle")}
+      closeLabel={t("geo.cancel")}
+    >
+      <form action={formAction} className="flex max-h-[75dvh] flex-col gap-4 overflow-y-auto pr-1">
+        <input type="hidden" name="countryId" value={countryId} />
+        {city ? <input type="hidden" name="id" value={city.id} /> : null}
+
+        <TextField
+          name="nameEn"
+          label={t("geo.fields.nameEn")}
+          value={nameEn}
+          onChange={(event) => setNameEn(event.target.value)}
+          required
+          error={fieldError("nameEn")}
+        />
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <TextField
+            name="nameId"
+            label={t("geo.fields.nameId")}
+            value={nameId}
+            onChange={(event) => setNameId(event.target.value)}
+            error={fieldError("nameId")}
+          />
+          <TextField
+            name="nameRu"
+            label={t("geo.fields.nameRu")}
+            value={nameRu}
+            onChange={(event) => setNameRu(event.target.value)}
+            error={fieldError("nameRu")}
+          />
+        </div>
+
+        <TextField
+          name="slug"
+          label={t("geo.fields.slug")}
+          value={slug}
+          onChange={(event) => setSlug(event.target.value)}
+          placeholder="surabaya"
+          helperText={t("geo.fields.slugHelper")}
+          error={fieldError("slug")}
+        />
+
+        <TextField
+          label={t("geo.fields.mapsLink")}
+          value={mapsLink}
+          onChange={(event) => handleMapsLinkChange(event.target.value)}
+          placeholder="https://www.google.com/maps/@-7.2575,112.7521,12z"
+          error={mapsError}
+        />
+
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            name="centerLat"
+            label={t("geo.fields.centerLat")}
+            inputMode="decimal"
+            value={centerLat}
+            onChange={(event) => setCenterLat(event.target.value)}
+            required
+            error={fieldError("centerLat")}
+          />
+          <TextField
+            name="centerLng"
+            label={t("geo.fields.centerLng")}
+            inputMode="decimal"
+            value={centerLng}
+            onChange={(event) => setCenterLng(event.target.value)}
+            required
+            error={fieldError("centerLng")}
+          />
+        </div>
+
+        <Select
+          name="defaultZoom"
+          label={t("geo.fields.defaultZoom")}
+          value={defaultZoom}
+          onChange={(event) => setDefaultZoom(event.target.value)}
+          options={ZOOM_OPTIONS}
+          error={fieldError("defaultZoom")}
+        />
+
+        {hasValidCoords ? (
+          <a
+            href={`https://www.google.com/maps/@${centerLat},${centerLng},${defaultZoom}z`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-accent hover:underline"
+          >
+            <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+            {t("geo.openInMaps")}
+          </a>
+        ) : null}
+
+        <Switch
+          name="isActive"
+          label={t("geo.fields.visibleToAgents")}
+          checked={isActive}
+          onChange={(event) => setIsActive(event.target.checked)}
+        />
+
+        {state.formError && !state.fieldErrors ? (
+          <p role="alert" className="text-sm text-danger">
+            {t(`errors.${state.formError}`)}
+          </p>
+        ) : null}
+
+        <div className="flex items-center justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" size="desktop" onClick={onClose}>
+            {t("geo.cancel")}
+          </Button>
+          <Button type="submit" variant="primary" size="desktop" loading={isPending}>
+            {t("geo.save")}
+          </Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}

@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import type { SessionUser } from "@/entities/session";
 import { LocaleSwitcher } from "@/features/locale-switch";
 import { SignOutButton } from "@/features/sign-out";
-import { Button } from "@/shared/ui";
+import { Button, ButtonLink } from "@/shared/ui";
 
 interface HomePageProps {
   user: SessionUser;
@@ -56,18 +56,26 @@ export function HomePage({ user, locale }: HomePageProps) {
           </div>
 
           <div className="flex w-full flex-col gap-2 pt-2">
-            <Button
-              variant="primary"
-              size="mobile"
-              fullWidth
-              disabled
-              aria-describedby="home-soon-hint"
-            >
-              {isAdmin ? t("adminSoon") : t("newVisitSoon")}
-            </Button>
-            <p id="home-soon-hint" className="text-[13px] leading-[18px] text-ink-secondary">
-              {t("soonHint")}
-            </p>
+            {isAdmin ? (
+              <ButtonLink href={`/${locale}/admin/geo`} variant="primary" size="mobile" fullWidth>
+                {t("openAdminGeo")}
+              </ButtonLink>
+            ) : (
+              <>
+                <Button
+                  variant="primary"
+                  size="mobile"
+                  fullWidth
+                  disabled
+                  aria-describedby="home-soon-hint"
+                >
+                  {t("newVisitSoon")}
+                </Button>
+                <p id="home-soon-hint" className="text-[13px] leading-[18px] text-ink-secondary">
+                  {t("soonHint")}
+                </p>
+              </>
+            )}
           </div>
         </div>
       </section>

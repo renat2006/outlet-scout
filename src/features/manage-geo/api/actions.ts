@@ -1,0 +1,286 @@
+"use server";
+
+import { eq } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { buildNameI18n, cityInputSchema, countryInputSchema } from "@/entities/geo";
+import { getAdminSession } from "@/entities/session";
+import { cities, countries, getDb } from "@/shared/db";
+import type { GeoActionState, GeoFieldErrorCode } from "../model/action-state";
+
+const uuidSchema = z.string().uuid();
+
+function isPgUniqueViolation(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const candidate = error as { code?: unknown; cause?: { code?: unknown } };
+  return candidate.code === "23505" || candidate.cause?.code === "23505";
+}
+
+function mapZodFieldErrors(
+  error: z.ZodError,
+  raw: Record<string, unknown>,
+): Record<string, GeoFieldErrorCode> {
+  const mapped: Record<string, GeoFieldErrorCode> = {};
+  for (const issue of error.issues) {
+    const key = typeof issue.path[0] === "string" ? issue.path[0] : null;
+    if (!key || mapped[key]) continue;
+    const rawVal = raw[key];
+    const isBlank =
+      rawVal === undefined ||
+      rawVal === null ||
+      (typeof rawVal === "string" && rawVal.trim() === "");
+    mapped[key] = isBlank ? "required" : "invalid";
+  }
+  return mapped;
+}
+
+function formText(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+export async function saveCountry(
+  _prevState: GeoActionState,
+  formData: FormData,
+): Promise<GeoActionState> {
+  const session = await getAdminSession();
+  if (!session) {
+    return { ok: false, formError: "forbidden" };
+  }
+
+  const rawId = formText(formData, "id").trim();
+  const id = rawId ? uuidSchema.safeParse(rawId) : null;
+  if (id && !id.success) {
+    return { ok: false, formError: "invalid" };
+  }
+
+  const rawInput = {
+    isoCode: formText(formData, "isoCode"),
+    nameEn: formText(formData, "nameEn"),
+    nameId: formText(formData, "nameId"),
+    nameRu: formText(formData, "nameRu"),
+    currency: formText(formData, "currency"),
+    defaultLocale: formText(formData, "defaultLocale"),
+    centerLat: formText(formData, "centerLat"),
+    centerLng: formText(formData, "centerLng"),
+    defaultZoom: formText(formData, "defaultZoom"),
+    isActive: formData.get("isActive") === "on",
+  };
+
+  const parsed = countryInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      formError: "invalid",
+      fieldErrors: mapZodFieldErrors(parsed.error, rawInput),
+    };
+  }
+
+  const data = parsed.data;
+  const nameI18n = buildNameI18n(data);
+  const now = new Date();
+  const db = getDb();
+
+  try {
+    if (id?.success) {
+      const [updated] = await db
+        .update(countries)
+        .set({
+          isoCode: data.isoCode,
+          nameI18n,
+          currency: data.currency,
+          defaultLocale: data.defaultLocale,
+          centerLat: data.centerLat,
+          centerLng: data.centerLng,
+          defaultZoom: data.defaultZoom,
+          isActive: data.isActive,
+          updatedAt: now,
+        })
+        .where(eq(countries.id, id.data))
+        .returning({ id: countries.id, isoCode: countries.isoCode });
+
+      if (!updated) {
+        return { ok: false, formError: "invalid" };
+      }
+
+      revalidatePath("/[locale]/admin/geo", "page");
+      return { ok: true, savedId: updated.id, savedIsoCode: updated.isoCode };
+    }
+
+    const [created] = await db
+      .insert(countries)
+      .values({
+        isoCode: data.isoCode,
+        nameI18n,
+        currency: data.currency,
+        defaultLocale: data.defaultLocale,
+        centerLat: data.centerLat,
+        centerLng: data.centerLng,
+        defaultZoom: data.defaultZoom,
+        isActive: data.isActive,
+        updatedAt: now,
+      })
+      .returning({ id: countries.id, isoCode: countries.isoCode });
+
+    revalidatePath("/[locale]/admin/geo", "page");
+    return { ok: true, savedId: created?.id, savedIsoCode: created?.isoCode };
+  } catch (error) {
+    if (isPgUniqueViolation(error)) {
+      return {
+        ok: false,
+        formError: "duplicate",
+        fieldErrors: { isoCode: "duplicate" },
+      };
+    }
+    throw error;
+  }
+}
+
+export async function setCountryArchived(
+  id: string,
+  archived: boolean,
+): Promise<{ ok: boolean; error?: "forbidden" | "invalid" }> {
+  const session = await getAdminSession();
+  if (!session) {
+    return { ok: false, error: "forbidden" };
+  }
+
+  const parsedId = uuidSchema.safeParse(id);
+  if (!parsedId.success) {
+    return { ok: false, error: "invalid" };
+  }
+
+  const now = new Date();
+  await getDb()
+    .update(countries)
+    .set({
+      archivedAt: archived ? now : null,
+      isActive: false,
+      updatedAt: now,
+    })
+    .where(eq(countries.id, parsedId.data));
+
+  revalidatePath("/[locale]/admin/geo", "page");
+  return { ok: true };
+}
+
+export async function saveCity(
+  _prevState: GeoActionState,
+  formData: FormData,
+): Promise<GeoActionState> {
+  const session = await getAdminSession();
+  if (!session) {
+    return { ok: false, formError: "forbidden" };
+  }
+
+  const rawId = formText(formData, "id").trim();
+  const id = rawId ? uuidSchema.safeParse(rawId) : null;
+  if (id && !id.success) {
+    return { ok: false, formError: "invalid" };
+  }
+
+  const rawInput = {
+    countryId: formText(formData, "countryId"),
+    slug: formText(formData, "slug"),
+    nameEn: formText(formData, "nameEn"),
+    nameId: formText(formData, "nameId"),
+    nameRu: formText(formData, "nameRu"),
+    centerLat: formText(formData, "centerLat"),
+    centerLng: formText(formData, "centerLng"),
+    defaultZoom: formText(formData, "defaultZoom"),
+    isActive: formData.get("isActive") === "on",
+  };
+
+  const parsed = cityInputSchema.safeParse(rawInput);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      formError: "invalid",
+      fieldErrors: mapZodFieldErrors(parsed.error, rawInput),
+    };
+  }
+
+  const data = parsed.data;
+  const nameI18n = buildNameI18n(data);
+  const now = new Date();
+  const db = getDb();
+
+  try {
+    if (id?.success) {
+      const [updated] = await db
+        .update(cities)
+        .set({
+          slug: data.slug,
+          nameI18n,
+          centerLat: data.centerLat,
+          centerLng: data.centerLng,
+          defaultZoom: data.defaultZoom,
+          isActive: data.isActive,
+          updatedAt: now,
+        })
+        .where(eq(cities.id, id.data))
+        .returning({ id: cities.id });
+
+      if (!updated) {
+        return { ok: false, formError: "invalid" };
+      }
+
+      revalidatePath("/[locale]/admin/geo", "page");
+      return { ok: true, savedId: updated.id };
+    }
+
+    const [created] = await db
+      .insert(cities)
+      .values({
+        countryId: data.countryId,
+        slug: data.slug,
+        nameI18n,
+        centerLat: data.centerLat,
+        centerLng: data.centerLng,
+        defaultZoom: data.defaultZoom,
+        isActive: data.isActive,
+        updatedAt: now,
+      })
+      .returning({ id: cities.id });
+
+    revalidatePath("/[locale]/admin/geo", "page");
+    return { ok: true, savedId: created?.id };
+  } catch (error) {
+    if (isPgUniqueViolation(error)) {
+      return {
+        ok: false,
+        formError: "duplicate",
+        fieldErrors: { slug: "duplicate" },
+      };
+    }
+    throw error;
+  }
+}
+
+export async function setCityArchived(
+  id: string,
+  archived: boolean,
+): Promise<{ ok: boolean; error?: "forbidden" | "invalid" }> {
+  const session = await getAdminSession();
+  if (!session) {
+    return { ok: false, error: "forbidden" };
+  }
+
+  const parsedId = uuidSchema.safeParse(id);
+  if (!parsedId.success) {
+    return { ok: false, error: "invalid" };
+  }
+
+  const now = new Date();
+  await getDb()
+    .update(cities)
+    .set({
+      archivedAt: archived ? now : null,
+      isActive: false,
+      updatedAt: now,
+    })
+    .where(eq(cities.id, parsedId.data));
+
+  revalidatePath("/[locale]/admin/geo", "page");
+  return { ok: true };
+}

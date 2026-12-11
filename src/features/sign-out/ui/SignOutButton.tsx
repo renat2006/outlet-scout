@@ -1,18 +1,19 @@
-import { Button, LogOut } from "@/shared/ui";
+import { Button, type ButtonSize, LogOut } from "@/shared/ui";
 
 interface SignOutButtonProps {
   locale: string;
   label: string;
+  size?: ButtonSize;
 }
 
-export function SignOutButton({ locale, label }: SignOutButtonProps) {
+export function SignOutButton({ locale, label, size = "mobile" }: SignOutButtonProps) {
   return (
     <form method="post" action="/api/auth/logout" className="w-full">
       <input type="hidden" name="locale" value={locale} />
       <Button
         type="submit"
         variant="secondary"
-        size="mobile"
+        size={size}
         fullWidth
         icon={<LogOut className="size-5 shrink-0" aria-hidden="true" />}
       >
