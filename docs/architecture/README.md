@@ -113,6 +113,7 @@ Deployments are fully automated from `main` using GitHub Actions:
 ## 6. Further Reading
 
 - [Feature-Sliced Design (FSD) Map](./fsd.md)
+- [Authentication, Sessions & Readiness](./auth.md)
 - [UI System & Native Components Policy](./ui.md)
 - [Resilience & Offline Architecture](./resilience.md)
 - [Quality Gates & Verification](./quality.md)

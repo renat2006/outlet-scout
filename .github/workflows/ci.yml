@@ -70,6 +70,9 @@ jobs:
           --health-retries 20
     env:
       DATABASE_URL: postgres://scout:scout@127.0.0.1:5432/outlet_scout
+      TELEGRAM_BOT_TOKEN: 123456:ci-test-token
+      ADMIN_TELEGRAM_IDS: "1001"
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3100
     steps:
       - name: Checkout
         uses: actions/checkout@v7

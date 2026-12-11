@@ -1,8 +1,13 @@
 import { useTranslations } from "next-intl";
-import { Button, Send, Store } from "@/shared/ui";
-import { LocaleSwitcher } from "./LocaleSwitcher";
+import { TelegramSignInButton } from "@/features/auth-telegram";
+import { LocaleSwitcher } from "@/features/locale-switch";
+import { Store } from "@/shared/ui";
 
-export function SignInPage() {
+interface SignInPageProps {
+  loginUrl: string | null;
+}
+
+export function SignInPage({ loginUrl }: SignInPageProps) {
   const t = useTranslations("signIn");
 
   return (
@@ -26,22 +31,11 @@ export function SignInPage() {
 
       <section className="flex w-full flex-col gap-3">
         <LocaleSwitcher label={t("languageLabel")} />
-        <Button
-          variant="primary"
-          size="mobile"
-          fullWidth
-          disabled
-          icon={<Send className="size-5 shrink-0" aria-hidden="true" />}
-          aria-describedby="telegram-coming-soon"
-        >
-          {t("continueWithTelegram")}
-        </Button>
-        <p
-          id="telegram-coming-soon"
-          className="text-center text-[13px] leading-[18px] text-ink-secondary"
-        >
-          {t("comingSoon")}
-        </p>
+        <TelegramSignInButton
+          loginUrl={loginUrl}
+          label={t("continueWithTelegram")}
+          notConfiguredHint={t("notConfigured")}
+        />
       </section>
     </main>
   );

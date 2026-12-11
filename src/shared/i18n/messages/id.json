@@ -7,7 +7,22 @@
     "title": "Outlet Scout",
     "subtitle": "Audit toko HP dalam hitungan menit",
     "languageLabel": "Bahasa",
-    "continueWithTelegram": "Lanjut dengan Telegram",
-    "comingSoon": "Masuk dengan Telegram segera hadir."
+    "continueWithTelegram": "Masuk dengan Telegram",
+    "notConfigured": "Masuk dengan Telegram belum dikonfigurasi di server ini."
+  },
+  "authCallback": {
+    "verifying": "Memverifikasi akun Telegram...",
+    "failed": "Gagal memverifikasi login Telegram.",
+    "expired": "Tautan login Telegram sudah kedaluwarsa.",
+    "retry": "Coba lagi"
+  },
+  "home": {
+    "greeting": "Halo, {name}",
+    "roleAgent": "Agen lapangan",
+    "roleAdmin": "Administrator",
+    "newVisitSoon": "Kunjungan toko baru",
+    "adminSoon": "Buka peta operasional",
+    "soonHint": "Formulir kunjungan dan peta admin akan hadir di rilis berikutnya.",
+    "signOut": "Keluar"
   }
 }
