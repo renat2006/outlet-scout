@@ -1,48 +1,65 @@
 # Outlet Scout
 
-Field agent web application for auditing smartphone retail outlets, with a live map and admin console.
+[![CI](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml)
 
-> **Status:** Research phase (architecture and stack TBD).
+Mobile-first field retail audit web application for smartphone outlets paired with a desktop map and operations console. Piloted for **Jakarta, Indonesia**, with zero-code country and city expansion, offline-first submission resilience, built-in `EN` / `ID` / `RU` localization, and non-blocking GPS proximity verification.
 
-## Overview
+- **Live App:** [https://scout.renat.site](https://scout.renat.site)
+- **Design System & Screens (Figma v2):** [Outlet Scout — Product Design](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
+- **Architecture Docs:** [docs/architecture/README.md](./docs/architecture/README.md)
 
-Field agents walk retail areas (pilot market: **Jakarta, Indonesia**) and log smartphone store visits from their phones. Admins monitor coverage on a map, inspect visit details (photos & audio), and manage countries/cities without code changes.
+---
 
-## Core Requirements
+## Stack
 
-- **Agent Form (mobile-first):**
-  - Location via map pin or Google Maps link; mall or store name.
-  - Brands carried, multibrand flag.
-  - Monthly unit sales (total) and installment sales share/count.
-  - Available installment / BNPL providers at the outlet.
-  - Photo upload/capture and audio recording (or recording link).
-- **Admin Console:**
-  - Map and list views of all visits.
-  - Visit details viewer with photos and audio playback.
-  - Dynamic management of countries and cities (no code deploy).
-- **Authentication:** Sign in via Telegram.
-- **Seed Data:** 10 real smartphone retail outlets in Jakarta.
-- **Bonus:** GPS proximity verification (check that the agent is physically near the outlet).
+- **Frontend & API:** Next.js (App Router, `standalone`), React 19, TypeScript (`strict`), Tailwind CSS v4, `next-intl` (`en` / `id` / `ru`)
+- **Architecture & UI:** Feature-Sliced Design (enforced by Steiger), native HTML components in `src/shared/ui`, `Onest` typography, `lucide-react` icons
+- **Maps:** MapLibre GL JS + OpenFreeMap vector tiles
+- **Data & Media (phased rollout):** PostgreSQL 17 + PostGIS, Drizzle ORM, S3-compatible object storage, `pg-boss` worker (`sharp` + `ffmpeg`)
+- **Auth:** Telegram Login Widget + server-verified DB sessions
+- **Quality & Delivery:** Biome 2, Steiger, Knip, Vitest + Testing Library, Playwright + axe-core, Lighthouse CI, Gitleaks, Lefthook, Docker + GitHub Actions
 
-## Deliverables
+---
 
-- Public repository (this repo)
-- Live deployed application *(TBD)*
-- 2–3 minute demo video *(TBD)*
+## Project Structure (FSD)
 
-## Repository Layout
+```text
+app/                 # Thin Next.js App Router routes (re-export from src/pages/*)
+pages/               # README placeholder preventing Pages Router collision
+src/
+├── app/             # Global styles, Tailwind v4 @theme tokens, providers, i18n setup
+├── pages/           # Screen compositions mapped 1:1 to routes
+├── widgets/         # Composite UI sections
+├── features/        # User interactions and mutations
+├── entities/        # Domain models and read-only primitives
+└── shared/          # Native HTML UI kit (ui/), i18n/, lib/, config/, api/
+docs/                # Public architecture docs and ADRs
+deploy/              # Generic production compose and rollout scripts
+```
 
-- `docs/` — project documentation.
-- `docs/decisions/` — lightweight Architecture Decision Records (ADRs).
+---
 
-## Team & Roles
+## Local Scripts
 
-*(TBD)*
+```bash
+pnpm install        # Install dependencies
+pnpm dev            # Run local development server
+pnpm check          # Biome, TypeScript, Steiger (FSD), Knip, and Vitest
+pnpm format         # Format codebase with Biome
+pnpm build          # Production standalone build
+pnpm test           # Unit & component tests
+pnpm test:e2e       # Playwright responsive + axe accessibility tests (4 viewports x 3 locales)
+pnpm lhci           # Lighthouse CI mobile audit against production build
+```
 
-## How We Used AI
+---
 
-*(TBD — to be documented as development progresses)*
+## Contribution Flow
 
-## License
+All changes land via short-lived branches and pull requests verified by CI. See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions, FSD boundaries, and local hook setup.
 
-[MIT](./LICENSE)
+---
+
+## Team & AI Usage
+
+_To be completed before final project submission (team roles and AI-assisted development workflow summary)._
