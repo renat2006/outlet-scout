@@ -1,0 +1,224 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { useActionState, useEffect, useState } from "react";
+import type { CountrySummary } from "@/entities/geo";
+import { parseGoogleMapsCoordinates } from "@/shared/lib";
+import { Button, ExternalLink, Select, Sheet, Switch, TextField } from "@/shared/ui";
+import { saveCountry } from "../api/actions";
+import { INITIAL_GEO_ACTION_STATE } from "../model/action-state";
+
+interface CountryEditorProps {
+  open: boolean;
+  onClose: () => void;
+  country: CountrySummary | null;
+  onSaved?: (isoCode: string) => void;
+}
+
+const ZOOM_OPTIONS = Array.from({ length: 17 }, (_, index) => {
+  const value = String(index + 2);
+  return { value, label: value };
+});
+
+const LOCALE_OPTIONS = [
+  { value: "en", label: "English (en)" },
+  { value: "id", label: "Bahasa Indonesia (id)" },
+  { value: "ru", label: "Русский (ru)" },
+] as const;
+
+export function CountryEditor({ open, onClose, country, onSaved }: CountryEditorProps) {
+  const t = useTranslations("admin");
+  const [state, formAction, isPending] = useActionState(saveCountry, INITIAL_GEO_ACTION_STATE);
+
+  const [isoCode, setIsoCode] = useState(country?.isoCode ?? "");
+  const [currency, setCurrency] = useState(country?.currency ?? "");
+  const [defaultLocale, setDefaultLocale] = useState(country?.defaultLocale ?? "en");
+  const [nameEn, setNameEn] = useState(country?.nameI18n.en ?? "");
+  const [nameId, setNameId] = useState(country?.nameI18n.id ?? "");
+  const [nameRu, setNameRu] = useState(country?.nameI18n.ru ?? "");
+  const [mapsLink, setMapsLink] = useState("");
+  const [mapsError, setMapsError] = useState<string | undefined>(undefined);
+  const [centerLat, setCenterLat] = useState(country ? String(country.centerLat) : "");
+  const [centerLng, setCenterLng] = useState(country ? String(country.centerLng) : "");
+  const [defaultZoom, setDefaultZoom] = useState(String(country?.defaultZoom ?? 5));
+  const [isActive, setIsActive] = useState(country ? country.isActive : true);
+
+  useEffect(() => {
+    if (!state.ok) return;
+    if (state.savedIsoCode && onSaved) {
+      onSaved(state.savedIsoCode);
+    } else {
+      onClose();
+    }
+  }, [state.ok, state.savedIsoCode, onSaved, onClose]);
+
+  const handleMapsLinkChange = (value: string) => {
+    setMapsLink(value);
+    if (!value.trim()) {
+      setMapsError(undefined);
+      return;
+    }
+    const parsed = parseGoogleMapsCoordinates(value);
+    if (parsed) {
+      setCenterLat(String(parsed.lat));
+      setCenterLng(String(parsed.lng));
+      setMapsError(undefined);
+    } else {
+      setMapsError(t("errors.parseFailed"));
+    }
+  };
+
+  const fieldError = (key: string) => {
+    const code = state.fieldErrors?.[key];
+    return code ? t(`errors.${code}`) : undefined;
+  };
+
+  const hasValidCoords =
+    centerLat.trim() !== "" &&
+    centerLng.trim() !== "" &&
+    Number.isFinite(Number(centerLat)) &&
+    Number.isFinite(Number(centerLng));
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={country ? t("geo.editCountryTitle") : t("geo.addCountryTitle")}
+      closeLabel={t("geo.cancel")}
+    >
+      <form action={formAction} className="flex max-h-[75dvh] flex-col gap-4 overflow-y-auto pr-1">
+        {country ? <input type="hidden" name="id" value={country.id} /> : null}
+
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            name="isoCode"
+            label={t("geo.fields.isoCode")}
+            value={isoCode}
+            onChange={(event) => setIsoCode(event.target.value)}
+            placeholder="ID"
+            maxLength={2}
+            required
+            error={fieldError("isoCode")}
+          />
+          <TextField
+            name="currency"
+            label={t("geo.fields.currency")}
+            value={currency}
+            onChange={(event) => setCurrency(event.target.value)}
+            placeholder="IDR"
+            maxLength={3}
+            required
+            error={fieldError("currency")}
+          />
+        </div>
+
+        <Select
+          name="defaultLocale"
+          label={t("geo.fields.defaultLocale")}
+          value={defaultLocale}
+          onChange={(event) => setDefaultLocale(event.target.value)}
+          options={LOCALE_OPTIONS}
+          error={fieldError("defaultLocale")}
+        />
+
+        <TextField
+          name="nameEn"
+          label={t("geo.fields.nameEn")}
+          value={nameEn}
+          onChange={(event) => setNameEn(event.target.value)}
+          required
+          error={fieldError("nameEn")}
+        />
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <TextField
+            name="nameId"
+            label={t("geo.fields.nameId")}
+            value={nameId}
+            onChange={(event) => setNameId(event.target.value)}
+            error={fieldError("nameId")}
+          />
+          <TextField
+            name="nameRu"
+            label={t("geo.fields.nameRu")}
+            value={nameRu}
+            onChange={(event) => setNameRu(event.target.value)}
+            error={fieldError("nameRu")}
+          />
+        </div>
+
+        <TextField
+          label={t("geo.fields.mapsLink")}
+          value={mapsLink}
+          onChange={(event) => handleMapsLinkChange(event.target.value)}
+          placeholder="https://www.google.com/maps/@-2.5,118.0,5z"
+          error={mapsError}
+        />
+
+        <div className="grid grid-cols-2 gap-3">
+          <TextField
+            name="centerLat"
+            label={t("geo.fields.centerLat")}
+            inputMode="decimal"
+            value={centerLat}
+            onChange={(event) => setCenterLat(event.target.value)}
+            required
+            error={fieldError("centerLat")}
+          />
+          <TextField
+            name="centerLng"
+            label={t("geo.fields.centerLng")}
+            inputMode="decimal"
+            value={centerLng}
+            onChange={(event) => setCenterLng(event.target.value)}
+            required
+            error={fieldError("centerLng")}
+          />
+        </div>
+
+        <Select
+          name="defaultZoom"
+          label={t("geo.fields.defaultZoom")}
+          value={defaultZoom}
+          onChange={(event) => setDefaultZoom(event.target.value)}
+          options={ZOOM_OPTIONS}
+          error={fieldError("defaultZoom")}
+        />
+
+        {hasValidCoords ? (
+          <a
+            href={`https://www.google.com/maps/@${centerLat},${centerLng},${defaultZoom}z`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-accent hover:underline"
+          >
+            <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+            {t("geo.openInMaps")}
+          </a>
+        ) : null}
+
+        <Switch
+          name="isActive"
+          label={t("geo.fields.active")}
+          checked={isActive}
+          onChange={(event) => setIsActive(event.target.checked)}
+        />
+
+        {state.formError && !state.fieldErrors ? (
+          <p role="alert" className="text-sm text-danger">
+            {t(`errors.${state.formError}`)}
+          </p>
+        ) : null}
+
+        <div className="flex items-center justify-end gap-2 pt-2">
+          <Button type="button" variant="secondary" size="desktop" onClick={onClose}>
+            {t("geo.cancel")}
+          </Button>
+          <Button type="submit" variant="primary" size="desktop" loading={isPending}>
+            {t("geo.save")}
+          </Button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}

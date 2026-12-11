@@ -21,8 +21,69 @@
     "roleAgent": "Field agent",
     "roleAdmin": "Administrator",
     "newVisitSoon": "New store visit",
-    "adminSoon": "Open operations map",
-    "soonHint": "Store visits and admin map are coming in the next release.",
+    "openAdminGeo": "Countries & cities",
+    "soonHint": "Store visits are coming in the next release.",
     "signOut": "Sign out"
+  },
+  "admin": {
+    "nav": {
+      "label": "Admin navigation",
+      "visits": "Visits",
+      "geo": "Countries & cities",
+      "team": "Team",
+      "soon": "soon"
+    },
+    "status": {
+      "active": "Active",
+      "hidden": "Hidden",
+      "archived": "Archived",
+      "visibleToAgents": "Visible to agents"
+    },
+    "geo": {
+      "title": "Countries & cities",
+      "subtitle": "Manage active markets and cities without code deployments.",
+      "countriesHeading": "Countries",
+      "citiesHeading": "Cities",
+      "emptyCountries": "No countries configured yet.",
+      "emptyCities": "No cities added for this country yet.",
+      "cityCount": "{count, plural, one {# city} other {# cities}}",
+      "outletCount": "{count, plural, one {# outlet} other {# outlets}}",
+      "addCountry": "Add country",
+      "editCountry": "Edit country",
+      "addCity": "Add city",
+      "edit": "Edit",
+      "archive": "Archive",
+      "restore": "Restore",
+      "save": "Save",
+      "cancel": "Cancel",
+      "addCountryTitle": "Add country",
+      "editCountryTitle": "Edit country",
+      "addCityTitle": "Add city",
+      "editCityTitle": "Edit city",
+      "openInMaps": "Open in Google Maps",
+      "fields": {
+        "isoCode": "ISO code",
+        "currency": "Currency",
+        "defaultLocale": "Default language",
+        "nameEn": "Name (English)",
+        "nameId": "Name (Indonesian)",
+        "nameRu": "Name (Russian)",
+        "slug": "Slug",
+        "slugHelper": "Leave blank to generate from English name.",
+        "mapsLink": "Paste Google Maps link",
+        "centerLat": "Latitude",
+        "centerLng": "Longitude",
+        "defaultZoom": "Default map zoom",
+        "active": "Active",
+        "visibleToAgents": "Visible to agents"
+      }
+    },
+    "errors": {
+      "required": "Required field",
+      "invalid": "Check the value format",
+      "duplicate": "Already exists",
+      "forbidden": "Admin access required",
+      "parseFailed": "Could not read coordinates from this link"
+    }
   }
 }

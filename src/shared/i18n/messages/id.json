@@ -21,8 +21,69 @@
     "roleAgent": "Agen lapangan",
     "roleAdmin": "Administrator",
     "newVisitSoon": "Kunjungan toko baru",
-    "adminSoon": "Buka peta operasional",
-    "soonHint": "Formulir kunjungan dan peta admin akan hadir di rilis berikutnya.",
+    "openAdminGeo": "Negara & kota",
+    "soonHint": "Formulir kunjungan toko akan hadir di rilis berikutnya.",
     "signOut": "Keluar"
+  },
+  "admin": {
+    "nav": {
+      "label": "Navigasi admin",
+      "visits": "Kunjungan",
+      "geo": "Negara & kota",
+      "team": "Tim",
+      "soon": "segera"
+    },
+    "status": {
+      "active": "Aktif",
+      "hidden": "Tersembunyi",
+      "archived": "Diarsipkan",
+      "visibleToAgents": "Tampil untuk agen"
+    },
+    "geo": {
+      "title": "Negara & kota",
+      "subtitle": "Kelola pasar aktif dan kota tanpa deploy kode.",
+      "countriesHeading": "Negara",
+      "citiesHeading": "Kota",
+      "emptyCountries": "Belum ada negara.",
+      "emptyCities": "Belum ada kota untuk negara ini.",
+      "cityCount": "{count, plural, other {# kota}}",
+      "outletCount": "{count, plural, other {# toko}}",
+      "addCountry": "Tambah negara",
+      "editCountry": "Edit negara",
+      "addCity": "Tambah kota",
+      "edit": "Edit",
+      "archive": "Arsipkan",
+      "restore": "Pulihkan",
+      "save": "Simpan",
+      "cancel": "Batal",
+      "addCountryTitle": "Tambah negara",
+      "editCountryTitle": "Edit negara",
+      "addCityTitle": "Tambah kota",
+      "editCityTitle": "Edit kota",
+      "openInMaps": "Buka di Google Maps",
+      "fields": {
+        "isoCode": "Kode ISO",
+        "currency": "Mata uang",
+        "defaultLocale": "Bahasa bawaan",
+        "nameEn": "Nama (Inggris)",
+        "nameId": "Nama (Indonesia)",
+        "nameRu": "Nama (Rusia)",
+        "slug": "Slug",
+        "slugHelper": "Kosongkan untuk membuat otomatis dari nama Inggris.",
+        "mapsLink": "Tempel tautan Google Maps",
+        "centerLat": "Lintang (Lat)",
+        "centerLng": "Bujur (Lng)",
+        "defaultZoom": "Zoom peta bawaan",
+        "active": "Aktif",
+        "visibleToAgents": "Tampil untuk agen"
+      }
+    },
+    "errors": {
+      "required": "Wajib diisi",
+      "invalid": "Periksa format isian",
+      "duplicate": "Sudah terdaftar",
+      "forbidden": "Perlu akses admin",
+      "parseFailed": "Koordinat tidak ditemukan pada tautan ini"
+    }
   }
 }

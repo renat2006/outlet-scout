@@ -1,3 +1,4 @@
+export { listCitiesWithOutletCounts, listCountriesWithCityCounts } from "./api/geo.server";
 export {
   buildNameI18n,
   type CityInput,
@@ -7,3 +8,4 @@ export {
   localizedName,
   slugifyCityName,
 } from "./model/schemas";
+export type { CitySummary, CountrySummary } from "./model/types";

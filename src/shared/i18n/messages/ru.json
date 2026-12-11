@@ -21,8 +21,69 @@
     "roleAgent": "Полевой агент",
     "roleAdmin": "Администратор",
     "newVisitSoon": "Новый визит в точку",
-    "adminSoon": "Открыть карту и визиты",
-    "soonHint": "Форма визита и админ-карта появятся в следующем обновлении.",
+    "openAdminGeo": "Страны и города",
+    "soonHint": "Форма визита появится в следующем обновлении.",
     "signOut": "Выйти"
+  },
+  "admin": {
+    "nav": {
+      "label": "Навигация админки",
+      "visits": "Визиты",
+      "geo": "Страны и города",
+      "team": "Команда",
+      "soon": "скоро"
+    },
+    "status": {
+      "active": "Активна",
+      "hidden": "Скрыта",
+      "archived": "В архиве",
+      "visibleToAgents": "Виден агентам"
+    },
+    "geo": {
+      "title": "Страны и города",
+      "subtitle": "Управляйте рынками и городами без выкатки кода.",
+      "countriesHeading": "Страны",
+      "citiesHeading": "Города",
+      "emptyCountries": "Страны ещё не добавлены.",
+      "emptyCities": "В этой стране пока нет городов.",
+      "cityCount": "{count, plural, one {# город} few {# города} many {# городов} other {# города}}",
+      "outletCount": "{count, plural, one {# точка} few {# точки} many {# точек} other {# точки}}",
+      "addCountry": "Добавить страну",
+      "editCountry": "Редактировать страну",
+      "addCity": "Добавить город",
+      "edit": "Изменить",
+      "archive": "В архив",
+      "restore": "Восстановить",
+      "save": "Сохранить",
+      "cancel": "Отмена",
+      "addCountryTitle": "Новая страна",
+      "editCountryTitle": "Редактировать страну",
+      "addCityTitle": "Новый город",
+      "editCityTitle": "Редактировать город",
+      "openInMaps": "Открыть в Google Maps",
+      "fields": {
+        "isoCode": "Код ISO",
+        "currency": "Валюта",
+        "defaultLocale": "Язык по умолчанию",
+        "nameEn": "Название (English)",
+        "nameId": "Название (Indonesian)",
+        "nameRu": "Название (Русский)",
+        "slug": "Slug",
+        "slugHelper": "Оставьте пустым — сгенерируется из английского названия.",
+        "mapsLink": "Вставьте ссылку Google Maps",
+        "centerLat": "Широта (lat)",
+        "centerLng": "Долгота (lng)",
+        "defaultZoom": "Масштаб карты",
+        "active": "Активна",
+        "visibleToAgents": "Виден агентам"
+      }
+    },
+    "errors": {
+      "required": "Обязательное поле",
+      "invalid": "Проверьте формат значения",
+      "duplicate": "Уже существует",
+      "forbidden": "Нужны права администратора",
+      "parseFailed": "Не удалось извлечь координаты из ссылки"
+    }
   }
 }
