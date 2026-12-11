@@ -7,7 +7,22 @@
     "title": "Outlet Scout",
     "subtitle": "Аудит магазинов смартфонов за минуты",
     "languageLabel": "Язык",
-    "continueWithTelegram": "Продолжить через Telegram",
-    "comingSoon": "Вход через Telegram скоро появится."
+    "continueWithTelegram": "Войти через Telegram",
+    "notConfigured": "Вход через Telegram не настроен на этом сервере."
+  },
+  "authCallback": {
+    "verifying": "Проверяем вход через Telegram...",
+    "failed": "Не удалось подтвердить вход через Telegram.",
+    "expired": "Срок действия ссылки для входа истёк.",
+    "retry": "Попробовать снова"
+  },
+  "home": {
+    "greeting": "Привет, {name}",
+    "roleAgent": "Полевой агент",
+    "roleAdmin": "Администратор",
+    "newVisitSoon": "Новый визит в точку",
+    "adminSoon": "Открыть карту и визиты",
+    "soonHint": "Форма визита и админ-карта появятся в следующем обновлении.",
+    "signOut": "Выйти"
   }
 }

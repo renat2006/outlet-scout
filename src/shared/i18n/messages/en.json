@@ -8,6 +8,21 @@
     "subtitle": "Audit phone stores in minutes",
     "languageLabel": "Language",
     "continueWithTelegram": "Continue with Telegram",
-    "comingSoon": "Telegram sign-in is coming soon."
+    "notConfigured": "Telegram sign-in is not configured on this server."
+  },
+  "authCallback": {
+    "verifying": "Signing you in with Telegram...",
+    "failed": "Could not verify Telegram sign-in.",
+    "expired": "This Telegram sign-in link has expired.",
+    "retry": "Try again"
+  },
+  "home": {
+    "greeting": "Hello, {name}",
+    "roleAgent": "Field agent",
+    "roleAdmin": "Administrator",
+    "newVisitSoon": "New store visit",
+    "adminSoon": "Open operations map",
+    "soonHint": "Store visits and admin map are coming in the next release.",
+    "signOut": "Sign out"
   }
 }

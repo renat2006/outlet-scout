@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Button,
+  ButtonLink,
   Checkbox,
   Chip,
   NumberField,
@@ -30,6 +31,16 @@ describe("shared/ui native HTML primitives", () => {
     rerender(<Button loading>Sending</Button>);
     expect(screen.getByRole("button", { name: "Sending" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Sending" })).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("renders ButtonLink as a native anchor element", () => {
+    render(
+      <ButtonLink href="https://oauth.telegram.org/auth?bot_id=123" fullWidth>
+        Continue with Telegram
+      </ButtonLink>,
+    );
+    const link = screen.getByRole("link", { name: "Continue with Telegram" });
+    expect(link).toHaveAttribute("href", "https://oauth.telegram.org/auth?bot_id=123");
   });
 
   it("associates TextField label, error state, and description", async () => {

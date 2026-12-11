@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "../lib";
 import { RefreshCw } from "./icons";
 
@@ -9,6 +9,13 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
+  icon?: ReactNode;
+  fullWidth?: boolean;
+}
+
+export interface ButtonLinkProps extends AnchorHTMLAttributes<HTMLAnchorElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   icon?: ReactNode;
   fullWidth?: boolean;
 }
@@ -27,6 +34,28 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
   desktop: "min-h-[44px] min-w-[44px] rounded-[var(--radius-desktop-control)] px-4 text-sm",
 };
 
+export function buttonClasses({
+  variant = "primary",
+  size = "mobile",
+  fullWidth = false,
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  fullWidth?: boolean;
+  className?: string;
+}) {
+  return cn(
+    "inline-flex cursor-pointer items-center justify-center gap-2 font-medium transition-colors select-none",
+    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+    "disabled:cursor-not-allowed",
+    VARIANT_CLASSES[variant],
+    SIZE_CLASSES[size],
+    fullWidth && "w-full",
+    className,
+  );
+}
+
 export function Button({
   variant = "primary",
   size = "mobile",
@@ -44,19 +73,28 @@ export function Button({
       type={type}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(
-        "inline-flex cursor-pointer items-center justify-center gap-2 font-medium transition-colors select-none",
-        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-        "disabled:cursor-not-allowed",
-        VARIANT_CLASSES[variant],
-        SIZE_CLASSES[size],
-        fullWidth && "w-full",
-        className,
-      )}
+      className={buttonClasses({ variant, size, fullWidth, className })}
       {...props}
     >
       {loading ? <RefreshCw className="size-5 shrink-0 animate-spin" aria-hidden="true" /> : icon}
       {children}
     </button>
+  );
+}
+
+export function ButtonLink({
+  variant = "primary",
+  size = "mobile",
+  icon,
+  fullWidth = false,
+  className,
+  children,
+  ...props
+}: ButtonLinkProps) {
+  return (
+    <a className={buttonClasses({ variant, size, fullWidth, className })} {...props}>
+      {icon}
+      {children}
+    </a>
   );
 }
