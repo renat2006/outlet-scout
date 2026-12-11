@@ -5,7 +5,9 @@
     "steiger.config.ts",
     "src/shared/ui/index.ts",
     "src/shared/db/index.ts",
-    "src/shared/config/index.ts"
+    "src/shared/config/index.ts",
+    "src/shared/lib/index.ts",
+    "src/entities/geo/index.ts"
   ],
   "project": ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx,css}", "e2e/**/*.ts", "*.{ts,mjs}"]
 }
