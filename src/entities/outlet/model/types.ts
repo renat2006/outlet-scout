@@ -1,5 +1,6 @@
 export interface OutletListItem {
   id: string;
+  visited: boolean;
   cityId: string;
   storeName: string;
   mallName: string | null;

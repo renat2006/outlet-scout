@@ -130,14 +130,14 @@ export const SEED_JAKARTA_OUTLETS: readonly SeedOutlet[] = [
   },
   {
     slug: "samsung-ses-kelapa-gading-2",
-    storeName: "Samsung Experience Store Mall Kelapa Gading 2",
-    mallName: "Summarecon Mall Kelapa Gading 2",
+    storeName: "Samsung Experience Store Mall Kelapa Gading 3",
+    mallName: "Summarecon Mall Kelapa Gading 3",
     floor: null,
     unitNo: null,
     address: "Jl. Boulevard Raya Blok M, Kelapa Gading Timur, Kelapa Gading, Jakarta Utara 14240",
     lat: -6.157709,
     lng: 106.908421,
-    gmapsQuery: "Samsung+Experience+Store+Mall+Kelapa+Gading+2+Jakarta",
+    gmapsQuery: "Samsung+Experience+Store+Mall+Kelapa+Gading+3+Jakarta",
   },
   {
     slug: "xiaomi-aeon-jakarta-garden-city",

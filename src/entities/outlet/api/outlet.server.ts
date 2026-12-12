@@ -1,6 +1,6 @@
 import "server-only";
-import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import { cities, countries, getDb, outlets } from "@/shared/db";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { cities, countries, getDb, outlets, visits } from "@/shared/db";
 import type { OutletListItem } from "../model/types";
 
 export async function listOutletsForCity(cityId: string): Promise<OutletListItem[]> {
@@ -8,6 +8,9 @@ export async function listOutletsForCity(cityId: string): Promise<OutletListItem
   const rows = await db
     .select({
       id: outlets.id,
+      visited: inArray(outlets.id, db.select({ id: visits.outletId }).from(visits)).mapWith(
+        Boolean,
+      ),
       cityId: outlets.cityId,
       storeName: outlets.storeName,
       mallName: outlets.mallName,
@@ -32,6 +35,9 @@ export async function listOutletsForAdminMap(cityId?: string): Promise<OutletLis
   const rows = await db
     .select({
       id: outlets.id,
+      visited: inArray(outlets.id, db.select({ id: visits.outletId }).from(visits)).mapWith(
+        Boolean,
+      ),
       cityId: outlets.cityId,
       storeName: outlets.storeName,
       mallName: outlets.mallName,

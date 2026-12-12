@@ -179,16 +179,19 @@ export function AdminVisitsPage({
   const unvisitedOutlets = hasVisitOnlyFilter
     ? []
     : matchingTargetOutlets
-        .filter((outlet) => !latestVisitByOutlet.has(outlet.id))
+        .filter((outlet) => !outlet.visited)
         .map((outlet) => ({
           outletId: outlet.id,
           lat: outlet.lat,
           lng: outlet.lng,
           label: outlet.storeName,
-          subtitle: outlet.mallName,
+          subtitle:
+            [outlet.mallName, outlet.floor, outlet.unitNo].filter(Boolean).join(" · ") || null,
         }));
 
-  const visitedOutletCount = latestVisitByOutlet.size;
+  const visitedOutletCount = hasVisitOnlyFilter
+    ? latestVisitByOutlet.size
+    : matchingTargetOutlets.length - unvisitedOutlets.length;
   const targetOutletCount = matchingTargetOutlets.length;
   const coveragePct =
     !hasVisitOnlyFilter && targetOutletCount > 0
@@ -416,6 +419,33 @@ export function AdminVisitsPage({
           }}
         />
 
+        {unvisitedOutlets.length > 0 ? (
+          <details className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
+            <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-medium text-ink">
+              {t("remaining", { count: unvisitedOutlets.length })}
+            </summary>
+            <ul className="grid max-h-72 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+              {unvisitedOutlets.map((outlet) => (
+                <li key={outlet.outletId} className="border-t border-hairline">
+                  <a
+                    className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-fill"
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${outlet.lat},${outlet.lng}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span className="min-w-0 wrap-anywhere font-medium text-ink">
+                      {outlet.label}
+                      <span className="block text-xs font-normal text-ink-secondary">
+                        {outlet.subtitle}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-accent">{t("directions")} ↗</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         <VisitsSplitLayout listSlot={listSlot} mapSlot={mapSlot} />
       </div>
 

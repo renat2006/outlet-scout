@@ -117,6 +117,10 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
     expect(visitRes.status()).toBe(201);
     const created = (await visitRes.json()) as { id: string };
     createdVisitId = created.id;
+    const updated = (await (await agentPage.request.get("/api/outlets")).json()) as {
+      outlets: Array<{ id: string; visited: boolean }>;
+    };
+    expect(updated.outlets.find((item) => item.id === sumberRoxy.id)?.visited).toBe(true);
   } finally {
     await agentContext.close();
   }

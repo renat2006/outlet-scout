@@ -90,7 +90,19 @@
       "gpsDeniedHint": "Location permission is blocked. Paste a Google Maps link or allow location access in browser settings.",
       "gpsTimeoutHint": "Could not get a GPS fix yet. Paste a Google Maps link or try again.",
       "retryGps": "Retry GPS",
-      "openInMaps": "Open in Google Maps"
+      "openInMaps": "Open in Google Maps",
+      "remaining": "Not yet visited by team · {count} of {total}",
+      "visited": "Already visited by team",
+      "unvisited": "No visits yet",
+      "showAll": "No unvisited matches. Show all",
+      "route": "Directions to {name}",
+      "pickMap": "Choose on map",
+      "closeMap": "Close map",
+      "mapHint": "Tap or move the map to center the dot on the store entrance.",
+      "mapFailed": "Map unavailable. Use a Google Maps link or GPS.",
+      "confirmPin": "Confirm location",
+      "duplicate": "Same name within 100 m. Check floor and unit — {name}",
+      "useExisting": "Use existing store"
     },
     "step2": {
       "title": "Brands & sales",
@@ -408,8 +420,12 @@
         "agent": "Agent",
         "submittedAt": "Received",
         "recordedAt": "Recorded on device",
-        "reviewHeading": "Review status"
-      }
+        "reviewHeading": "Review status",
+        "compare": "Compare with report received {date}",
+        "change": "Monthly sales change {total} units · Installments {installment} units"
+      },
+      "remaining": "Still to visit · {count}",
+      "directions": "Directions"
     },
     "errors": {
       "required": "Required field",
