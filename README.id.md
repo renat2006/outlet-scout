@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml)
 [![Live App](https://img.shields.io/badge/Live_App-scout.renat.site-2453FF)](https://scout.renat.site/id)
+[![Video Demo](https://img.shields.io/badge/%E2%96%B6_Video_Demo-2m_33s_%C2%B7_1080p-0D0E11)](https://scout.renat.site/demo)
 [![Telegram Bot](https://img.shields.io/badge/Telegram-@outlet__scout__bot-26A5E4)](https://t.me/outlet_scout_bot)
 [![Figma v2](https://img.shields.io/badge/Figma-Design_System_v2-0B0B0F)](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
 
@@ -12,9 +13,28 @@ Outlet Scout adalah aplikasi web _mobile-first_ untuk kunjungan lapangan (_field
 ![Outlet Scout — Peta Operasional & Formulir Lapangan Seluler](./docs/assets/hero-overview.png)
 
 - **Aplikasi Produksi:** [scout.renat.site/id](https://scout.renat.site/id) ([`/en`](https://scout.renat.site/en) · [`/ru`](https://scout.renat.site/ru))
+- **Video Demo Produk (`2m 33d` · `1080p`):** [Tonton di Browser](https://scout.renat.site/demo) · [Stream MP4 Langsung](https://scout.renat.site/demo/outlet-scout-demo.mp4) · [Salinan di Repo](./docs/assets/outlet-scout-demo.mp4) · [Master Rilis `v1.0.0`](https://github.com/renat2006/outlet-scout/releases/tag/v1.0.0)
 - **Bot Login Telegram:** [@outlet_scout_bot](https://t.me/outlet_scout_bot)
 - **Desain Produk & CJM (Figma v2):** [Outlet Scout — Product Design](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
 - **Dokumentasi Arsitektur & ADR:** [docs/README.md](./docs/README.md)
+
+---
+
+## Video Demo Produk (2:33)
+
+[![Outlet Scout — Video Demo Produk (2m 33d · 1080p)](./docs/assets/demo-video-poster.png)](https://scout.renat.site/demo)
+
+**[▶ Buka Pemutar Interaktif (`scout.renat.site/demo`)](https://scout.renat.site/demo)** · **[Stream `1080p` Langsung](https://scout.renat.site/demo/outlet-scout-demo.mp4)** · **[Berkas di Repo (`docs/assets/`)](./docs/assets/outlet-scout-demo.mp4)** · **[Master Studio (`Rilis v1.0.0`)](https://github.com/renat2006/outlet-scout/releases/download/v1.0.0/outlet-scout-demo-1080p-master.mp4)**
+
+| Waktu                                             | Bagian                             | Yang ditunjukkan                                                                                                                                                       |
+| :------------------------------------------------ | :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**`0:00`**](https://scout.renat.site/demo?t=0)   | **Gambaran Sistem**                | Hubungan antara formulir seluler agen lapangan dan peta operasional MapLibre pada uji coba Jakarta.                                                                    |
+| [**`0:17`**](https://scout.renat.site/demo?t=17)  | **Langkah 1 — Toko & GPS**         | Login satu ketukan via Telegram, urutan jarak GPS, filter `Belum dikunjungi tim`, pencarian lantai mal/ITC, pin peta & penjaga duplikat 100 m.                         |
+| [**`0:39`**](https://scout.renat.site/demo?t=39)  | **Langkah 2 — Omzet & Cicilan**    | Kalkulator konter `Per hari × 30` (`6/hari -> 180/bln`), tiga status cicilan tegas (`Ada` / `Tunai & QRIS` / `Belum tahu`), dan 18 layanan OJK.                        |
+| [**`1:00`**](https://scout.renat.site/demo?t=60)  | **Langkah 3 — Offline & `UU PDP`** | Dikte suara catatan, persetujuan rekam penjual sesuai `UU PDP`, simulasi sinyal terputus di gedung mal dengan penyimpanan foto `IndexedDB` & kirim ulang otomatis.     |
+| [**`1:22`**](https://scout.renat.site/demo?t=82)  | **Saring Prospek & CSV**           | Peta MapLibre penuh layar, cincin toko belum dikunjungi (`○`), filter cepat `150+ unit/bulan` + `Tanpa cicilan` menurut laporan terakhir, serta ekspor CSV.            |
+| [**`1:43`**](https://scout.renat.site/demo?t=103) | **Detail Bukti & PostGIS**         | Panel `Sumber Roxy` dengan pertumbuhan `+40 unit/bln` pada kunjungan ulang setelah aktivasi Home Credit, foto penuh, audio _streaming_, dan verifikasi PostGIS `11 m`. |
+| [**`2:06`**](https://scout.renat.site/demo?t=126) | **Ekspansi Tanpa Kode & `i18n`**   | Penambahan kota `Surabaya` lewat tautan Google Maps tanpa kode, katalog cicilan negara, peran tim Telegram, dan pergantian bahasa `RU -> ID -> EN`.                    |
 
 ---
 
