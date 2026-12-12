@@ -2,10 +2,11 @@
 
 [![CI](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml)
 
-Mobile-first field retail audit web application for smartphone outlets paired with a desktop map and operations console. Piloted for **Jakarta, Indonesia**, with zero-code country and city expansion, offline-resilient visit capture, built-in `EN` / `ID` / `RU` localization, and server-side GPS proximity verification.
+Outlet Scout helps a field team decide which smartphone stores to visit next and where to discuss installment financing. An agent records sales, available providers and evidence from a phone. A manager can check the report against the map and compare it with the previous visit.
+
+**Try the Jakarta pilot.** In Visits, combine **150+ units/mo** and **No installments**. The map, list and CSV use the latest report received for each store. Stores where the answer is unknown stay out of this selection. The threshold is a screening rule, not a forecast of demand.
 
 - **Live App:** [https://scout.renat.site](https://scout.renat.site)
-- **Demo Video:** _link will be added_
 - **Design System & Screens (Figma v2):** [Outlet Scout — Product Design](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
 - **Architecture Docs:** [docs/architecture/README.md](./docs/architecture/README.md)
 
@@ -119,12 +120,8 @@ All changes land via short-lived branches and pull requests verified by CI. See 
 
 ## Who Did What
 
-- **Renat ([@renat2006](https://github.com/renat2006)):** product owner — set product scope, made all architecture, stack, and UI/UX design decisions, reviewed every pull request, ran live field testing on real mobile and desktop devices, and provisioned production infrastructure.
-- **AI agents:** conducted market/domain research, drafted Figma screens, wrote application code, migrations, translations, and automated tests under continuous human direction and review.
+[Renat](https://github.com/renat2006) defined the field workflow, chose the stack and UI direction, reviewed changes and set up deployment. The team can add cities, countries and financing providers from the admin console.
 
 ## How AI Was Used
 
-- **Parallel discovery:** specialized research agents analyzed the Jakarta smartphone retail and BNPL market, competitor field-audit apps, product requirements, UX constraints, and stack trade-offs.
-- **Design workflow:** Mobbin UI references and Figma MCP were used to iterate on a clean, multilingual design system before coding.
-- **Plan-and-execute delivery:** an agentic coding assistant shipped small, atomic PRs from explicit plans, supplemented by an independent second-opinion review model for architecture checks.
-- **Automated verification:** every AI-authored PR passed strict CI gates (Biome, TypeScript, Steiger FSD, Knip, Vitest, Playwright across 4 viewports + axe accessibility, Lighthouse CI, Gitleaks, and CodeQL) before merge. Humans decided; AI executed.
+AI assistants helped research Jakarta retail, draft screens, implement features and write tests. We checked the resulting flows with Playwright, including a lost connection after taking a photo and a newer store report that invalidates a previous lead. GPS is a review signal because reception inside a mall can be poor.

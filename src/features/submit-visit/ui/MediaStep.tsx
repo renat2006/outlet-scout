@@ -15,6 +15,7 @@ import {
   Trash2,
   Upload,
 } from "@/shared/ui";
+import { NoteDictation } from "./NoteDictation";
 
 export interface PhotoUploadItem {
   localId: string;
@@ -64,6 +65,7 @@ interface MediaStepProps {
   audioLinkError?: string;
   notes: string;
   onNotesChange: (value: string) => void;
+  onCaptureChange: (busy: boolean) => void;
   readinessSummary: string;
 }
 
@@ -98,13 +100,18 @@ export function MediaStep({
   audioLinkError,
   notes,
   onNotesChange,
+  onCaptureChange,
   readinessSummary,
 }: MediaStepProps) {
   const t = useTranslations("visit");
+  const [truncated, setTruncated] = useState(false);
+  const [dictating, setDictating] = useState(false);
   const notesId = useId();
   const hasAudioActivity = audioConsent || audio !== null || audioLink.trim() !== "";
   const [audioExpanded, setAudioExpanded] = useState(hasAudioActivity);
   const [recorderSupported, setRecorderSupported] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const mounted = useRef(false);
   const [recording, setRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [recordError, setRecordError] = useState<string | null>(null);
@@ -137,7 +144,10 @@ export function MediaStep({
   }, [recording]);
 
   useEffect(() => {
+    mounted.current = true;
     return () => {
+      mounted.current = false;
+      if (recorderRef.current) recorderRef.current.onstop = null;
       recorderRef.current?.stop();
       for (const track of streamRef.current?.getTracks() ?? []) {
         track.stop();
@@ -148,8 +158,14 @@ export function MediaStep({
   const startRecording = async () => {
     if (!audioConsent || !navigator.mediaDevices?.getUserMedia) return;
     setRecordError(null);
+    setRequesting(true);
+    onCaptureChange(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mounted.current) {
+        for (const track of stream.getTracks()) track.stop();
+        return;
+      }
       streamRef.current = stream;
       const mimeType = pickRecorderMimeType();
       const recorder = mimeType
@@ -173,6 +189,7 @@ export function MediaStep({
         streamRef.current = null;
         recorderRef.current = null;
         setRecording(false);
+        onCaptureChange(false);
         if (blob.size > 0) {
           onAudioBlobReady(blob, finalDuration, true);
         }
@@ -182,7 +199,13 @@ export function MediaStep({
       recorder.start();
       setRecording(true);
     } catch {
+      for (const track of streamRef.current?.getTracks() ?? []) track.stop();
+      streamRef.current = null;
+      recorderRef.current = null;
+      onCaptureChange(false);
       setRecordError(t("step3.micPermissionError"));
+    } finally {
+      setRequesting(false);
     }
   };
 
@@ -344,7 +367,7 @@ export function MediaStep({
             <Checkbox
               label={t("step3.audioConsent")}
               checked={audioConsent}
-              disabled={recording}
+              disabled={recording || requesting}
               onChange={(event) => onAudioConsentChange(event.target.checked)}
             />
 
@@ -367,7 +390,7 @@ export function MediaStep({
                     variant="secondary"
                     size="mobile"
                     fullWidth
-                    disabled={!audioConsent}
+                    disabled={!audioConsent || dictating || requesting}
                     icon={<Mic className="size-5 shrink-0" aria-hidden="true" />}
                     onClick={() => void startRecording()}
                   >
@@ -471,12 +494,34 @@ export function MediaStep({
         <textarea
           id={notesId}
           rows={3}
+          readOnly={dictating}
           value={notes}
-          onChange={(event) => onNotesChange(event.target.value)}
+          onChange={(event) => {
+            setTruncated(false);
+            onNotesChange(event.target.value);
+          }}
           placeholder={t("step3.notesPlaceholder")}
           maxLength={1000}
           className="min-h-[88px] w-full resize-y rounded-[var(--radius-mobile-input)] border border-hairline bg-bg px-3.5 py-3 text-base text-ink placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent"
         />
+        <NoteDictation
+          disabled={recording || requesting || notes.length >= 1000}
+          active={dictating}
+          onActive={(active) => {
+            setDictating(active);
+            onCaptureChange(active);
+          }}
+          onText={(text) => {
+            const combined = [notes, text].filter(Boolean).join(" ");
+            setTruncated(combined.length > 1000);
+            onNotesChange(combined.slice(0, 1000));
+          }}
+        />
+        {truncated ? (
+          <p role="alert" className="text-sm text-danger">
+            {t("step3.truncated")}
+          </p>
+        ) : null}
       </section>
 
       <div className="rounded-[var(--radius-mobile-input)] border border-hairline bg-bg-grouped px-3.5 py-2.5 text-[13px] leading-[18px] text-ink-secondary">

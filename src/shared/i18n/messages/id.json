@@ -184,7 +184,12 @@
       "notesPlaceholder": "Info akrilik promo, stok ramai, atau catatan konter (opsional)",
       "gpsCapturedShort": "GPS siap",
       "gpsPendingShort": "Tanpa GPS",
-      "readinessSummary": "{store} · {sales} · {photos, plural, other {# foto}} · {gps}"
+      "readinessSummary": "{store} · {sales} · {photos, plural, other {# foto}} · {gps}",
+      "dictate": "Dikte catatan",
+      "stopDictating": "Hentikan dikte",
+      "dictationFailed": "Dikte gagal. Ketik catatan secara manual.",
+      "dictationPrivacy": "Gunakan suara Anda sendiri. Browser dapat mengirim audio ke layanan pengenalan suara eksternal.",
+      "truncated": "Batas 1.000 karakter tercapai. Periksa bagian akhir catatan."
     },
     "gps": {
       "near": "GPS terkonfirmasi dekat toko",
@@ -333,7 +338,8 @@
         "dedupedLatestHint": "Kunjungan terbaru per toko",
         "installmentShare": "Porsi cicilan",
         "reviewQueue": "Perlu tinjauan",
-        "reviewBreakdown": "{verified} valid · {flagged} perlu cek"
+        "reviewBreakdown": "{verified} valid · {flagged} perlu cek",
+        "matches": "Toko yang cocok"
       },
       "filters": {
         "city": "Kota",
@@ -354,8 +360,8 @@
         "conflictWarning": "Layanan cicilan yang sama dipilih pada kedua filter."
       },
       "empty": "Belum ada kunjungan yang sesuai filter.",
-      "salesSummary": "{total} / {installment} {unit} ({percent}%)",
-      "salesSummaryZero": "{total} / {installment} {unit}",
+      "salesSummary": "{total} {unit}/bulan · {installment} cicilan ({percent}%)",
+      "salesSummaryZero": "{total} {unit}/bulan · {installment} cicilan",
       "photoCount": "{count, plural, other {# foto}}",
       "hasAudio": "Audio",
       "mapLabel": "Peta kunjungan",
@@ -422,10 +428,27 @@
         "recordedAt": "Dicatat di HP",
         "reviewHeading": "Status tinjauan",
         "compare": "Bandingkan dengan laporan {date}",
-        "change": "Perubahan penjualan bulanan {total} unit · Cicilan {installment} unit"
+        "change": "Perubahan penjualan bulanan {total} unit · Cicilan {installment} unit",
+        "original": "Foto asli",
+        "closePhoto": "Tutup foto",
+        "prevPhoto": "Foto sebelumnya",
+        "nextPhoto": "Foto berikutnya"
       },
       "remaining": "Belum dikunjungi · {count}",
-      "directions": "Rute"
+      "directions": "Rute",
+      "quick": {
+        "label": "Filter cepat",
+        "all": "Semua kunjungan",
+        "queue": "Perlu ditinjau",
+        "large": "150+ unit/bulan",
+        "cash": "Tanpa cicilan",
+        "queueHint": "Laporan baru dan yang ditandai.",
+        "latest": "Laporan terakhir tiap toko. Kedua filter toko bisa digabung.",
+        "potentialHint": "Minimal 150 ponsel per bulan tanpa cicilan menurut laporan terakhir tiap toko.",
+        "conflict": "Filter tidak cocok. Ubah layanan atau status, atau pilih Semua kunjungan."
+      },
+      "cashSales": "{total} {unit}/bulan · tanpa cicilan",
+      "unknownSales": "{total} {unit}/bulan · cicilan belum diketahui"
     },
     "errors": {
       "required": "Wajib diisi",

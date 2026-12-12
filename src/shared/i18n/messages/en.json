@@ -184,7 +184,12 @@
       "notesPlaceholder": "Optional details about promos, counter cards, or store layout",
       "gpsCapturedShort": "GPS ready",
       "gpsPendingShort": "No GPS",
-      "readinessSummary": "{store} · {sales} · {photos, plural, one {# photo} other {# photos}} · {gps}"
+      "readinessSummary": "{store} · {sales} · {photos, plural, one {# photo} other {# photos}} · {gps}",
+      "dictate": "Dictate note",
+      "stopDictating": "Stop dictation",
+      "dictationFailed": "Speech recognition failed. Type your note instead.",
+      "dictationPrivacy": "Use only your own voice. Your browser may send audio to an external speech service.",
+      "truncated": "Only the first 1,000 characters fit. Check the end of the note."
     },
     "gps": {
       "near": "GPS confirmed near the store",
@@ -333,7 +338,8 @@
         "dedupedLatestHint": "Latest visit per store",
         "installmentShare": "Installment share",
         "reviewQueue": "Needs review",
-        "reviewBreakdown": "{verified} verified · {flagged} flagged"
+        "reviewBreakdown": "{verified} verified · {flagged} flagged",
+        "matches": "Matching stores"
       },
       "filters": {
         "city": "City",
@@ -354,8 +360,8 @@
         "conflictWarning": "The same installment service is selected in both Include and Without filters."
       },
       "empty": "No visits match the selected filters.",
-      "salesSummary": "{total} / {installment} {unit} ({percent}%)",
-      "salesSummaryZero": "{total} / {installment} {unit}",
+      "salesSummary": "{total} {unit}/mo · {installment} on installments ({percent}%)",
+      "salesSummaryZero": "{total} {unit}/mo · {installment} on installments",
       "photoCount": "{count, plural, one {# photo} other {# photos}}",
       "hasAudio": "Audio",
       "mapLabel": "Map of visits",
@@ -422,10 +428,27 @@
         "recordedAt": "Recorded on device",
         "reviewHeading": "Review status",
         "compare": "Compare with report received {date}",
-        "change": "Monthly sales change {total} units · Installments {installment} units"
+        "change": "Monthly sales change {total} units · Installments {installment} units",
+        "original": "Original",
+        "closePhoto": "Close photo",
+        "prevPhoto": "Previous photo",
+        "nextPhoto": "Next photo"
       },
       "remaining": "Still to visit · {count}",
-      "directions": "Directions"
+      "directions": "Directions",
+      "quick": {
+        "label": "Quick filters",
+        "all": "All visits",
+        "queue": "To review",
+        "large": "150+ units/mo",
+        "cash": "No installments",
+        "queueHint": "New and flagged reports.",
+        "latest": "Latest report per store. Combine both store filters to narrow results.",
+        "potentialHint": "Stores selling at least 150 phones a month without installments, by latest report.",
+        "conflict": "These filters conflict. Change the provider or review status, or choose All visits."
+      },
+      "cashSales": "{total} {unit}/mo · no installments",
+      "unknownSales": "{total} {unit}/mo · installments unknown"
     },
     "errors": {
       "required": "Required field",

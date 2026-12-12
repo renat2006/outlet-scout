@@ -151,6 +151,9 @@ const optionalQueryParam = z
   .catch(undefined);
 
 export const adminVisitFiltersSchema = z.object({
+  view: z
+    .preprocess(singleParam, z.enum(["queue", "large", "cash", "potential"]).optional())
+    .catch(undefined),
   city: optionalUuidParam,
   agent: optionalUuidParam,
   brand: optionalSlugParam,

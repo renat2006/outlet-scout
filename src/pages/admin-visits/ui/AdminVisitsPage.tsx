@@ -29,6 +29,7 @@ interface AdminVisitsPageProps {
 
 function buildFilterQuery(filters: AdminVisitFilters): string {
   const params = new URLSearchParams();
+  if (filters.view) params.set("view", filters.view);
   if (filters.city) params.set("city", filters.city);
   if (filters.agent) params.set("agent", filters.agent);
   if (filters.brand) params.set("brand", filters.brand);
@@ -168,7 +169,8 @@ export function AdminVisitsPage({
     : targetOutlets;
 
   const hasVisitOnlyFilter = Boolean(
-    filters.agent ||
+    filters.view ||
+      filters.agent ||
       filters.brand ||
       filters.provider ||
       filters.noProvider ||
@@ -240,6 +242,11 @@ export function AdminVisitsPage({
     filters.review,
   ].filter(Boolean).length;
 
+  const incompatibleView =
+    ((filters.view === "cash" || filters.view === "potential") &&
+      filters.provider &&
+      filters.provider !== "__none__") ||
+    (filters.view === "queue" && filters.review === "verified");
   const hasConflictingProvider = Boolean(
     filters.provider && filters.noProvider && filters.provider === filters.noProvider,
   );
@@ -276,30 +283,39 @@ export function AdminVisitsPage({
                   }`}
                 >
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="truncate text-[15px] leading-5 font-medium text-ink">
+                    <span className="line-clamp-2 text-[15px] leading-5 font-semibold wrap-anywhere text-ink">
                       {visit.outletName}
                     </span>
                     <span className="shrink-0 text-xs font-medium text-ink-secondary">
                       {t(`review.${visit.reviewStatus}`)}
                     </span>
                   </div>
-                  <p className="truncate text-[13px] leading-[18px] text-ink-secondary">
+                  <p className="text-[13px] leading-[18px] wrap-anywhere text-ink-secondary">
                     {metaLine}
                   </p>
                   <p className="text-[13px] leading-[18px] text-ink-secondary">
-                    {sharePercent !== null
-                      ? t("salesSummary", {
-                          total: visit.salesTotal,
-                          installment: visit.salesInstallment,
-                          unit: tUnit("pcsUnit"),
-                          percent: sharePercent,
-                        })
-                      : t("salesSummaryZero", {
-                          total: visit.salesTotal,
-                          installment: visit.salesInstallment,
-                          unit: tUnit("pcsUnit"),
-                        })}{" "}
-                    · {gpsLabel(visit)} · {t("photoCount", { count: visit.photoCount })}
+                    <span className="font-medium tabular-nums text-ink">
+                      {visit.installmentStatus !== "yes"
+                        ? t(visit.installmentStatus === "no" ? "cashSales" : "unknownSales", {
+                            total: visit.salesTotal,
+                            unit: tUnit("pcsUnit"),
+                          })
+                        : sharePercent !== null
+                          ? t("salesSummary", {
+                              total: visit.salesTotal,
+                              installment: visit.salesInstallment,
+                              unit: tUnit("pcsUnit"),
+                              percent: sharePercent,
+                            })
+                          : t("salesSummaryZero", {
+                              total: visit.salesTotal,
+                              installment: visit.salesInstallment,
+                              unit: tUnit("pcsUnit"),
+                            })}
+                    </span>
+                  </p>
+                  <p className="text-xs leading-5 text-ink-secondary">
+                    {gpsLabel(visit)} · {t("photoCount", { count: visit.photoCount })}
                     {visit.hasAudio ? ` · ${t("hasAudio")}` : ""}
                   </p>
                 </Link>
@@ -324,10 +340,10 @@ export function AdminVisitsPage({
 
   return (
     <AdminShell user={user} locale={locale} active="visits">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 sm:gap-5">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 sm:gap-4">
         <header className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-9">
+            <h1 className="text-[20px] leading-7 font-semibold tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-9">
               {t("title")}
             </h1>
             <p className="text-sm text-ink-secondary">{t("count", { count: visits.length })}</p>
@@ -335,23 +351,27 @@ export function AdminVisitsPage({
 
           <a
             href={exportHref}
+            aria-label={t("exportCsv")}
+            title={t("exportCsv")}
             download
             className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg px-3.5 text-sm font-medium text-ink transition-colors hover:bg-fill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           >
             <Download className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t("exportCsv")}</span>
+            <span className="max-sm:sr-only">{t("exportCsv")}</span>
           </a>
         </header>
 
-        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
-            <dt className="text-xs text-ink-secondary">{t("kpi.coverage")}</dt>
-            <dd className="mt-1 text-xl font-semibold text-ink">
+        <dl className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
+            <dt className="text-xs text-ink-secondary">
+              {t(hasVisitOnlyFilter ? "kpi.matches" : "kpi.coverage")}
+            </dt>
+            <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
               {!hasVisitOnlyFilter && targetOutletCount > 0
                 ? `${visitedOutletCount} / ${targetOutletCount}`
                 : visitedOutletCount}
             </dd>
-            <dd className="mt-0.5 text-xs text-ink-secondary">
+            <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
               {coveragePct !== null
                 ? t("kpi.coverageHint", {
                     percent: coveragePct,
@@ -361,28 +381,32 @@ export function AdminVisitsPage({
             </dd>
           </div>
 
-          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
+          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
             <dt className="text-xs text-ink-secondary">{t("kpi.monthlyVolume")}</dt>
-            <dd className="mt-1 text-xl font-semibold text-ink">
+            <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
               {dedupedMonthlyTotal.toLocaleString(locale)} {tUnit("pcsUnit")}
             </dd>
-            <dd className="mt-0.5 text-xs text-ink-secondary">{t("kpi.dedupedLatestHint")}</dd>
+            <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
+              {t("kpi.dedupedLatestHint")}
+            </dd>
           </div>
 
-          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
+          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
             <dt className="text-xs text-ink-secondary">{t("kpi.installmentShare")}</dt>
-            <dd className="mt-1 text-xl font-semibold text-ink">
+            <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
               {weightedSharePct !== null ? `${weightedSharePct}%` : "—"}
             </dd>
-            <dd className="mt-0.5 text-xs text-ink-secondary">
+            <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
               {dedupedMonthlyInstallment.toLocaleString(locale)} {tUnit("pcsUnit")}
             </dd>
           </div>
 
-          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
+          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
             <dt className="text-xs text-ink-secondary">{t("kpi.reviewQueue")}</dt>
-            <dd className="mt-1 text-xl font-semibold text-ink">{newCount + flaggedCount}</dd>
-            <dd className="mt-0.5 text-xs text-ink-secondary">
+            <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
+              {newCount + flaggedCount}
+            </dd>
+            <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
               {t("kpi.reviewBreakdown", {
                 verified: verifiedCount,
                 flagged: flaggedCount,
@@ -392,6 +416,7 @@ export function AdminVisitsPage({
         </dl>
 
         <VisitsFilterForm
+          key={baseQuery}
           basePath={basePath}
           filters={filters}
           cityOptions={cityOptions}
@@ -415,7 +440,11 @@ export function AdminVisitsPage({
             reset: t("filters.reset"),
             toggleFilters: t("filters.toggleFilters"),
             toggleFiltersCount: t("filters.toggleFiltersCount", { count: activeDropdownCount }),
-            conflictWarning: hasConflictingProvider ? t("filters.conflictWarning") : undefined,
+            conflictWarning: incompatibleView
+              ? t("quick.conflict")
+              : hasConflictingProvider
+                ? t("filters.conflictWarning")
+                : undefined,
           }}
         />
 

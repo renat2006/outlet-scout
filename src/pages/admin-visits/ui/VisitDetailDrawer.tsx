@@ -6,6 +6,7 @@ import { ReviewStatusControl } from "@/features/review-visit";
 import { formatMarketDateTime } from "@/shared/lib";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "@/shared/ui";
 import { VisitDrawerShell } from "./VisitDrawerShell";
+import { VisitPhotos } from "./VisitPhotos";
 
 interface VisitDetailDrawerProps {
   detail: AdminVisitDetail;
@@ -263,30 +264,20 @@ export function VisitDetailDrawer({
             <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
               {t("drawer.photosHeading")}
             </h3>
-            <div className="grid grid-cols-2 gap-2.5">
-              {detail.photos.map((photo, index) => {
-                const href = buildMediaHref(photo.id);
-                if (!href) return null;
-                return (
-                  <a
-                    key={photo.id}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={t("drawer.openPhoto", { index: index + 1 })}
-                    className="block min-h-[44px] min-w-[44px] overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-fill focus-visible:outline-2 focus-visible:outline-accent"
-                  >
-                    {/* biome-ignore lint/performance/noImgElement: authenticated API route serves original store photos */}
-                    <img
-                      src={href}
-                      loading="lazy"
-                      alt={t("drawer.photoAlt", { index: index + 1 })}
-                      className="aspect-[4/3] w-full object-cover"
-                    />
-                  </a>
-                );
+            <VisitPhotos
+              key={detail.id}
+              caption={[
+                detail.outletName,
+                detail.mallName,
+                formatMarketDateTime(detail.createdAt, locale, detail.countryTimezone),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+              sources={detail.photos.flatMap((photo) => {
+                const src = buildMediaHref(photo.id);
+                return src ? [src] : [];
               })}
-            </div>
+            />
           </div>
         ) : null}
 

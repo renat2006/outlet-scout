@@ -5,6 +5,7 @@ import {
   desc,
   eq,
   exists,
+  gte,
   ilike,
   inArray,
   isNull,
@@ -442,6 +443,16 @@ function buildAdminVisitConditions(
 ): SQL[] {
   const conditions: SQL[] = [];
 
+  if (filters.view === "queue") {
+    conditions.push(inArray(visits.reviewStatus, ["new", "flagged"]));
+  } else if (filters.view) {
+    // Select the latest submission first, even when an older report matches a filter.
+    conditions.push(
+      sql`${visits.id} = (select recent.id from ${visits} as recent where recent.outlet_id = ${visits.outletId} order by recent.created_at desc, recent.id desc limit 1)`,
+    );
+    if (filters.view !== "cash") conditions.push(gte(visits.salesTotal, 150));
+    if (filters.view !== "large") conditions.push(eq(visits.installmentStatus, "no"));
+  }
   if (filters.city) {
     conditions.push(eq(visits.cityId, filters.city));
   }
@@ -529,6 +540,7 @@ export async function listAdminVisits(
       gpsStatus: visits.gpsStatus,
       distanceM: visits.distanceM,
       reviewStatus: visits.reviewStatus,
+      installmentStatus: visits.installmentStatus,
       salesTotal: visits.salesTotal,
       salesInstallment: visits.salesInstallment,
       isMultibrand: visits.isMultibrand,
@@ -575,6 +587,7 @@ export async function listAdminVisits(
     gpsStatus: row.gpsStatus,
     distanceM: row.distanceM,
     reviewStatus: row.reviewStatus,
+    installmentStatus: row.installmentStatus,
     salesTotal: row.salesTotal,
     salesInstallment: row.salesInstallment,
     isMultibrand: row.isMultibrand,
