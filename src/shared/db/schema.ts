@@ -80,6 +80,7 @@ export const countries = pgTable("countries", {
   nameI18n: jsonb("name_i18n").$type<LocalizedName>().notNull(),
   currency: text("currency").notNull(),
   defaultLocale: text("default_locale").notNull().default("en"),
+  timezone: text("timezone").notNull().default("Asia/Jakarta"),
   centerLat: doublePrecision("center_lat").notNull(),
   centerLng: doublePrecision("center_lng").notNull(),
   defaultZoom: smallint("default_zoom").notNull().default(5),

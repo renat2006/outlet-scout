@@ -9,6 +9,7 @@ export const SEED_COUNTRY = {
   } satisfies LocalizedName,
   currency: "IDR",
   defaultLocale: "id",
+  timezone: "Asia/Jakarta",
   centerLat: -2.5,
   centerLng: 118.0,
   defaultZoom: 5,

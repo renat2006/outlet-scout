@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useState } from "react";
+import { type FormEvent, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import type { CitySummary } from "@/entities/geo";
 import { parseGoogleMapsCoordinates } from "@/shared/lib";
 import { Button, ExternalLink, Select, Sheet, Switch, TextField } from "@/shared/ui";
@@ -33,7 +33,10 @@ export function CityEditor({
   onSaved,
 }: CityEditorProps) {
   const t = useTranslations("admin");
-  const [state, formAction, isPending] = useActionState(saveCity, INITIAL_GEO_ACTION_STATE);
+  const [state, formAction, isActionPending] = useActionState(saveCity, INITIAL_GEO_ACTION_STATE);
+  const [isSubmitPending, startSubmitTransition] = useTransition();
+  const isPending = isActionPending || isSubmitPending;
+  const formRef = useRef<HTMLFormElement>(null);
 
   const [nameEn, setNameEn] = useState(city?.nameI18n.en ?? "");
   const [nameId, setNameId] = useState(city?.nameI18n.id ?? "");
@@ -59,6 +62,23 @@ export function CityEditor({
     }
   }, [state.ok, onSaved, onClose]);
 
+  useEffect(() => {
+    if (!state.fieldErrors) return;
+    const firstInvalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (firstInvalid) {
+      firstInvalid.scrollIntoView({ block: "nearest" });
+      firstInvalid.focus();
+    }
+  }, [state.fieldErrors]);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startSubmitTransition(() => {
+      formAction(formData);
+    });
+  };
+
   const handleMapsLinkChange = (value: string) => {
     setMapsLink(value);
     if (!value.trim()) {
@@ -77,7 +97,13 @@ export function CityEditor({
 
   const fieldError = (key: string) => {
     const code = state.fieldErrors?.[key];
-    return code ? t(`errors.${code}`) : undefined;
+    if (!code) return undefined;
+    if (code === "invalid") {
+      if (key === "centerLat") return t("errors.latRange");
+      if (key === "centerLng") return t("errors.lngRange");
+      if (key === "slug") return t("errors.slugInvalid");
+    }
+    return t(`errors.${code}`);
   };
 
   const parsedLat = centerLat.trim() === "" ? Number.NaN : Number(centerLat);
@@ -101,7 +127,11 @@ export function CityEditor({
       title={city ? t("geo.editCityTitle") : t("geo.addCityTitle")}
       closeLabel={t("geo.cancel")}
     >
-      <form action={formAction} className="flex max-h-[75dvh] flex-col gap-4 overflow-y-auto pr-1">
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className="flex max-h-[75dvh] flex-col gap-4 overflow-y-auto pr-1"
+      >
         <input type="hidden" name="countryId" value={countryId} />
         {city ? <input type="hidden" name="id" value={city.id} /> : null}
 

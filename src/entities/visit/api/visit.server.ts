@@ -312,13 +312,16 @@ export async function listMyRecentVisits(userId: string, limit = 10): Promise<Re
       salesTotal: visits.salesTotal,
       salesInstallment: visits.salesInstallment,
       reviewStatus: visits.reviewStatus,
+      countryTimezone: countries.timezone,
       photoCount: sql<number>`count(${media.id}) filter (where ${media.kind} = 'photo')::int`,
     })
     .from(visits)
     .innerJoin(outlets, eq(visits.outletId, outlets.id))
+    .innerJoin(cities, eq(visits.cityId, cities.id))
+    .innerJoin(countries, eq(cities.countryId, countries.id))
     .leftJoin(media, eq(media.visitId, visits.id))
     .where(eq(visits.agentId, userId))
-    .groupBy(visits.id, outlets.storeName, outlets.mallName)
+    .groupBy(visits.id, outlets.storeName, outlets.mallName, countries.timezone)
     .orderBy(desc(visits.createdAt))
     .limit(limit);
 
@@ -395,7 +398,9 @@ export async function listAdminVisits(
       ),
     );
   }
-  if (filters.provider) {
+  if (filters.provider === "__none__") {
+    conditions.push(eq(visits.installmentStatus, "no"));
+  } else if (filters.provider) {
     conditions.push(
       exists(
         db
@@ -445,6 +450,7 @@ export async function listAdminVisits(
       lng: sql<number>`ST_X(${outlets.location})`,
       cityId: cities.id,
       cityName: cities.nameI18n,
+      countryTimezone: countries.timezone,
       agentFirstName: users.firstName,
       agentLastName: users.lastName,
       agentUsername: users.username,
@@ -468,6 +474,7 @@ export async function listAdminVisits(
     .from(visits)
     .innerJoin(outlets, eq(visits.outletId, outlets.id))
     .innerJoin(cities, eq(visits.cityId, cities.id))
+    .innerJoin(countries, eq(cities.countryId, countries.id))
     .innerJoin(users, eq(visits.agentId, users.id))
     .where(conditions.length > 0 ? and(...conditions) : undefined)
     .orderBy(desc(visits.createdAt))
@@ -494,6 +501,7 @@ export async function listAdminVisits(
     brandNames: Array.isArray(row.brandNames) ? row.brandNames : [],
     photoCount: Number(row.photoCount ?? 0),
     hasAudio: Boolean(row.hasAudio),
+    countryTimezone: row.countryTimezone,
   }));
 }
 
@@ -534,10 +542,12 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
       floor: outlets.floor,
       unitNo: outlets.unitNo,
       gmapsUrl: outlets.gmapsUrl,
+      outletLocationSource: outlets.locationSource,
       lat: sql<number>`ST_Y(${outlets.location})`,
       lng: sql<number>`ST_X(${outlets.location})`,
       cityId: cities.id,
       cityName: cities.nameI18n,
+      countryTimezone: countries.timezone,
       agentFirstName: users.firstName,
       agentLastName: users.lastName,
       agentUsername: users.username,
@@ -545,6 +555,7 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
     .from(visits)
     .innerJoin(outlets, eq(visits.outletId, outlets.id))
     .innerJoin(cities, eq(visits.cityId, cities.id))
+    .innerJoin(countries, eq(cities.countryId, countries.id))
     .innerJoin(users, eq(visits.agentId, users.id))
     .where(eq(visits.id, id))
     .limit(1);
@@ -553,7 +564,7 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
     return null;
   }
 
-  const [brandRows, providerRows, mediaRows] = await Promise.all([
+  const [brandRows, providerRows, mediaRows, outletVisitRows] = await Promise.all([
     db
       .select({ name: brands.name })
       .from(visitBrands)
@@ -576,6 +587,21 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
       .from(media)
       .where(eq(media.visitId, id))
       .orderBy(asc(media.createdAt)),
+    db
+      .select({
+        id: visits.id,
+        createdAt: visits.createdAt,
+        salesTotal: visits.salesTotal,
+        salesInstallment: visits.salesInstallment,
+        reviewStatus: visits.reviewStatus,
+        agentFirstName: users.firstName,
+        agentLastName: users.lastName,
+      })
+      .from(visits)
+      .innerJoin(users, eq(visits.agentId, users.id))
+      .where(eq(visits.outletId, row.outletId))
+      .orderBy(desc(visits.createdAt))
+      .limit(25),
   ]);
 
   const photos = mediaRows.filter((item) => item.kind === "photo").map((item) => ({ id: item.id }));
@@ -602,6 +628,15 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
     gpsCapturedAt: row.gpsCapturedAt ? row.gpsCapturedAt.toISOString() : null,
     outletId: row.outletId,
     outletName: row.outletName,
+    outletLocationSource: row.outletLocationSource,
+    outletVisits: outletVisitRows.map((item) => ({
+      id: item.id,
+      createdAt: item.createdAt.toISOString(),
+      agentName: formatAgentName(item.agentFirstName, item.agentLastName),
+      salesTotal: item.salesTotal,
+      salesInstallment: item.salesInstallment,
+      reviewStatus: item.reviewStatus,
+    })),
     mallName: row.mallName,
     address: row.address,
     floor: row.floor,
@@ -611,6 +646,7 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
     lng: Number(row.lng),
     cityId: row.cityId,
     cityName: row.cityName,
+    countryTimezone: row.countryTimezone,
     agentName: formatAgentName(row.agentFirstName, row.agentLastName),
     agentUsername: row.agentUsername,
     brandNames: brandRows.map((item) => item.name),

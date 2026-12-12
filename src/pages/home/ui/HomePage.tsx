@@ -4,6 +4,7 @@ import type { SessionUser } from "@/entities/session";
 import type { RecentVisitItem } from "@/entities/visit";
 import { LocaleSwitcher } from "@/features/locale-switch";
 import { SignOutButton } from "@/features/sign-out";
+import { formatMarketDateTime } from "@/shared/lib";
 import { ButtonLink, ChevronRight, Plus } from "@/shared/ui";
 
 interface HomePageProps {
@@ -16,19 +17,6 @@ function getInitials(firstName: string, lastName: string | null): string {
   const first = firstName.trim().charAt(0);
   const last = lastName?.trim().charAt(0) ?? "";
   return `${first}${last}`.toUpperCase() || "?";
-}
-
-function formatVisitDate(iso: string, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso.slice(0, 16).replace("T", " ");
-  }
 }
 
 export function HomePage({ user, locale, recentVisits }: HomePageProps) {
@@ -140,9 +128,9 @@ export function HomePage({ user, locale, recentVisits }: HomePageProps) {
                           </span>
                         </span>
                         <span className="truncate text-[13px] leading-[18px] text-ink-secondary">
-                          {formatVisitDate(visit.createdAt, locale)} · {visit.salesTotal}/
-                          {visit.salesInstallment} {tStep2("pcsUnit")} · {gpsLabel(visit)} ·{" "}
-                          {t("photoCount", { count: visit.photoCount })}
+                          {formatMarketDateTime(visit.createdAt, locale, visit.countryTimezone)} ·{" "}
+                          {visit.salesTotal}/{visit.salesInstallment} {tStep2("pcsUnit")} ·{" "}
+                          {gpsLabel(visit)} · {t("photoCount", { count: visit.photoCount })}
                         </span>
                       </span>
                       <ChevronRight

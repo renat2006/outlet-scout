@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { LocalizedName } from "@/shared/db";
+import { isValidTimeZone } from "@/shared/lib";
 
 const optionalShortText = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
@@ -37,6 +38,15 @@ export const countryInputSchema = z.object({
     .transform((v) => v.toUpperCase())
     .pipe(z.string().regex(/^[A-Z]{3}$/)),
   defaultLocale: z.enum(["en", "id", "ru"]),
+  timezone: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .default("Asia/Jakarta")
+    .refine((value) => isValidTimeZone(value), {
+      message: "Invalid IANA timezone",
+    }),
   centerLat: numberFromInput(-90, 90),
   centerLng: numberFromInput(-180, 180),
   defaultZoom: numberFromInput(2, 18, true),

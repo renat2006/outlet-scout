@@ -4,13 +4,34 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Component, type ErrorInfo, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  Component,
+  type ErrorInfo,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { ReviewStatus } from "@/entities/visit";
 
 interface VisitMapPoint {
   id: string;
+  outletId: string;
   lat: number;
   lng: number;
   label: string;
+  reviewStatus: ReviewStatus;
+}
+
+interface OutletMarkerPoint {
+  visitId: string;
+  outletId: string;
+  lat: number;
+  lng: number;
+  label: string;
+  reviewStatus: ReviewStatus;
+  visitCount: number;
 }
 
 interface VisitMapCenter {
@@ -28,31 +49,66 @@ interface VisitsMapProps {
 }
 
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
+const POSITRON_BOLD_FONT = ["Noto Sans Bold"];
 const SOURCE_ID = "visits";
 const CLUSTER_LAYER_ID = "visit-clusters";
 const CLUSTER_COUNT_LAYER_ID = "visit-cluster-count";
 const POINT_LAYER_ID = "visit-points";
-const ACCENT_HEX = "#2557ff";
+const POINT_COUNT_LAYER_ID = "visit-point-multi-count";
+const COLOR_NEW = "#2453ff";
+const COLOR_VERIFIED = "#15803d";
+const COLOR_FLAGGED = "#c2410c";
 const LOAD_WATCHDOG_MS = 20_000;
 
 type MapLoadState = "loading" | "ready" | "failed";
 
-function toFeatureCollection(points: VisitMapPoint[]) {
+function aggregateOutletPoints(points: VisitMapPoint[], selectedId?: string): OutletMarkerPoint[] {
+  const byOutlet = new Map<string, OutletMarkerPoint>();
+  for (const point of points) {
+    if (!Number.isFinite(point.lat) || !Number.isFinite(point.lng)) continue;
+    const key = point.outletId || point.id;
+    const existing = byOutlet.get(key);
+    if (!existing) {
+      byOutlet.set(key, {
+        visitId: point.id,
+        outletId: key,
+        lat: point.lat,
+        lng: point.lng,
+        label: point.label,
+        reviewStatus: point.reviewStatus,
+        visitCount: 1,
+      });
+      continue;
+    }
+
+    existing.visitCount += 1;
+    // Visits arrive newest-first, so existing.visitId is already the latest visit.
+    // Only override if the user explicitly selected an older historical visit at this store.
+    if (selectedId && point.id === selectedId) {
+      existing.visitId = point.id;
+      existing.reviewStatus = point.reviewStatus;
+    }
+  }
+  return Array.from(byOutlet.values());
+}
+
+function toFeatureCollection(markers: OutletMarkerPoint[]) {
   return {
     type: "FeatureCollection" as const,
-    features: points
-      .filter((point) => Number.isFinite(point.lat) && Number.isFinite(point.lng))
-      .map((point) => ({
-        type: "Feature" as const,
-        geometry: {
-          type: "Point" as const,
-          coordinates: [point.lng, point.lat] as [number, number],
-        },
-        properties: {
-          id: point.id,
-          label: point.label,
-        },
-      })),
+    features: markers.map((marker) => ({
+      type: "Feature" as const,
+      geometry: {
+        type: "Point" as const,
+        coordinates: [marker.lng, marker.lat] as [number, number],
+      },
+      properties: {
+        id: marker.visitId,
+        outletId: marker.outletId,
+        label: marker.label,
+        reviewStatus: marker.reviewStatus,
+        visitCount: marker.visitCount,
+      },
+    })),
   };
 }
 
@@ -101,6 +157,12 @@ class MapErrorBoundary extends Component<BoundaryProps, BoundaryState> {
   }
 }
 
+interface LegendLabels {
+  newLabel: string;
+  verifiedLabel: string;
+  flaggedLabel: string;
+}
+
 function VisitsMapCanvas({
   points,
   selectedId,
@@ -109,19 +171,23 @@ function VisitsMapCanvas({
   baseQuery,
   label,
   fallbackText,
-}: VisitsMapProps & { label: string; fallbackText: string }) {
+  legend,
+}: VisitsMapProps & { label: string; fallbackText: string; legend: LegendLabels }) {
   const router = useRouter();
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const loadedRef = useRef(false);
-  const pointsRef = useRef(points);
+
+  const markers = useMemo(() => aggregateOutletPoints(points, selectedId), [points, selectedId]);
+
+  const markersRef = useRef(markers);
   const selectedIdRef = useRef(selectedId);
   const navRef = useRef({ basePath, baseQuery });
 
   const [mapState, setMapState] = useState<MapLoadState>("loading");
   const [initFailed, setInitFailed] = useState(false);
 
-  pointsRef.current = points;
+  markersRef.current = markers;
   selectedIdRef.current = selectedId;
   navRef.current = { basePath, baseQuery };
 
@@ -181,7 +247,7 @@ function VisitsMapCanvas({
 
           map.addSource(SOURCE_ID, {
             type: "geojson",
-            data: toFeatureCollection(pointsRef.current),
+            data: toFeatureCollection(markersRef.current),
             cluster: true,
             clusterRadius: 40,
             clusterMaxZoom: 15,
@@ -193,7 +259,7 @@ function VisitsMapCanvas({
             source: SOURCE_ID,
             filter: ["has", "point_count"],
             paint: {
-              "circle-color": ACCENT_HEX,
+              "circle-color": COLOR_NEW,
               "circle-radius": ["step", ["get", "point_count"], 18, 10, 22, 50, 28],
               "circle-stroke-width": 2,
               "circle-stroke-color": "#ffffff",
@@ -207,6 +273,7 @@ function VisitsMapCanvas({
             filter: ["has", "point_count"],
             layout: {
               "text-field": "{point_count_abbreviated}",
+              "text-font": POSITRON_BOLD_FONT,
               "text-size": 12,
             },
             paint: {
@@ -220,10 +287,45 @@ function VisitsMapCanvas({
             source: SOURCE_ID,
             filter: ["!", ["has", "point_count"]],
             paint: {
-              "circle-color": ACCENT_HEX,
-              "circle-radius": ["case", ["==", ["get", "id"], selectedIdRef.current ?? ""], 11, 7],
-              "circle-stroke-width": 2,
+              "circle-color": [
+                "match",
+                ["get", "reviewStatus"],
+                "verified",
+                COLOR_VERIFIED,
+                "flagged",
+                COLOR_FLAGGED,
+                COLOR_NEW,
+              ],
+              "circle-radius": [
+                "case",
+                ["==", ["get", "id"], selectedIdRef.current ?? ""],
+                13,
+                [">", ["get", "visitCount"], 1],
+                11,
+                8,
+              ],
+              "circle-stroke-width": [
+                "case",
+                ["==", ["get", "id"], selectedIdRef.current ?? ""],
+                3,
+                2,
+              ],
               "circle-stroke-color": "#ffffff",
+            },
+          });
+
+          map.addLayer({
+            id: POINT_COUNT_LAYER_ID,
+            type: "symbol",
+            source: SOURCE_ID,
+            filter: ["all", ["!", ["has", "point_count"]], [">", ["get", "visitCount"], 1]],
+            layout: {
+              "text-field": ["to-string", ["get", "visitCount"]],
+              "text-font": POSITRON_BOLD_FONT,
+              "text-size": 10,
+            },
+            paint: {
+              "text-color": "#ffffff",
             },
           });
 
@@ -259,17 +361,17 @@ function VisitsMapCanvas({
             });
           }
 
-          const currentPoints = pointsRef.current;
-          if (currentPoints.length > 1) {
+          const currentMarkers = markersRef.current;
+          if (currentMarkers.length > 1) {
             const bounds = new maplibregl.LngLatBounds();
-            for (const point of currentPoints) {
-              bounds.extend([point.lng, point.lat]);
+            for (const marker of currentMarkers) {
+              bounds.extend([marker.lng, marker.lat]);
             }
             if (!bounds.isEmpty()) {
               map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
             }
-          } else if (currentPoints.length === 1) {
-            const [only] = currentPoints;
+          } else if (currentMarkers.length === 1) {
+            const [only] = currentMarkers;
             if (only) {
               map.jumpTo({ center: [only.lng, only.lat], zoom: 14 });
             }
@@ -310,26 +412,26 @@ function VisitsMapCanvas({
 
     const source = map.getSource(SOURCE_ID) as GeoJSONSource | undefined;
     if (!source) return;
-    source.setData(toFeatureCollection(points));
+    source.setData(toFeatureCollection(markers));
 
-    if (points.length > 1) {
+    if (markers.length > 1) {
       void import("maplibre-gl").then((maplibregl) => {
         if (mapRef.current !== map) return;
         const bounds = new maplibregl.LngLatBounds();
-        for (const point of points) {
-          bounds.extend([point.lng, point.lat]);
+        for (const marker of markers) {
+          bounds.extend([marker.lng, marker.lat]);
         }
         if (!bounds.isEmpty()) {
           map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 300 });
         }
       });
-    } else if (points.length === 1) {
-      const [only] = points;
+    } else if (markers.length === 1) {
+      const [only] = markers;
       if (only) {
         map.easeTo({ center: [only.lng, only.lat], zoom: Math.max(map.getZoom(), 14) });
       }
     }
-  }, [points]);
+  }, [markers]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -339,13 +441,21 @@ function VisitsMapCanvas({
       map.setPaintProperty(POINT_LAYER_ID, "circle-radius", [
         "case",
         ["==", ["get", "id"], selectedId ?? ""],
+        13,
+        [">", ["get", "visitCount"], 1],
         11,
-        7,
+        8,
+      ]);
+      map.setPaintProperty(POINT_LAYER_ID, "circle-stroke-width", [
+        "case",
+        ["==", ["get", "id"], selectedId ?? ""],
+        3,
+        2,
       ]);
     }
 
     if (selectedId) {
-      const target = points.find((point) => point.id === selectedId);
+      const target = markers.find((marker) => marker.visitId === selectedId);
       if (target) {
         map.flyTo({
           center: [target.lng, target.lat],
@@ -354,7 +464,7 @@ function VisitsMapCanvas({
         });
       }
     }
-  }, [selectedId, points]);
+  }, [selectedId, markers]);
 
   return (
     <section
@@ -370,8 +480,34 @@ function VisitsMapCanvas({
       ) : (
         <>
           <div ref={containerRef} className="size-full" />
+          <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2.5 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg/95 px-2.5 py-1.5 text-[11px] font-medium text-ink shadow-xs">
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-full"
+                style={{ backgroundColor: COLOR_NEW }}
+                aria-hidden="true"
+              />
+              {legend.newLabel}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-full"
+                style={{ backgroundColor: COLOR_VERIFIED }}
+                aria-hidden="true"
+              />
+              {legend.verifiedLabel}
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                className="size-2.5 rounded-full"
+                style={{ backgroundColor: COLOR_FLAGGED }}
+                aria-hidden="true"
+              />
+              {legend.flaggedLabel}
+            </span>
+          </div>
           {mapState === "failed" ? (
-            <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg/95 px-3 py-2 text-center text-xs text-ink-secondary shadow-xs">
+            <div className="pointer-events-none absolute inset-x-4 bottom-12 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg/95 px-3 py-2 text-center text-xs text-ink-secondary shadow-xs">
               {fallbackText}
             </div>
           ) : null}
@@ -385,10 +521,15 @@ export function VisitsMap(props: VisitsMapProps) {
   const t = useTranslations("admin.visits");
   const label = t("mapLabel");
   const fallbackText = t("mapUnavailable");
+  const legend: LegendLabels = {
+    newLabel: t("review.new"),
+    verifiedLabel: t("review.verified"),
+    flaggedLabel: t("review.flagged"),
+  };
 
   return (
     <MapErrorBoundary label={label} fallbackText={fallbackText}>
-      <VisitsMapCanvas {...props} label={label} fallbackText={fallbackText} />
+      <VisitsMapCanvas {...props} label={label} fallbackText={fallbackText} legend={legend} />
     </MapErrorBoundary>
   );
 }

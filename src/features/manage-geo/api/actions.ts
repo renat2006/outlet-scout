@@ -61,6 +61,7 @@ export async function saveCountry(
     nameRu: formText(formData, "nameRu"),
     currency: formText(formData, "currency"),
     defaultLocale: formText(formData, "defaultLocale"),
+    timezone: formText(formData, "timezone"),
     centerLat: formText(formData, "centerLat"),
     centerLng: formText(formData, "centerLng"),
     defaultZoom: formText(formData, "defaultZoom"),
@@ -90,6 +91,7 @@ export async function saveCountry(
           nameI18n,
           currency: data.currency,
           defaultLocale: data.defaultLocale,
+          timezone: data.timezone,
           centerLat: data.centerLat,
           centerLng: data.centerLng,
           defaultZoom: data.defaultZoom,
@@ -114,6 +116,7 @@ export async function saveCountry(
         nameI18n,
         currency: data.currency,
         defaultLocale: data.defaultLocale,
+        timezone: data.timezone,
         centerLat: data.centerLat,
         centerLng: data.centerLng,
         defaultZoom: data.defaultZoom,
@@ -155,7 +158,7 @@ export async function setCountryArchived(
     .update(countries)
     .set({
       archivedAt: archived ? now : null,
-      isActive: false,
+      isActive: !archived,
       updatedAt: now,
     })
     .where(eq(countries.id, parsedId.data));
@@ -276,7 +279,7 @@ export async function setCityArchived(
     .update(cities)
     .set({
       archivedAt: archived ? now : null,
-      isActive: false,
+      isActive: !archived,
       updatedAt: now,
     })
     .where(eq(cities.id, parsedId.data));
