@@ -114,3 +114,54 @@ test("agent completes 3-step visit wizard with GPS near Sumber Roxy and sees it 
   await expect(page).toHaveURL(/\/ru\/app$/);
   await expect(page.getByText("Sumber Roxy").first()).toBeVisible();
 });
+
+test("draft survives reload and visit auto-sends after going back online", async ({
+  context,
+  page,
+}, testInfo) => {
+  const offset = PROJECT_ID_OFFSET[testInfo.project.name] ?? 0;
+  const agentId = 7007 + offset;
+
+  await loginAs(page, { id: agentId, firstName: "DraftAgent", locale: "ru" });
+  await page.goto("/ru/visit/new");
+  await expect(page.getByText("Шаг 1 из 3")).toBeVisible();
+
+  await page.getByText("Sumber Roxy").click();
+  await page.getByRole("button", { name: "Далее" }).click();
+
+  await expect(page.getByText("Шаг 2 из 3")).toBeVisible();
+  await page.getByText("Samsung", { exact: true }).click();
+  await page.getByLabel("Всего в месяц").fill("120");
+  await page.getByLabel("В рассрочку").fill("50");
+
+  await page.reload();
+  await expect(page.getByText("Черновик восстановлен")).toBeVisible();
+  await expect(page.getByText("Шаг 2 из 3")).toBeVisible();
+  await expect(page.getByLabel("Всего в месяц")).toHaveValue("120");
+  await expect(page.getByLabel("В рассрочку")).toHaveValue("50");
+
+  await page.getByRole("button", { name: "Далее" }).click();
+  await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
+
+  await page.getByTestId("photo-gallery-input").setInputFiles({
+    name: `draft-offline-${testInfo.project.name}.jpg`,
+    mimeType: "image/jpeg",
+    buffer: createSampleJpegBuffer(),
+  });
+  await expect(page.getByText("Загружено")).toBeVisible({ timeout: 15_000 });
+
+  await context.setOffline(true);
+  await expect(page.getByText("Нет сети — данные сохранены на телефоне")).toBeVisible();
+
+  await page.getByRole("button", { name: "Отправить" }).click();
+  await expect(page.getByText("Отправим автоматически, когда появится связь")).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(page.getByRole("heading", { name: "Визит сохранён" })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  await page.goto("/ru/visit/new");
+  await expect(page.getByText("Шаг 1 из 3")).toBeVisible();
+  await expect(page.getByText("Черновик восстановлен")).toHaveCount(0);
+});

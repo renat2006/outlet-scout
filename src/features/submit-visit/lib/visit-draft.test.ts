@@ -1,0 +1,96 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import {
+  clearVisitDraft,
+  loadVisitDraft,
+  saveVisitDraft,
+  VISIT_DRAFT_STORAGE_NAME,
+  type VisitDraft,
+} from "./visit-draft";
+
+const VALID_SUBMISSION_ID = "11111111-2222-4333-8444-555555555555";
+const VALID_CITY_ID = "22222222-3333-4444-8555-666666666666";
+const VALID_PHOTO_ID = "33333333-4444-4555-8666-777777777777";
+const VALID_AUDIO_ID = "44444444-5555-4666-8777-888888888888";
+
+function sampleDraft(overrides: Partial<VisitDraft> = {}): VisitDraft {
+  return {
+    version: 1,
+    savedAt: "2026-12-12T01:00:00.000Z",
+    step: 2,
+    submissionId: VALID_SUBMISSION_ID,
+    cityId: VALID_CITY_ID,
+    outletMode: "existing",
+    selectedOutletId: "55555555-6666-4777-8888-999999999999",
+    newOutlet: {
+      storeName: "",
+      mallName: "",
+      floor: "",
+      unitNo: "",
+      lat: "",
+      lng: "",
+      gmapsUrl: "",
+      locationSource: "agent_manual",
+    },
+    selectedBrandSlugs: ["samsung"],
+    customBrandsText: "",
+    isMultibrand: false,
+    multibrandTouched: false,
+    salesTotal: "120",
+    salesInstallment: "50",
+    salesSource: "owner",
+    selectedProviderSlugs: ["kredivo"],
+    customProvidersText: "",
+    notes: "Good storefront",
+    audioLink: "",
+    photos: [{ mediaId: VALID_PHOTO_ID }],
+    audio: { mediaId: VALID_AUDIO_ID, durationSec: 12 },
+    ...overrides,
+  };
+}
+
+describe("visit-draft storage", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("saves and restores a valid draft round-trip", () => {
+    const draft = sampleDraft();
+    saveVisitDraft(draft);
+
+    const restored = loadVisitDraft(Date.parse("2026-12-12T02:00:00.000Z"));
+    expect(restored).toEqual(draft);
+
+    clearVisitDraft();
+    expect(loadVisitDraft(Date.parse("2026-12-12T02:00:00.000Z"))).toBeNull();
+  });
+
+  it("returns null for drafts older than 7 days", () => {
+    saveVisitDraft(sampleDraft({ savedAt: "2026-12-01T00:00:00.000Z" }));
+    const restored = loadVisitDraft(Date.parse("2026-12-12T00:00:00.000Z"));
+    expect(restored).toBeNull();
+  });
+
+  it("returns null for malformed JSON or unsupported version", () => {
+    window.localStorage.setItem(VISIT_DRAFT_STORAGE_NAME, "{broken json");
+    expect(loadVisitDraft()).toBeNull();
+
+    window.localStorage.setItem(
+      VISIT_DRAFT_STORAGE_NAME,
+      JSON.stringify({ ...sampleDraft(), version: 2 }),
+    );
+    expect(loadVisitDraft(Date.parse("2026-12-12T02:00:00.000Z"))).toBeNull();
+  });
+
+  it("filters out invalid photo and audio media IDs", () => {
+    const raw = {
+      ...sampleDraft(),
+      photos: [{ mediaId: "not-a-uuid" }, { mediaId: VALID_PHOTO_ID }, { mediaId: "../etc" }],
+      audio: { mediaId: "bad-audio-id", durationSec: 5 },
+    };
+    window.localStorage.setItem(VISIT_DRAFT_STORAGE_NAME, JSON.stringify(raw));
+
+    const restored = loadVisitDraft(Date.parse("2026-12-12T02:00:00.000Z"));
+    expect(restored?.photos).toEqual([{ mediaId: VALID_PHOTO_ID }]);
+    expect(restored?.audio).toBeNull();
+  });
+});

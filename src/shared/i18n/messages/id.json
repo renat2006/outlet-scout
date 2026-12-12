@@ -205,6 +205,14 @@
         "reviewHeading": "Status tinjauan"
       }
     },
+    "draft": {
+      "restored": "Draf dipulihkan",
+      "discard": "Mulai ulang"
+    },
+    "network": {
+      "offline": "Tidak ada koneksi — data tersimpan di ponsel ini",
+      "pendingSubmit": "Akan dikirim otomatis saat koneksi kembali"
+    },
     "errors": {
       "submitFailed": "Gagal menyimpan kunjungan. Periksa isian lalu coba lagi.",
       "networkFailed": "Koneksi terputus. Tekan Coba lagi untuk mengirim ulang.",

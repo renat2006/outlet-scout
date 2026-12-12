@@ -79,7 +79,7 @@ At `/{locale}/admin/visits`, admins filter visits via URL query parameters (city
 
 ### Visit Submission (Online Path Implemented; Offline Outbox Planned in Phase 6)
 
-In Phase 5, the 3-step agent wizard (`/{locale}/visit/new`) implements the full online submission flow: client-side JPEG photo compression (`maxSide <= 1600px`), immediate authenticated uploads to `POST /api/media` backed by the storage port (`src/shared/storage`, ADR `0008`), SSRF-safe short Google Maps link resolution (`POST /api/geo/resolve-maps-url`), and idempotent transactional visit creation (`POST /api/visits` keyed by `client_submission_id`) with server-side PostGIS `ST_Distance` GPS proximity checks. Phase 6 layers IndexedDB drafts and the offline outbox retry queue in front of the same idempotent API.
+In Phase 5, the 3-step agent wizard (`/{locale}/visit/new`) implements the full online submission flow: client-side JPEG photo compression (`maxSide <= 1600px`), immediate authenticated uploads to `POST /api/media` backed by the storage port (`src/shared/storage`, ADR `0008`), SSRF-safe short Google Maps link resolution (`POST /api/geo/resolve-maps-url`), and idempotent transactional visit creation (`POST /api/visits` keyed by `client_submission_id`) with server-side PostGIS `ST_Distance` GPS proximity checks. Phase 6 adds `localStorage` draft autosave (form fields plus uploaded media IDs), an offline status banner, and automatic resubmit on reconnect using the same idempotent `client_submission_id` (a full IndexedDB blob outbox and Service Worker remain future work).
 
 ```mermaid
 sequenceDiagram

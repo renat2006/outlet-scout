@@ -205,6 +205,14 @@
         "reviewHeading": "Review status"
       }
     },
+    "draft": {
+      "restored": "Draft restored",
+      "discard": "Start over"
+    },
+    "network": {
+      "offline": "You're offline — your entries are saved on this phone",
+      "pendingSubmit": "Will send automatically when you're back online"
+    },
     "errors": {
       "submitFailed": "Could not save the visit. Check your entries and try again.",
       "networkFailed": "Connection lost. Tap Retry to send the visit again.",

@@ -13,11 +13,12 @@ import {
   Square,
   TextField,
   Trash2,
+  Upload,
 } from "@/shared/ui";
 
 export interface PhotoUploadItem {
   localId: string;
-  file: File;
+  file?: File;
   previewUrl: string;
   status: "uploading" | "done" | "failed";
   mediaId?: string;
@@ -250,7 +251,7 @@ export function MediaStep({
                         : t("step3.uploadFailed")}
                   </span>
                   <div className="flex items-center">
-                    {item.status === "failed" ? (
+                    {item.status === "failed" && item.file ? (
                       <button
                         type="button"
                         onClick={() => onRetryPhoto(item.localId)}
@@ -281,14 +282,15 @@ export function MediaStep({
       <section className="flex flex-col gap-3">
         <h2 className="text-[15px] leading-5 font-semibold text-ink">{t("step3.audioHeading")}</h2>
 
+        <Checkbox
+          label={t("step3.audioConsent")}
+          checked={consentChecked}
+          disabled={recording}
+          onChange={(event) => setConsentChecked(event.target.checked)}
+        />
+
         {recorderSupported ? (
-          <div className="flex flex-col gap-3 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4">
-            <Checkbox
-              label={t("step3.audioConsent")}
-              checked={consentChecked}
-              disabled={recording}
-              onChange={(event) => setConsentChecked(event.target.checked)}
-            />
+          <div className="flex flex-col gap-2.5 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4">
             {recording ? (
               <Button
                 type="button"
@@ -348,12 +350,12 @@ export function MediaStep({
         ) : (
           <label
             className={buttonClasses({
-              variant: "secondary",
-              size: "mobile",
+              variant: "ghost",
+              size: "desktop",
               fullWidth: true,
             })}
           >
-            <Mic className="size-5 shrink-0" aria-hidden="true" />
+            <Upload className="size-4 shrink-0" aria-hidden="true" />
             <span>{t("step3.uploadAudioFile")}</span>
             <input
               type="file"
