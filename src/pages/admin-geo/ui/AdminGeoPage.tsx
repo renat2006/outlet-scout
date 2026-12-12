@@ -1,11 +1,17 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { type CitySummary, type CountrySummary, localizedName } from "@/entities/geo";
+import {
+  type CitySummary,
+  type CountryProviderSummary,
+  type CountrySummary,
+  localizedName,
+} from "@/entities/geo";
 import type { SessionUser } from "@/entities/session";
 import {
   ArchiveToggleButton,
   CityEditorTrigger,
   CountryEditorTrigger,
+  CountryProvidersManager,
 } from "@/features/manage-geo";
 import { AdminShell } from "@/widgets/admin-shell";
 
@@ -15,6 +21,7 @@ interface AdminGeoPageProps {
   countries: CountrySummary[];
   selectedCountry: CountrySummary | null;
   cities: CitySummary[];
+  providers: CountryProviderSummary[];
 }
 
 export function AdminGeoPage({
@@ -23,8 +30,10 @@ export function AdminGeoPage({
   countries,
   selectedCountry,
   cities,
+  providers,
 }: AdminGeoPageProps) {
   const t = useTranslations("admin");
+  const tStep2 = useTranslations("visit.step2");
 
   const countryStatus = (country: CountrySummary) => {
     if (country.archivedAt) return t("status.archived");
@@ -35,6 +44,14 @@ export function AdminGeoPage({
     if (city.archivedAt) return t("status.archived");
     return city.isActive ? t("status.visibleToAgents") : t("status.hiddenCity");
   };
+
+  const providerCategoryOptions = [
+    { value: "bnpl", label: tStep2("providerGroups.bnpl") },
+    { value: "multifinance", label: tStep2("providerGroups.multifinance") },
+    { value: "oem", label: tStep2("providerGroups.oem") },
+    { value: "bank_card", label: tStep2("providerGroups.bank_card") },
+    { value: "other", label: tStep2("providerGroups.other") },
+  ] as const;
 
   return (
     <AdminShell user={user} locale={locale} active="geo">
@@ -75,7 +92,9 @@ export function AdminGeoPage({
                         </p>
                       </div>
                       <span className="shrink-0 text-[13px] text-ink-secondary">
-                        {t("geo.cityCount", { count: country.cityCount })}
+                        {country.cityCount > country.activeCityCount
+                          ? `${t("geo.cityCount", { count: country.activeCityCount })} / ${country.cityCount}`
+                          : t("geo.cityCount", { count: country.activeCityCount })}
                       </span>
                     </Link>
                   );
@@ -85,7 +104,7 @@ export function AdminGeoPage({
             <CountryEditorTrigger mode="create" label={t("geo.addCountry")} />
           </section>
 
-          <section className="flex min-w-0 flex-col gap-4">
+          <section className="flex min-w-0 flex-col gap-5">
             {selectedCountry ? (
               <>
                 <div className="flex flex-wrap items-start justify-between gap-3 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-5">
@@ -172,6 +191,25 @@ export function AdminGeoPage({
                     />
                   </div>
                 </div>
+
+                <CountryProvidersManager
+                  countryId={selectedCountry.id}
+                  isoCode={selectedCountry.isoCode}
+                  providers={providers}
+                  categoryOptions={providerCategoryOptions}
+                  labels={{
+                    heading: t("geo.providersHeading"),
+                    empty: t("geo.emptyProviders"),
+                    loadPresets: t("geo.loadPresetProviders"),
+                    nameLabel: t("geo.providerNameLabel"),
+                    namePlaceholder: t("geo.providerNamePlaceholder"),
+                    categoryLabel: t("geo.providerCategoryLabel"),
+                    addButton: t("geo.addProvider"),
+                    activeTag: t("status.active"),
+                    hiddenTag: t("status.hidden"),
+                    actionFailed: t("errors.invalid"),
+                  }}
+                />
               </>
             ) : (
               <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-6 text-sm text-ink-secondary">

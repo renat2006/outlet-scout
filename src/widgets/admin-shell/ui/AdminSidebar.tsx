@@ -65,11 +65,14 @@ export function AdminSidebar({
           </button>
         </div>
 
-        <nav aria-label={navLabels.label} className="flex flex-wrap gap-1 lg:flex-col">
+        <nav
+          aria-label={navLabels.label}
+          className="-mx-1 flex items-center gap-1 overflow-x-auto px-1 lg:mx-0 lg:flex-col lg:items-stretch lg:overflow-visible lg:px-0"
+        >
           <Link
             href={`/${locale}/admin/visits`}
             aria-current={active === "visits" ? "page" : undefined}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-desktop-control)] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-desktop-control)] px-2.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-accent sm:gap-2 sm:px-3 sm:text-sm ${
               active === "visits"
                 ? "bg-accent-soft text-accent"
                 : "text-ink-secondary hover:bg-fill hover:text-ink"
@@ -82,7 +85,7 @@ export function AdminSidebar({
           <Link
             href={`/${locale}/admin/geo`}
             aria-current={active === "geo" ? "page" : undefined}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-desktop-control)] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-desktop-control)] px-2.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-accent sm:gap-2 sm:px-3 sm:text-sm ${
               active === "geo"
                 ? "bg-accent-soft text-accent"
                 : "text-ink-secondary hover:bg-fill hover:text-ink"
@@ -95,7 +98,7 @@ export function AdminSidebar({
           <Link
             href={`/${locale}/admin/team`}
             aria-current={active === "team" ? "page" : undefined}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-desktop-control)] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${
+            className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[var(--radius-desktop-control)] px-2.5 text-[13px] font-medium focus-visible:outline-2 focus-visible:outline-accent sm:gap-2 sm:px-3 sm:text-sm ${
               active === "team"
                 ? "bg-accent-soft text-accent"
                 : "text-ink-secondary hover:bg-fill hover:text-ink"

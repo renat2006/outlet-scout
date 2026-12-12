@@ -283,6 +283,13 @@
       "addCityTitle": "Tambah kota",
       "editCityTitle": "Edit kota",
       "openInMaps": "Buka di Google Maps",
+      "providersHeading": "Layanan cicilan",
+      "emptyProviders": "Belum ada layanan cicilan untuk negara ini. Muat layanan standar atau tambahkan di bawah.",
+      "loadPresetProviders": "Muat layanan standar",
+      "providerNameLabel": "Nama layanan",
+      "providerNamePlaceholder": "mis. Home Credit, PayJoy",
+      "providerCategoryLabel": "Kategori",
+      "addProvider": "Tambah layanan",
       "fields": {
         "isoCode": "Kode ISO",
         "currency": "Mata uang",
@@ -304,6 +311,18 @@
     "visits": {
       "title": "Kunjungan & peta",
       "count": "{count, plural, other {# kunjungan}}",
+      "exportCsv": "Ekspor CSV",
+      "mapUnvisited": "Belum dikunjungi",
+      "kpi": {
+        "coverage": "Cakupan toko",
+        "coverageHint": "{percent}% · {unvisited} belum",
+        "uniqueStoresHint": "Toko unik dikunjungi",
+        "monthlyVolume": "Estimasi volume / bln",
+        "dedupedLatestHint": "Kunjungan terbaru per toko",
+        "installmentShare": "Porsi cicilan",
+        "reviewQueue": "Perlu tinjauan",
+        "reviewBreakdown": "{verified} valid · {flagged} perlu cek"
+      },
       "filters": {
         "city": "Kota",
         "agent": "Anggota tim",

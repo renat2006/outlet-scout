@@ -67,9 +67,11 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   try {
     await loginAs(agentPage, { id: agentId, firstName: "AuditAgent", locale: "ru" });
 
-    // Non-admin cannot open /ru/admin/visits.
+    // Non-admin cannot open /ru/admin/visits or export CSV.
     await agentPage.goto("/ru/admin/visits");
     await expect(agentPage).toHaveURL(/\/ru\/app$/);
+    const agentCsvRes = await agentPage.request.get("/api/visits/export");
+    expect(agentCsvRes.status()).toBe(403);
 
     const outletsRes = await agentPage.request.get("/api/outlets");
     expect(outletsRes.status()).toBe(200);
@@ -123,6 +125,17 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   await page.goto("/ru/admin/visits?q=Sumber");
 
   await expect(page.getByRole("heading", { name: "Визиты и карта" })).toBeVisible();
+  await expect(page.getByText("Покрытие точек")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Экспорт CSV" })).toBeVisible();
+
+  const csvRes = await page.request.get("/api/visits/export?q=Sumber&locale=ru");
+  expect(csvRes.status()).toBe(200);
+  expect(csvRes.headers()["content-type"]).toContain("text/csv");
+  const csvText = await csvRes.text();
+  expect(csvText).toContain("visit_id,submitted_at_market");
+  expect(csvText).toContain("Sumber Roxy");
+  expect(csvText).toContain(uniqueNote);
+
   const firstRow = page.getByRole("link", { name: /Sumber Roxy/ }).first();
   await expect(firstRow).toBeVisible();
   const mapRegion = page.getByTestId("visits-map");

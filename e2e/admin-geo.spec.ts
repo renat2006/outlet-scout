@@ -85,4 +85,11 @@ test("admin views seeded Jakarta outlets, adds a city via Google Maps link, arch
   await cityRow.getByRole("button", { name: "Восстановить" }).click();
   await expect(cityRow).not.toContainText("В архиве");
   await expect(cityRow).toContainText("Виден агентам");
+
+  await expect(page.getByRole("heading", { name: "Сервисы рассрочки" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Kredivo/ })).toBeVisible();
+  const customService = `PayLater ${testInfo.project.name}`;
+  await page.getByLabel("Название сервиса").fill(customService);
+  await page.getByRole("button", { name: "Добавить", exact: true }).click();
+  await expect(page.getByRole("button", { name: new RegExp(customService) })).toBeVisible();
 });

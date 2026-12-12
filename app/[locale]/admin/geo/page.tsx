@@ -1,6 +1,10 @@
 import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
-import { listCitiesWithOutletCounts, listCountriesWithCityCounts } from "@/entities/geo";
+import {
+  listCitiesWithOutletCounts,
+  listCountriesWithCityCounts,
+  listCountryProviders,
+} from "@/entities/geo";
 import { getCurrentSession } from "@/entities/session";
 import { AdminGeoPage } from "@/pages/admin-geo";
 
@@ -34,7 +38,12 @@ export default async function AdminGeoRoute({
     countries[0] ??
     null;
 
-  const cities = selectedCountry ? await listCitiesWithOutletCounts(selectedCountry.id) : [];
+  const [cities, providers] = selectedCountry
+    ? await Promise.all([
+        listCitiesWithOutletCounts(selectedCountry.id),
+        listCountryProviders(selectedCountry.id),
+      ])
+    : [[], []];
 
   return (
     <AdminGeoPage
@@ -43,6 +52,7 @@ export default async function AdminGeoRoute({
       countries={countries}
       selectedCountry={selectedCountry}
       cities={cities}
+      providers={providers}
     />
   );
 }

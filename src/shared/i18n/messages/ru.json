@@ -283,6 +283,13 @@
       "addCityTitle": "Новый город",
       "editCityTitle": "Редактировать город",
       "openInMaps": "Открыть в Google Maps",
+      "providersHeading": "Сервисы рассрочки",
+      "emptyProviders": "Для этой страны ещё не настроены сервисы рассрочки. Загрузите типовой набор или добавьте сервис ниже.",
+      "loadPresetProviders": "Загрузить типовой набор",
+      "providerNameLabel": "Название сервиса",
+      "providerNamePlaceholder": "напр., Home Credit, PayJoy",
+      "providerCategoryLabel": "Категория",
+      "addProvider": "Добавить",
       "fields": {
         "isoCode": "Код ISO",
         "currency": "Валюта",
@@ -304,6 +311,18 @@
     "visits": {
       "title": "Визиты и карта",
       "count": "{count, plural, one {# визит} few {# визита} many {# визитов} other {# визита}}",
+      "exportCsv": "Экспорт CSV",
+      "mapUnvisited": "Не посещена",
+      "kpi": {
+        "coverage": "Покрытие точек",
+        "coverageHint": "{percent}% · {unvisited} не посещ.",
+        "uniqueStoresHint": "Уникальные точки",
+        "monthlyVolume": "Объём / мес.",
+        "dedupedLatestHint": "По последнему визиту в точку",
+        "installmentShare": "Доля рассрочки",
+        "reviewQueue": "К проверке",
+        "reviewBreakdown": "{verified} проверено · {flagged} под вопр."
+      },
       "filters": {
         "city": "Город",
         "agent": "Агент",

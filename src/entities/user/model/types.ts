@@ -7,6 +7,13 @@ export interface TeamUserFilters {
   status?: TeamUserStatus;
 }
 
+export interface TeamStats {
+  total: number;
+  admins: number;
+  agents: number;
+  blocked: number;
+}
+
 export interface TeamUserSummary {
   id: string;
   telegramId: number;

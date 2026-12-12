@@ -39,12 +39,14 @@ export function CountryEditor({ open, onClose, country, onSaved }: CountryEditor
   const [isoCode, setIsoCode] = useState(country?.isoCode ?? "");
   const [currency, setCurrency] = useState(country?.currency ?? "");
   const [defaultLocale, setDefaultLocale] = useState(country?.defaultLocale ?? "en");
-  const [timezone, setTimezone] = useState(country?.timezone ?? "Asia/Jakarta");
+  const [timezone, setTimezone] = useState(country?.timezone ?? "");
   const [nameEn, setNameEn] = useState(country?.nameI18n.en ?? "");
   const [nameId, setNameId] = useState(country?.nameI18n.id ?? "");
   const [nameRu, setNameRu] = useState(country?.nameI18n.ru ?? "");
   const [mapsLink, setMapsLink] = useState("");
   const [mapsError, setMapsError] = useState<string | undefined>(undefined);
+  const [resolvingMaps, setResolvingMaps] = useState(false);
+  const resolveReqRef = useRef(0);
   const [centerLat, setCenterLat] = useState(country ? String(country.centerLat) : "");
   const [centerLng, setCenterLng] = useState(country ? String(country.centerLng) : "");
   const [defaultZoom, setDefaultZoom] = useState(String(country?.defaultZoom ?? 5));
@@ -77,20 +79,56 @@ export function CountryEditor({ open, onClose, country, onSaved }: CountryEditor
     });
   };
 
-  const handleMapsLinkChange = (value: string) => {
+  const handleMapsLinkChange = async (value: string) => {
+    const reqId = ++resolveReqRef.current;
     setMapsLink(value);
-    if (!value.trim()) {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setResolvingMaps(false);
       setMapsError(undefined);
       return;
     }
-    const parsed = parseGoogleMapsCoordinates(value);
+    const parsed = parseGoogleMapsCoordinates(trimmed);
     if (parsed) {
+      setResolvingMaps(false);
       setCenterLat(String(parsed.lat));
       setCenterLng(String(parsed.lng));
       setMapsError(undefined);
-    } else {
-      setMapsError(t("errors.parseFailed"));
+      return;
     }
+    if (trimmed.startsWith("https://")) {
+      setResolvingMaps(true);
+      setMapsError(undefined);
+      try {
+        const res = await fetch("/api/geo/resolve-maps-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: trimmed }),
+        });
+        if (reqId !== resolveReqRef.current) return;
+        const data = (await res.json().catch(() => null)) as
+          | { ok: true; lat: number; lng: number }
+          | { ok: false }
+          | null;
+        if (res.ok && data?.ok) {
+          setCenterLat(String(data.lat));
+          setCenterLng(String(data.lng));
+          setMapsError(undefined);
+        } else {
+          setMapsError(t("errors.parseFailed"));
+        }
+      } catch {
+        if (reqId === resolveReqRef.current) {
+          setMapsError(t("errors.parseFailed"));
+        }
+      } finally {
+        if (reqId === resolveReqRef.current) {
+          setResolvingMaps(false);
+        }
+      }
+      return;
+    }
+    setMapsError(t("errors.parseFailed"));
   };
 
   const fieldError = (key: string) => {
@@ -206,8 +244,9 @@ export function CountryEditor({ open, onClose, country, onSaved }: CountryEditor
         <TextField
           label={t("geo.fields.mapsLink")}
           value={mapsLink}
-          onChange={(event) => handleMapsLinkChange(event.target.value)}
+          onChange={(event) => void handleMapsLinkChange(event.target.value)}
           placeholder="https://www.google.com/maps/@-2.5,118.0,5z"
+          helperText={resolvingMaps ? "..." : undefined}
           error={mapsError}
         />
 

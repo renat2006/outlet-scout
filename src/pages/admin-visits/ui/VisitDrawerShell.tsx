@@ -4,12 +4,18 @@ import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useRef } from "react";
 
 interface VisitDrawerShellProps {
+  visitId: string;
   closeHref: string;
   ariaLabelledBy: string;
   children: ReactNode;
 }
 
-export function VisitDrawerShell({ closeHref, ariaLabelledBy, children }: VisitDrawerShellProps) {
+export function VisitDrawerShell({
+  visitId,
+  closeHref,
+  ariaLabelledBy,
+  children,
+}: VisitDrawerShellProps) {
   const router = useRouter();
   const containerRef = useRef<HTMLElement>(null);
 
@@ -17,6 +23,13 @@ export function VisitDrawerShell({ closeHref, ariaLabelledBy, children }: VisitD
     const closeEl = containerRef.current?.querySelector<HTMLElement>('[data-drawer-close="true"]');
     closeEl?.focus();
   }, []);
+
+  useEffect(() => {
+    const body = containerRef.current?.querySelector<HTMLElement>('[data-drawer-body="true"]');
+    if (body && visitId) {
+      body.scrollTop = 0;
+    }
+  }, [visitId]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

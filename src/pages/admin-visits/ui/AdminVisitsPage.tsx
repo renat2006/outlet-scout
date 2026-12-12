@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { localizedName } from "@/entities/geo";
+import type { OutletListItem } from "@/entities/outlet";
 import type { SessionUser } from "@/entities/session";
 import type {
   AdminFilterOptions,
@@ -9,6 +10,7 @@ import type {
   AdminVisitListItem,
 } from "@/entities/visit";
 import { formatMarketDateTime } from "@/shared/lib";
+import { Download } from "@/shared/ui";
 import { AdminShell } from "@/widgets/admin-shell";
 import { VisitsMap } from "@/widgets/visits-map";
 import { VisitDetailDrawer } from "./VisitDetailDrawer";
@@ -21,6 +23,7 @@ interface AdminVisitsPageProps {
   filters: AdminVisitFilters;
   filterOptions: AdminFilterOptions;
   visits: AdminVisitListItem[];
+  targetOutlets: OutletListItem[];
   selectedVisit: AdminVisitDetail | null;
 }
 
@@ -44,12 +47,19 @@ function buildVisitsHref(locale: string, filters: AdminVisitFilters, visitId?: s
   return query ? `/${locale}/admin/visits?${query}` : `/${locale}/admin/visits`;
 }
 
+function buildExportCsvHref(locale: string, filters: AdminVisitFilters): string {
+  const params = new URLSearchParams(buildFilterQuery(filters));
+  params.set("locale", locale);
+  return `/api/visits/export?${params.toString()}`;
+}
+
 export function AdminVisitsPage({
   user,
   locale,
   filters,
   filterOptions,
   visits,
+  targetOutlets,
   selectedVisit,
 }: AdminVisitsPageProps) {
   const t = useTranslations("admin.visits");
@@ -121,6 +131,70 @@ export function AdminVisitsPage({
     return t("gps.none");
   };
 
+  // Deduplicate by outletId using latest visit (visits are sorted newest-first).
+  const latestVisitByOutlet = new Map<string, AdminVisitListItem>();
+  let newCount = 0;
+  let verifiedCount = 0;
+  let flaggedCount = 0;
+  for (const visit of visits) {
+    if (!latestVisitByOutlet.has(visit.outletId)) {
+      latestVisitByOutlet.set(visit.outletId, visit);
+    }
+    if (visit.reviewStatus === "new") newCount += 1;
+    else if (visit.reviewStatus === "verified") verifiedCount += 1;
+    else if (visit.reviewStatus === "flagged") flaggedCount += 1;
+  }
+
+  let dedupedMonthlyTotal = 0;
+  let dedupedMonthlyInstallment = 0;
+  for (const latest of latestVisitByOutlet.values()) {
+    dedupedMonthlyTotal += latest.salesTotal;
+    dedupedMonthlyInstallment += latest.salesInstallment;
+  }
+  const weightedSharePct =
+    dedupedMonthlyTotal > 0
+      ? Math.round((dedupedMonthlyInstallment / dedupedMonthlyTotal) * 100)
+      : null;
+
+  const qNormalized = filters.q?.trim().toLowerCase() ?? "";
+  const matchingTargetOutlets = qNormalized
+    ? targetOutlets.filter(
+        (item) =>
+          item.storeName.toLowerCase().includes(qNormalized) ||
+          (item.mallName?.toLowerCase().includes(qNormalized) ?? false) ||
+          (item.floor?.toLowerCase().includes(qNormalized) ?? false) ||
+          (item.unitNo?.toLowerCase().includes(qNormalized) ?? false),
+      )
+    : targetOutlets;
+
+  const hasVisitOnlyFilter = Boolean(
+    filters.agent ||
+      filters.brand ||
+      filters.provider ||
+      filters.noProvider ||
+      filters.gps ||
+      filters.review,
+  );
+
+  const unvisitedOutlets = hasVisitOnlyFilter
+    ? []
+    : matchingTargetOutlets
+        .filter((outlet) => !latestVisitByOutlet.has(outlet.id))
+        .map((outlet) => ({
+          outletId: outlet.id,
+          lat: outlet.lat,
+          lng: outlet.lng,
+          label: outlet.storeName,
+          subtitle: outlet.mallName,
+        }));
+
+  const visitedOutletCount = latestVisitByOutlet.size;
+  const targetOutletCount = matchingTargetOutlets.length;
+  const coveragePct =
+    !hasVisitOnlyFilter && targetOutletCount > 0
+      ? Math.min(100, Math.round((visitedOutletCount / targetOutletCount) * 100))
+      : null;
+
   const activeCity =
     (filters.city ? filterOptions.cities.find((city) => city.id === filters.city) : undefined) ??
     filterOptions.cities[0];
@@ -144,6 +218,7 @@ export function AdminVisitsPage({
 
   const basePath = `/${locale}/admin/visits`;
   const baseQuery = buildFilterQuery(filters);
+  const exportHref = buildExportCsvHref(locale, filters);
 
   const selectedIndex = selectedVisit
     ? visits.findIndex((item) => item.id === selectedVisit.id)
@@ -236,6 +311,7 @@ export function AdminVisitsPage({
   const mapSlot = (
     <VisitsMap
       points={mapPoints}
+      unvisitedOutlets={unvisitedOutlets}
       selectedId={selectedVisit?.id}
       center={mapCenter}
       basePath={basePath}
@@ -246,12 +322,71 @@ export function AdminVisitsPage({
   return (
     <AdminShell user={user} locale={locale} active="visits">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 sm:gap-5">
-        <header className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-9">
-            {t("title")}
-          </h1>
-          <p className="text-sm text-ink-secondary">{t("count", { count: visits.length })}</p>
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-baseline gap-2.5">
+            <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-9">
+              {t("title")}
+            </h1>
+            <p className="text-sm text-ink-secondary">{t("count", { count: visits.length })}</p>
+          </div>
+
+          <a
+            href={exportHref}
+            download
+            className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg px-3.5 text-sm font-medium text-ink transition-colors hover:bg-fill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <Download className="size-4 shrink-0" aria-hidden="true" />
+            <span>{t("exportCsv")}</span>
+          </a>
         </header>
+
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
+            <dt className="text-xs text-ink-secondary">{t("kpi.coverage")}</dt>
+            <dd className="mt-1 text-xl font-semibold text-ink">
+              {!hasVisitOnlyFilter && targetOutletCount > 0
+                ? `${visitedOutletCount} / ${targetOutletCount}`
+                : visitedOutletCount}
+            </dd>
+            <p className="mt-0.5 text-xs text-ink-secondary">
+              {coveragePct !== null
+                ? t("kpi.coverageHint", {
+                    percent: coveragePct,
+                    unvisited: unvisitedOutlets.length,
+                  })
+                : t("kpi.uniqueStoresHint")}
+            </p>
+          </div>
+
+          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
+            <dt className="text-xs text-ink-secondary">{t("kpi.monthlyVolume")}</dt>
+            <dd className="mt-1 text-xl font-semibold text-ink">
+              {dedupedMonthlyTotal.toLocaleString(locale)} {tUnit("pcsUnit")}
+            </dd>
+            <p className="mt-0.5 text-xs text-ink-secondary">{t("kpi.dedupedLatestHint")}</p>
+          </div>
+
+          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
+            <dt className="text-xs text-ink-secondary">{t("kpi.installmentShare")}</dt>
+            <dd className="mt-1 text-xl font-semibold text-ink">
+              {weightedSharePct !== null ? `${weightedSharePct}%` : "—"}
+            </dd>
+            <p className="mt-0.5 text-xs text-ink-secondary">
+              {dedupedMonthlyInstallment.toLocaleString(locale)} {tUnit("pcsUnit")}
+            </p>
+          </div>
+
+          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
+            <dt className="text-xs text-ink-secondary">{t("kpi.reviewQueue")}</dt>
+            <dd className="mt-1 text-xl font-semibold text-ink">{newCount + flaggedCount}</dd>
+            <p className="mt-0.5 text-xs text-ink-secondary">
+              {t("kpi.reviewBreakdown", {
+                verified: verifiedCount,
+                flagged: flaggedCount,
+              })}
+            </p>
+          </div>
+        </dl>
 
         <VisitsFilterForm
           basePath={basePath}

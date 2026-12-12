@@ -100,7 +100,7 @@ export function VisitDetailDrawer({
   };
 
   return (
-    <VisitDrawerShell key={detail.id} closeHref={closeHref} ariaLabelledBy="visit-drawer-title">
+    <VisitDrawerShell visitId={detail.id} closeHref={closeHref} ariaLabelledBy="visit-drawer-title">
       <header className="flex shrink-0 items-start justify-between gap-2 border-b border-hairline bg-bg px-5 pt-4 pb-3">
         <div className="min-w-0 flex-1">
           <h2
@@ -161,7 +161,7 @@ export function VisitDetailDrawer({
         </div>
       </header>
 
-      <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
+      <div data-drawer-body="true" className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
         {detail.outletVisits.length > 1 ? (
           <div className="flex flex-col gap-2">
             <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">

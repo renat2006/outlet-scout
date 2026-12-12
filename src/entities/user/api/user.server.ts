@@ -2,10 +2,28 @@ import "server-only";
 import { and, asc, desc, eq, ilike, or, type SQL, sql } from "drizzle-orm";
 import { getServerEnv } from "@/shared/config";
 import { getDb, users, visits } from "@/shared/db";
-import type { TeamUserFilters, TeamUserSummary } from "../model/types";
+import type { TeamStats, TeamUserFilters, TeamUserSummary } from "../model/types";
 
 function escapeIlikePattern(raw: string): string {
   return `%${raw.replace(/[%_\\]/g, "\\$&")}%`;
+}
+
+export async function getTeamStats(): Promise<TeamStats> {
+  const [row] = await getDb()
+    .select({
+      total: sql<number>`count(*)::int`,
+      admins: sql<number>`count(*) filter (where ${users.role} = 'admin' and ${users.status} = 'active')::int`,
+      agents: sql<number>`count(*) filter (where ${users.role} = 'agent' and ${users.status} = 'active')::int`,
+      blocked: sql<number>`count(*) filter (where ${users.status} = 'blocked')::int`,
+    })
+    .from(users);
+
+  return {
+    total: Number(row?.total ?? 0),
+    admins: Number(row?.admins ?? 0),
+    agents: Number(row?.agents ?? 0),
+    blocked: Number(row?.blocked ?? 0),
+  };
 }
 
 export async function listTeamUsers(filters: TeamUserFilters = {}): Promise<TeamUserSummary[]> {

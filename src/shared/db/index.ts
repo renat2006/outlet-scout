@@ -24,3 +24,4 @@ export {
   visits,
 } from "./schema";
 export { seedReferenceData } from "./seed";
+export { SEED_PROVIDERS_ID } from "./seed-data";

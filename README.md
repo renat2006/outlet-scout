@@ -14,15 +14,16 @@ Mobile-first field retail audit web application for smartphone outlets paired wi
 ## Features
 
 - **Mobile 3-step agent visit form (`/[locale]/visit/new`) & visit history (`/[locale]/visit/[id]`):**
-  - Pick an existing outlet (searchable, sorted by live GPS distance) or add a new store via a Google Maps link (including SSRF-safe short link resolution) or device GPS.
-  - Multi-select smartphone brands + custom brand entry, smart multibrand toggle, monthly total and installment sales with integer validation and live share calculation, sales source selector, and country-scoped installment/BNPL services.
-  - Camera and gallery photo uploads with client-side JPEG compression (`maxSide <= 1600px`), plus optional voice note recording (`MediaRecorder`), audio file upload, or external recording link gated by seller consent.
+  - Pick an existing outlet (searchable by store, mall, floor, or unit/kiosk number, sorted by live GPS distance) or add a new store via a Google Maps link (including SSRF-safe short link resolution), device GPS, and a 150 km city-radius guard.
+  - Multi-select smartphone brands + custom brand entry, smart multibrand toggle, `[Per month | Per day × 30]` run-rate calculator, quick-tap installment share pills (`0%`–`50%`), explicit `Available` / `Cash & QRIS` / `Not sure` installment availability, sales source selector, and country-scoped installment/BNPL services.
+  - Camera and gallery photo uploads with client-side JPEG compression (`maxSide <= 1600px`) and privacy guidance (no faces/IDs), plus collapsible optional voice note recording (`MediaRecorder`), audio file upload, or external HTTPS recording link gated by verbal disclosure and seller consent (`UU PDP No. 27/2022`), with pending-media right-to-erase (`DELETE /api/media/[id]`).
   - Clickable recent visits on Home open a mobile receipt (`/[locale]/visit/[id]`) with submitted sales, photos, voice note, and GPS status.
-- **Admin map, list, and visit drawer (`/[locale]/admin/visits`):**
-  - Split-view MapLibre GL JS + OpenFreeMap clustered map with status-distinct store markers, multi-visit count badges, and a filterable visit list (mobile List/Map toggle below `lg`).
+- **Admin map, list, KPIs, CSV export, and visit drawer (`/[locale]/admin/visits`):**
+  - Executive KPI strip (store coverage `X / Y`, latest-per-store deduplicated monthly volume, volume-weighted installment share, and review queue) + formula-safe UTF-8 BOM CSV export (`GET /api/visits/export`).
+  - Split-view MapLibre GL JS + OpenFreeMap clustered map with status-distinct store markers, hollow rings for unvisited target stores, multi-visit count badges, and a filterable visit list (mobile List/Map toggle below `lg`).
   - URL-synced filters: search, city, agent, brand, installment service (including **"No installments"**), **"Exclude service"** whitespace mode, GPS status, and review status.
   - Slide-over visit drawer with outlet visit history switcher, market-timezone timestamps (`Asia/Jakarta` / `WIB`), sales KPIs, brands and installment services, full-size photos, HTTP `206` Range-streamed audio playback with consent indicator, GPS verification details, keyboard `Escape` support, and review status controls (`New` / `Verified` / `Flagged`).
-- **Zero-code countries & cities (`/[locale]/admin/geo`):** add, edit, localize (`EN` / `ID` / `RU`), configure market IANA timezones, toggle visibility, and archive/restore countries and cities from the admin UI.
+- **Zero-code countries, cities & installment services (`/[locale]/admin/geo`):** add, edit, localize (`EN` / `ID` / `RU`), configure market IANA timezones, manage country-specific BNPL/multifinance services (with 1-click market presets), toggle visibility, and archive/restore countries and cities from the admin UI.
 - **Team management (`/[locale]/admin/team`):** inspect signed-in field agents and administrators with visit counts (deep-linked to `/admin/visits?agent=<uuid>`), promote/demote `agent` and `admin` roles, and block/unblock accounts with immediate session revocation and self-lockout protection.
 - **Telegram authentication & RBAC:** Telegram OAuth redirect with deep-link `?next=` preservation, local HMAC-SHA256 verification, and database-backed sessions (`agent` and `admin` roles).
 - **GPS proximity check (bonus):** non-blocking `watchPosition` warmup on the agent device + server-side PostGIS `ST_Distance` classification (`Near` / `Far` / `Weak GPS` / `No GPS`).
@@ -33,7 +34,7 @@ Mobile-first field retail audit web application for smartphone outlets paired wi
 
 ## Pilot Data (Jakarta, Indonesia)
 
-Automatic startup migrations enable PostGIS and run an idempotent reference seed (`onConflictDoNothing`, never overwriting admin edits) with **12 smartphone brands**, **13 Indonesian installment/BNPL providers**, and **10 real Jakarta smartphone stores**:
+Automatic startup migrations enable PostGIS and run an idempotent reference seed (preserving admin visibility toggles) with **16 smartphone brands**, **20 OJK-aligned Indonesian installment/BNPL/Finance+ providers**, and **10 real Jakarta smartphone stores**:
 
 1. **Erafone Grand Indonesia** — Grand Indonesia East Mall
 2. **iBox Mall Kota Kasablanka** — Mall Kota Kasablanka
