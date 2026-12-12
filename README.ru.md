@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml)
 [![Live App](https://img.shields.io/badge/Live_App-scout.renat.site-2453FF)](https://scout.renat.site/ru)
+[![Video Demo](https://img.shields.io/badge/%E2%96%B6_%D0%94%D0%B5%D0%BC%D0%BE_%D0%B2%D0%B8%D0%B4%D0%B5%D0%BE-2m_33s_%C2%B7_1080p-0D0E11)](https://scout.renat.site/demo)
 [![Telegram Bot](https://img.shields.io/badge/Telegram-@outlet__scout__bot-26A5E4)](https://t.me/outlet_scout_bot)
 [![Figma v2](https://img.shields.io/badge/Figma-Design_System_v2-0B0B0F)](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
 
@@ -12,9 +13,28 @@ Outlet Scout — mobile-first веб-приложение для полевог�
 ![Outlet Scout — панель операций с картой и мобильная форма агента](./docs/assets/hero-overview.png)
 
 - **Рабочее приложение:** [scout.renat.site/ru](https://scout.renat.site/ru) ([`/en`](https://scout.renat.site/en) · [`/id`](https://scout.renat.site/id))
+- **Демо-видео продукта (`2 мин 33 сек` · `1080p`):** [Смотреть в браузере](https://scout.renat.site/demo) · [Прямой MP4-поток](https://scout.renat.site/demo/outlet-scout-demo.mp4) · [Копия в репозитории](./docs/assets/outlet-scout-demo.mp4) · [Мастер-файл в релизе `v1.0.0`](https://github.com/renat2006/outlet-scout/releases/tag/v1.0.0)
 - **Telegram-бот авторизации:** [@outlet_scout_bot](https://t.me/outlet_scout_bot)
 - **Дизайн-система и CJM (Figma v2):** [Outlet Scout — Product Design](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
 - **Архитектура и ADR:** [docs/README.md](./docs/README.md)
+
+---
+
+## Демо-видео продукта (2:33)
+
+[![Outlet Scout — демонстрация продукта (2 мин 33 сек · 1080p)](./docs/assets/demo-video-poster.png)](https://scout.renat.site/demo)
+
+**[▶ Открыть плеер с эпизодами (`scout.renat.site/demo`)](https://scout.renat.site/demo)** · **[Прямой поток `1080p`](https://scout.renat.site/demo/outlet-scout-demo.mp4)** · **[Файл в репозитории (`docs/assets/`)](./docs/assets/outlet-scout-demo.mp4)** · **[Студийный мастер (`Release v1.0.0`)](https://github.com/renat2006/outlet-scout/releases/download/v1.0.0/outlet-scout-demo-1080p-master.mp4)**
+
+| Таймкод                                           | Эпизод                        | Что показано в кадре                                                                                                                                                                  |
+| :------------------------------------------------ | :---------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [**`0:00`**](https://scout.renat.site/demo?t=0)   | **Обзор системы**             | Связка мобильной веб-формы полевого агента и карты руководителя на пилоте в Джакарте.                                                                                                 |
+| [**`0:17`**](https://scout.renat.site/demo?t=17)  | **Шаг 1 — Точка и GPS**       | Вход через Telegram без паролей, сортировка по геолокации, фильтр `Без визитов команды`, поиск павильона по этажу ТЦ, пин на карте и защита от дублей в радиусе 100 м.                |
+| [**`0:39`**](https://scout.renat.site/demo?t=39)  | **Шаг 2 — Объём и рассрочка** | Калькулятор `В день × 30` (`6 / дн. -> 180 шт./мес.`), три честных статуса (`Есть` / `Нет (нал/QRIS)` / `Не уточнили`) и 18 OJK-сервисов Индонезии.                                   |
+| [**`1:00`**](https://scout.renat.site/demo?t=60)  | **Шаг 3 — Офлайн и `UU PDP`** | Голосовая диктовка заметки, согласие продавца на аудиозапись, живой обрыв сети в ТЦ с сохранением фото в `IndexedDB` и автоматической доотправкой без дублей.                         |
+| [**`1:22`**](https://scout.renat.site/demo?t=82)  | **Срез лидов и CSV**          | Закреплённая карта MapLibre, контурные кольца непосещённых магазинов (`○`), отбор крупных точек на наличных (`150+ шт./мес.` + `Без рассрочки`) по последнему визиту и экспорт в CSV. |
+| [**`1:43`**](https://scout.renat.site/demo?t=103) | **Карточка точки и PostGIS**  | Динамика повторного обхода `Sumber Roxy` (`+40 шт./мес.` после подключения Home Credit), лайтбокс фото, потоковое аудио и неблокирующая проверка геопозиции (`11 м · Рядом`).         |
+| [**`2:06`**](https://scout.renat.site/demo?t=126) | **Рынки без кода и `i18n`**   | Запуск Сурабаи вставкой ссылки Google Maps без разработчиков, каталог BNPL, роли команды по Telegram ID и живое переключение `Русский -> Bahasa Indonesia -> English`.                |
 
 ---
 
