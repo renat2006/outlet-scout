@@ -46,7 +46,7 @@ export function Segmented<T extends string = string>({
             <label
               key={option.value}
               className={cn(
-                "flex min-h-[38px] flex-1 cursor-pointer items-center justify-center rounded-lg px-3 text-center text-sm transition-colors select-none",
+                "flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center justify-center rounded-lg px-2 text-center text-[13px] leading-4 transition-colors select-none sm:px-3 sm:text-sm",
                 "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-accent",
                 checked ? "bg-bg font-medium text-ink shadow-xs" : "text-ink-secondary",
               )}

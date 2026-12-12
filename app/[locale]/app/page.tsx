@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { getCurrentSession } from "@/entities/session";
+import { listMyRecentVisits } from "@/entities/visit";
 import { HomePage } from "@/pages/home";
 
 export const dynamic = "force-dynamic";
@@ -14,5 +15,7 @@ export default async function AppHomeRoute({ params }: { params: Promise<{ local
     redirect(`/${locale}`);
   }
 
-  return <HomePage user={session.user} locale={locale} />;
+  const recentVisits = await listMyRecentVisits(session.user.id, 5);
+
+  return <HomePage user={session.user} locale={locale} recentVisits={recentVisits} />;
 }
