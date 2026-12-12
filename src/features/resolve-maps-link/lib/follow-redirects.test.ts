@@ -51,6 +51,14 @@ describe("resolveGoogleMapsUrl", () => {
       ok: false,
       error: "unsupported",
     });
+    expect(await resolveGoogleMapsUrl("https://maps.app.goo.gl:8443/abc", neverFetch)).toEqual({
+      ok: false,
+      error: "unsupported",
+    });
+    expect(await resolveGoogleMapsUrl("https://user@maps.app.goo.gl/abc", neverFetch)).toEqual({
+      ok: false,
+      error: "unsupported",
+    });
 
     const midChainEvil: typeof fetch = async () =>
       redirectResponse("https://internal.example.com/secret");
