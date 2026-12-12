@@ -9,10 +9,11 @@ import { Globe, MapIcon, Store, Users } from "@/shared/ui";
 interface AdminShellProps {
   user: SessionUser;
   locale: string;
+  active: "visits" | "geo";
   children: ReactNode;
 }
 
-export function AdminShell({ user, locale, children }: AdminShellProps) {
+export function AdminShell({ user, locale, active, children }: AdminShellProps) {
   const t = useTranslations("admin");
   const tHome = useTranslations("home");
   const tSignIn = useTranslations("signIn");
@@ -36,21 +37,27 @@ export function AdminShell({ user, locale, children }: AdminShellProps) {
           </Link>
 
           <nav aria-label={t("nav.label")} className="flex flex-wrap gap-1 lg:flex-col">
-            <span
-              aria-disabled="true"
-              className="inline-flex min-h-[44px] items-center justify-between gap-2 rounded-[var(--radius-desktop-control)] px-3 text-sm text-ink-secondary opacity-70"
+            <Link
+              href={`/${locale}/admin/visits`}
+              aria-current={active === "visits" ? "page" : undefined}
+              className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-desktop-control)] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${
+                active === "visits"
+                  ? "bg-accent-soft text-accent"
+                  : "text-ink-secondary hover:bg-fill hover:text-ink"
+              }`}
             >
-              <span className="inline-flex items-center gap-2.5">
-                <MapIcon className="size-4 shrink-0" aria-hidden="true" />
-                {t("nav.visits")}
-              </span>
-              <span className="text-xs text-ink-secondary">{t("nav.soon")}</span>
-            </span>
+              <MapIcon className="size-4 shrink-0" aria-hidden="true" />
+              {t("nav.visits")}
+            </Link>
 
             <Link
               href={`/${locale}/admin/geo`}
-              aria-current="page"
-              className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-desktop-control)] bg-accent-soft px-3 text-sm font-medium text-accent focus-visible:outline-2 focus-visible:outline-accent"
+              aria-current={active === "geo" ? "page" : undefined}
+              className={`inline-flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-desktop-control)] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${
+                active === "geo"
+                  ? "bg-accent-soft text-accent"
+                  : "text-ink-secondary hover:bg-fill hover:text-ink"
+              }`}
             >
               <Globe className="size-4 shrink-0" aria-hidden="true" />
               {t("nav.geo")}

@@ -37,7 +37,7 @@ export function AdminGeoPage({
   };
 
   return (
-    <AdminShell user={user} locale={locale}>
+    <AdminShell user={user} locale={locale} active="geo">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <header className="flex flex-col gap-1">
           <h1 className="text-[28px] leading-[34px] font-semibold tracking-[-0.02em] text-ink">
