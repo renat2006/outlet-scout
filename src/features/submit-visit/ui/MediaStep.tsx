@@ -24,11 +24,12 @@ export interface PhotoUploadItem {
 }
 
 export interface AudioUploadItem {
-  previewUrl: string;
   status: "uploading" | "done" | "failed";
   mediaId?: string;
   durationSec?: number;
 }
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 interface MediaStepProps {
   photos: PhotoUploadItem[];
@@ -155,6 +156,10 @@ export function MediaStep({
   };
 
   const canAddMorePhotos = photos.length < 10;
+  const audioSrc =
+    audio?.status === "done" && audio.mediaId && UUID_RE.test(audio.mediaId)
+      ? `/api/media/${audio.mediaId}`
+      : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -335,8 +340,10 @@ export function MediaStep({
                 <Trash2 className="size-4" aria-hidden="true" />
               </button>
             </div>
-            {/* biome-ignore lint/a11y/useMediaCaption: field voice note preview recorded by the agent */}
-            <audio controls src={audio.previewUrl} className="w-full" />
+            {audioSrc ? (
+              // biome-ignore lint/a11y/useMediaCaption: field voice note preview recorded by the agent
+              <audio controls src={audioSrc} className="w-full" />
+            ) : null}
           </div>
         ) : (
           <label
