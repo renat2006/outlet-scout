@@ -80,11 +80,13 @@ deploy/              # Generic production compose and rollout scripts
 ## Local Development
 
 1. Copy environment template and fill in database and Telegram bot values:
+
    ```bash
    cp .env.example .env
    ```
 2. Start PostgreSQL 17 with PostGIS (`postgis/postgis:17-3.5-alpine`) matching `DATABASE_URL`.
 3. Install dependencies and start the development server (migrations and the Jakarta pilot seed run automatically on startup):
+
    ```bash
    pnpm install
    pnpm dev
