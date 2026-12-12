@@ -33,6 +33,9 @@ const CLUSTER_LAYER_ID = "visit-clusters";
 const CLUSTER_COUNT_LAYER_ID = "visit-cluster-count";
 const POINT_LAYER_ID = "visit-points";
 const ACCENT_HEX = "#2557ff";
+const LOAD_WATCHDOG_MS = 20_000;
+
+type MapLoadState = "loading" | "ready" | "failed";
 
 function toFeatureCollection(points: VisitMapPoint[]) {
   return {
@@ -85,6 +88,7 @@ class MapErrorBoundary extends Component<BoundaryProps, BoundaryState> {
       return (
         <section
           data-testid="visits-map"
+          data-map-state="failed"
           aria-label={this.props.label}
           className="flex h-[60vh] w-full items-center justify-center rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-6 text-center text-sm text-ink-secondary lg:sticky lg:top-6 lg:h-[calc(100dvh-220px)] lg:min-h-[420px]"
         >
@@ -114,7 +118,8 @@ function VisitsMapCanvas({
   const selectedIdRef = useRef(selectedId);
   const navRef = useRef({ basePath, baseQuery });
 
-  const [mapFailed, setMapFailed] = useState(false);
+  const [mapState, setMapState] = useState<MapLoadState>("loading");
+  const [initFailed, setInitFailed] = useState(false);
 
   pointsRef.current = points;
   selectedIdRef.current = selectedId;
@@ -131,11 +136,15 @@ function VisitsMapCanvas({
     let cancelled = false;
     let mapInstance: MapLibreMap | null = null;
     let resizeObserver: ResizeObserver | null = null;
+    let watchdogTimer: number | null = null;
 
     const init = async () => {
       try {
         const maplibregl = await import("maplibre-gl");
         if (cancelled || !containerRef.current) return;
+
+        // Bundlers rewrite import.meta.url, so maplibre-gl v6 cannot auto-locate its worker file.
+        maplibregl.setWorkerUrl(`/vendor/maplibre-gl-worker.mjs?v=${maplibregl.getVersion()}`);
 
         const map = new maplibregl.Map({
           container: containerRef.current,
@@ -145,6 +154,12 @@ function VisitsMapCanvas({
         });
         mapInstance = map;
         mapRef.current = map;
+
+        watchdogTimer = window.setTimeout(() => {
+          if (!cancelled && !loadedRef.current) {
+            setMapState("failed");
+          }
+        }, LOAD_WATCHDOG_MS);
 
         map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
@@ -260,11 +275,17 @@ function VisitsMapCanvas({
             }
           }
 
+          if (watchdogTimer !== null) {
+            window.clearTimeout(watchdogTimer);
+            watchdogTimer = null;
+          }
           loadedRef.current = true;
+          setMapState("ready");
         });
       } catch {
         if (!cancelled) {
-          setMapFailed(true);
+          setInitFailed(true);
+          setMapState("failed");
         }
       }
     };
@@ -274,6 +295,9 @@ function VisitsMapCanvas({
     return () => {
       cancelled = true;
       loadedRef.current = false;
+      if (watchdogTimer !== null) {
+        window.clearTimeout(watchdogTimer);
+      }
       resizeObserver?.disconnect();
       mapRef.current = null;
       mapInstance?.remove();
@@ -335,15 +359,23 @@ function VisitsMapCanvas({
   return (
     <section
       data-testid="visits-map"
+      data-map-state={mapState}
       aria-label={label}
       className="relative h-[60vh] w-full overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg lg:sticky lg:top-6 lg:h-[calc(100dvh-220px)] lg:min-h-[420px]"
     >
-      {mapFailed ? (
+      {initFailed ? (
         <div className="flex size-full items-center justify-center p-6 text-center text-sm text-ink-secondary">
           <p>{fallbackText}</p>
         </div>
       ) : (
-        <div ref={containerRef} className="size-full" />
+        <>
+          <div ref={containerRef} className="size-full" />
+          {mapState === "failed" ? (
+            <div className="pointer-events-none absolute inset-x-4 bottom-4 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg/95 px-3 py-2 text-center text-xs text-ink-secondary shadow-xs">
+              {fallbackText}
+            </div>
+          ) : null}
+        </>
       )}
     </section>
   );
