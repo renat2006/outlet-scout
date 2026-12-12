@@ -348,14 +348,14 @@ export function AdminVisitsPage({
                 ? `${visitedOutletCount} / ${targetOutletCount}`
                 : visitedOutletCount}
             </dd>
-            <p className="mt-0.5 text-xs text-ink-secondary">
+            <dd className="mt-0.5 text-xs text-ink-secondary">
               {coveragePct !== null
                 ? t("kpi.coverageHint", {
                     percent: coveragePct,
                     unvisited: unvisitedOutlets.length,
                   })
                 : t("kpi.uniqueStoresHint")}
-            </p>
+            </dd>
           </div>
 
           <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
@@ -363,7 +363,7 @@ export function AdminVisitsPage({
             <dd className="mt-1 text-xl font-semibold text-ink">
               {dedupedMonthlyTotal.toLocaleString(locale)} {tUnit("pcsUnit")}
             </dd>
-            <p className="mt-0.5 text-xs text-ink-secondary">{t("kpi.dedupedLatestHint")}</p>
+            <dd className="mt-0.5 text-xs text-ink-secondary">{t("kpi.dedupedLatestHint")}</dd>
           </div>
 
           <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
@@ -371,20 +371,20 @@ export function AdminVisitsPage({
             <dd className="mt-1 text-xl font-semibold text-ink">
               {weightedSharePct !== null ? `${weightedSharePct}%` : "—"}
             </dd>
-            <p className="mt-0.5 text-xs text-ink-secondary">
+            <dd className="mt-0.5 text-xs text-ink-secondary">
               {dedupedMonthlyInstallment.toLocaleString(locale)} {tUnit("pcsUnit")}
-            </p>
+            </dd>
           </div>
 
           <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
             <dt className="text-xs text-ink-secondary">{t("kpi.reviewQueue")}</dt>
             <dd className="mt-1 text-xl font-semibold text-ink">{newCount + flaggedCount}</dd>
-            <p className="mt-0.5 text-xs text-ink-secondary">
+            <dd className="mt-0.5 text-xs text-ink-secondary">
               {t("kpi.reviewBreakdown", {
                 verified: verifiedCount,
                 flagged: flaggedCount,
               })}
-            </p>
+            </dd>
           </div>
         </dl>
 
