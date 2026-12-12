@@ -448,7 +448,9 @@
         "conflict": "These filters conflict. Change the provider or review status, or choose All visits."
       },
       "cashSales": "{total} {unit}/mo · no installments",
-      "unknownSales": "{total} {unit}/mo · installments unknown"
+      "unknownSales": "{total} {unit}/mo · installments unknown",
+      "expandMap": "Expand map",
+      "restoreMap": "Restore map"
     },
     "errors": {
       "required": "Required field",
