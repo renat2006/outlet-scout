@@ -1,0 +1,95 @@
+import "server-only";
+import { eq } from "drizzle-orm";
+import { getDb, media } from "@/shared/db";
+import {
+  deleteObject,
+  detectImageMime,
+  extensionForImageMime,
+  generateStoragePath,
+  normalizeAudioMime,
+  saveObject,
+} from "@/shared/storage";
+
+const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+
+type UploadMediaResult =
+  | { ok: true; id: string; kind: "photo" | "audio" }
+  | { ok: false; status: 400 | 413 | 415; error: string };
+
+export async function uploadUserMedia(params: {
+  userId: string;
+  file: File;
+  kind: "photo" | "audio";
+  durationSec: number | null;
+  consentLogged: boolean;
+}): Promise<UploadMediaResult> {
+  const maxBytes = params.kind === "photo" ? MAX_PHOTO_BYTES : MAX_AUDIO_BYTES;
+  if (params.file.size <= 0) {
+    return { ok: false, status: 400, error: "empty_file" };
+  }
+  if (params.file.size > maxBytes) {
+    return { ok: false, status: 413, error: "file_too_large" };
+  }
+
+  const bytes = new Uint8Array(await params.file.arrayBuffer());
+  if (bytes.byteLength === 0) {
+    return { ok: false, status: 400, error: "empty_file" };
+  }
+  if (bytes.byteLength > maxBytes) {
+    return { ok: false, status: 413, error: "file_too_large" };
+  }
+
+  let mimeType: string;
+  let extension: string;
+
+  if (params.kind === "photo") {
+    const detected = detectImageMime(bytes);
+    if (!detected) {
+      return { ok: false, status: 415, error: "unsupported_media_type" };
+    }
+    mimeType = detected;
+    extension = extensionForImageMime(detected);
+  } else {
+    const normalized = normalizeAudioMime(params.file.type);
+    if (!normalized) {
+      return { ok: false, status: 415, error: "unsupported_media_type" };
+    }
+    mimeType = normalized.mime;
+    extension = normalized.ext;
+  }
+
+  const storagePath = generateStoragePath(extension);
+  await saveObject(storagePath, bytes, mimeType);
+
+  try {
+    const [inserted] = await getDb()
+      .insert(media)
+      .values({
+        kind: params.kind,
+        status: "pending",
+        storagePath,
+        mimeType,
+        sizeBytes: bytes.byteLength,
+        durationSec: params.durationSec,
+        uploadedBy: params.userId,
+        consentLogged: params.consentLogged,
+      })
+      .returning({ id: media.id, kind: media.kind });
+
+    if (!inserted) {
+      await deleteObject(storagePath);
+      return { ok: false, status: 400, error: "upload_failed" };
+    }
+
+    return { ok: true, id: inserted.id, kind: inserted.kind };
+  } catch (error) {
+    await deleteObject(storagePath);
+    throw error;
+  }
+}
+
+export async function getMediaRecord(id: string) {
+  const [record] = await getDb().select().from(media).where(eq(media.id, id)).limit(1);
+  return record ?? null;
+}

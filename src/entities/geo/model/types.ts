@@ -26,3 +26,35 @@ export interface CitySummary {
   archivedAt: string | null;
   outletCount: number;
 }
+
+export interface AgentCityOption {
+  id: string;
+  slug: string;
+  nameI18n: LocalizedName;
+  countryId: string;
+  countryIso: string;
+  countryNameI18n: LocalizedName;
+  centerLat: number;
+  centerLng: number;
+  defaultZoom: number;
+}
+
+export interface BrandOption {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+export type ProviderCategory = "bnpl" | "multifinance" | "oem" | "bank_card" | "other";
+
+export interface ProviderOption {
+  id: string;
+  slug: string;
+  name: string;
+  type: ProviderCategory;
+}
+
+export interface CountryCatalog {
+  brands: BrandOption[];
+  providers: ProviderOption[];
+}
