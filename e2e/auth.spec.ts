@@ -25,6 +25,8 @@ test("signed Telegram callback creates admin session, passes layout/a11y checks,
   await expect(page.getByText("Администратор")).toBeVisible();
   const visitLink = page.getByRole("link", { name: "Новый визит" });
   await expect(visitLink).toHaveAttribute("href", "/ru/visit/new");
+  const adminVisitsLink = page.getByRole("link", { name: "Визиты и карта" });
+  await expect(adminVisitsLink).toHaveAttribute("href", "/ru/admin/visits");
   const adminLink = page.getByRole("link", { name: "Страны и города" });
   await expect(adminLink).toHaveAttribute("href", "/ru/admin/geo");
 

@@ -1,5 +1,19 @@
 import "server-only";
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  ilike,
+  inArray,
+  isNull,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import { z } from "zod";
 import {
   brands,
   cities,
@@ -8,13 +22,19 @@ import {
   installmentProviders,
   media,
   outlets,
+  users,
   visitBrands,
   visitProviders,
   visits,
 } from "@/shared/db";
 import { classifyGpsStatus, type GpsStatus } from "../model/gps";
-import type { VisitSubmissionInput } from "../model/schemas";
-import type { RecentVisitItem } from "../model/types";
+import type { AdminVisitFilters, VisitSubmissionInput } from "../model/schemas";
+import type {
+  AdminFilterOptions,
+  AdminVisitDetail,
+  AdminVisitListItem,
+  RecentVisitItem,
+} from "../model/types";
 
 export type SubmitVisitResult =
   | { ok: true; id: string; duplicate: true }
@@ -297,4 +317,330 @@ export async function listMyRecentVisits(userId: string, limit = 5): Promise<Rec
     ...row,
     createdAt: row.createdAt.toISOString(),
   }));
+}
+
+const uuidSchema = z.string().uuid();
+
+function formatAgentName(firstName: string, lastName: string | null): string {
+  return [firstName, lastName].filter(Boolean).join(" ").trim();
+}
+
+function escapeIlikePattern(raw: string): string {
+  return `%${raw.replace(/[%_\\]/g, "\\$&")}%`;
+}
+
+export async function listAdminVisits(
+  filters: Omit<AdminVisitFilters, "visit">,
+  limit = 500,
+): Promise<AdminVisitListItem[]> {
+  const db = getDb();
+  const conditions: SQL[] = [];
+
+  if (filters.city) {
+    conditions.push(eq(visits.cityId, filters.city));
+  }
+  if (filters.gps) {
+    conditions.push(eq(visits.gpsStatus, filters.gps));
+  }
+  if (filters.review) {
+    conditions.push(eq(visits.reviewStatus, filters.review));
+  }
+  if (filters.q) {
+    const pattern = escapeIlikePattern(filters.q);
+    const searchMatch = or(ilike(outlets.storeName, pattern), ilike(outlets.mallName, pattern));
+    if (searchMatch) {
+      conditions.push(searchMatch);
+    }
+  }
+  if (filters.brand) {
+    conditions.push(
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(visitBrands)
+          .innerJoin(brands, eq(brands.id, visitBrands.brandId))
+          .where(and(eq(visitBrands.visitId, visits.id), eq(brands.slug, filters.brand))),
+      ),
+    );
+  }
+  if (filters.provider) {
+    conditions.push(
+      exists(
+        db
+          .select({ one: sql`1` })
+          .from(visitProviders)
+          .innerJoin(installmentProviders, eq(installmentProviders.id, visitProviders.providerId))
+          .where(
+            and(
+              eq(visitProviders.visitId, visits.id),
+              eq(installmentProviders.slug, filters.provider),
+            ),
+          ),
+      ),
+    );
+  }
+  if (filters.noProvider) {
+    conditions.push(
+      notExists(
+        db
+          .select({ one: sql`1` })
+          .from(visitProviders)
+          .innerJoin(installmentProviders, eq(installmentProviders.id, visitProviders.providerId))
+          .where(
+            and(
+              eq(visitProviders.visitId, visits.id),
+              eq(installmentProviders.slug, filters.noProvider),
+            ),
+          ),
+      ),
+    );
+  }
+
+  const rows = await db
+    .select({
+      id: visits.id,
+      createdAt: visits.createdAt,
+      gpsStatus: visits.gpsStatus,
+      distanceM: visits.distanceM,
+      reviewStatus: visits.reviewStatus,
+      salesTotal: visits.salesTotal,
+      salesInstallment: visits.salesInstallment,
+      isMultibrand: visits.isMultibrand,
+      outletId: outlets.id,
+      outletName: outlets.storeName,
+      mallName: outlets.mallName,
+      lat: sql<number>`ST_Y(${outlets.location})`,
+      lng: sql<number>`ST_X(${outlets.location})`,
+      cityId: cities.id,
+      cityName: cities.nameI18n,
+      agentFirstName: users.firstName,
+      agentLastName: users.lastName,
+      agentUsername: users.username,
+      brandNames: sql<string[]>`coalesce((
+        select array_agg(${brands.name} order by ${brands.sortOrder}, ${brands.name})
+        from ${visitBrands}
+        inner join ${brands} on ${brands.id} = ${visitBrands.brandId}
+        where ${visitBrands.visitId} = ${visits.id}
+      ), ARRAY[]::text[])`,
+      photoCount: sql<number>`(
+        select count(*)::int from ${media}
+        where ${media.visitId} = ${visits.id} and ${media.kind} = 'photo'
+      )`,
+      hasAudio: sql<boolean>`(
+        exists(
+          select 1 from ${media}
+          where ${media.visitId} = ${visits.id} and ${media.kind} = 'audio'
+        ) or ${visits.audioLink} is not null
+      )`,
+    })
+    .from(visits)
+    .innerJoin(outlets, eq(visits.outletId, outlets.id))
+    .innerJoin(cities, eq(visits.cityId, cities.id))
+    .innerJoin(users, eq(visits.agentId, users.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(visits.createdAt))
+    .limit(limit);
+
+  return rows.map((row) => ({
+    id: row.id,
+    createdAt: row.createdAt.toISOString(),
+    gpsStatus: row.gpsStatus,
+    distanceM: row.distanceM,
+    reviewStatus: row.reviewStatus,
+    salesTotal: row.salesTotal,
+    salesInstallment: row.salesInstallment,
+    isMultibrand: row.isMultibrand,
+    outletId: row.outletId,
+    outletName: row.outletName,
+    mallName: row.mallName,
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+    cityId: row.cityId,
+    cityName: row.cityName,
+    agentName: formatAgentName(row.agentFirstName, row.agentLastName),
+    agentUsername: row.agentUsername,
+    brandNames: Array.isArray(row.brandNames) ? row.brandNames : [],
+    photoCount: Number(row.photoCount ?? 0),
+    hasAudio: Boolean(row.hasAudio),
+  }));
+}
+
+export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail | null> {
+  if (!uuidSchema.safeParse(id).success) {
+    return null;
+  }
+
+  const db = getDb();
+  const [row] = await db
+    .select({
+      id: visits.id,
+      createdAt: visits.createdAt,
+      clientCreatedAt: visits.clientCreatedAt,
+      gpsStatus: visits.gpsStatus,
+      distanceM: visits.distanceM,
+      reviewStatus: visits.reviewStatus,
+      salesTotal: visits.salesTotal,
+      salesInstallment: visits.salesInstallment,
+      salesSource: visits.salesSource,
+      isMultibrand: visits.isMultibrand,
+      customBrandsText: visits.customBrandsText,
+      customProvidersText: visits.customProvidersText,
+      notes: visits.notes,
+      audioLink: visits.audioLink,
+      agentLat: sql<
+        number | null
+      >`CASE WHEN ${visits.agentLocation} IS NOT NULL THEN ST_Y(${visits.agentLocation}) ELSE NULL END`,
+      agentLng: sql<
+        number | null
+      >`CASE WHEN ${visits.agentLocation} IS NOT NULL THEN ST_X(${visits.agentLocation}) ELSE NULL END`,
+      agentAccuracyM: visits.agentAccuracyM,
+      gpsCapturedAt: visits.gpsCapturedAt,
+      outletId: outlets.id,
+      outletName: outlets.storeName,
+      mallName: outlets.mallName,
+      address: outlets.address,
+      floor: outlets.floor,
+      unitNo: outlets.unitNo,
+      gmapsUrl: outlets.gmapsUrl,
+      lat: sql<number>`ST_Y(${outlets.location})`,
+      lng: sql<number>`ST_X(${outlets.location})`,
+      cityId: cities.id,
+      cityName: cities.nameI18n,
+      agentFirstName: users.firstName,
+      agentLastName: users.lastName,
+      agentUsername: users.username,
+    })
+    .from(visits)
+    .innerJoin(outlets, eq(visits.outletId, outlets.id))
+    .innerJoin(cities, eq(visits.cityId, cities.id))
+    .innerJoin(users, eq(visits.agentId, users.id))
+    .where(eq(visits.id, id))
+    .limit(1);
+
+  if (!row) {
+    return null;
+  }
+
+  const [brandRows, providerRows, mediaRows] = await Promise.all([
+    db
+      .select({ name: brands.name })
+      .from(visitBrands)
+      .innerJoin(brands, eq(brands.id, visitBrands.brandId))
+      .where(eq(visitBrands.visitId, id))
+      .orderBy(asc(brands.sortOrder), asc(brands.name)),
+    db
+      .select({ name: installmentProviders.name, type: installmentProviders.type })
+      .from(visitProviders)
+      .innerJoin(installmentProviders, eq(installmentProviders.id, visitProviders.providerId))
+      .where(eq(visitProviders.visitId, id))
+      .orderBy(asc(installmentProviders.sortOrder), asc(installmentProviders.name)),
+    db
+      .select({
+        id: media.id,
+        kind: media.kind,
+        durationSec: media.durationSec,
+        consentLogged: media.consentLogged,
+      })
+      .from(media)
+      .where(eq(media.visitId, id))
+      .orderBy(asc(media.createdAt)),
+  ]);
+
+  const photos = mediaRows.filter((item) => item.kind === "photo").map((item) => ({ id: item.id }));
+  const audioRow = mediaRows.find((item) => item.kind === "audio") ?? null;
+
+  return {
+    id: row.id,
+    createdAt: row.createdAt.toISOString(),
+    clientCreatedAt: row.clientCreatedAt.toISOString(),
+    gpsStatus: row.gpsStatus,
+    distanceM: row.distanceM,
+    reviewStatus: row.reviewStatus,
+    salesTotal: row.salesTotal,
+    salesInstallment: row.salesInstallment,
+    salesSource: row.salesSource,
+    isMultibrand: row.isMultibrand,
+    customBrandsText: row.customBrandsText,
+    customProvidersText: row.customProvidersText,
+    notes: row.notes,
+    audioLink: row.audioLink,
+    agentLat: row.agentLat === null ? null : Number(row.agentLat),
+    agentLng: row.agentLng === null ? null : Number(row.agentLng),
+    agentAccuracyM: row.agentAccuracyM === null ? null : Number(row.agentAccuracyM),
+    gpsCapturedAt: row.gpsCapturedAt ? row.gpsCapturedAt.toISOString() : null,
+    outletId: row.outletId,
+    outletName: row.outletName,
+    mallName: row.mallName,
+    address: row.address,
+    floor: row.floor,
+    unitNo: row.unitNo,
+    gmapsUrl: row.gmapsUrl,
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+    cityId: row.cityId,
+    cityName: row.cityName,
+    agentName: formatAgentName(row.agentFirstName, row.agentLastName),
+    agentUsername: row.agentUsername,
+    brandNames: brandRows.map((item) => item.name),
+    providers: providerRows,
+    photos,
+    photoCount: photos.length,
+    audio: audioRow
+      ? {
+          id: audioRow.id,
+          durationSec: audioRow.durationSec === null ? null : Number(audioRow.durationSec),
+          consentLogged: audioRow.consentLogged,
+        }
+      : null,
+    hasAudio: Boolean(audioRow || row.audioLink),
+  };
+}
+
+export async function listAdminFilterOptions(): Promise<AdminFilterOptions> {
+  const db = getDb();
+  const [cityRows, brandRows, providerRows] = await Promise.all([
+    db
+      .select({
+        id: cities.id,
+        nameI18n: cities.nameI18n,
+        centerLat: cities.centerLat,
+        centerLng: cities.centerLng,
+        defaultZoom: cities.defaultZoom,
+      })
+      .from(cities)
+      .innerJoin(countries, eq(cities.countryId, countries.id))
+      .where(
+        and(
+          eq(cities.isActive, true),
+          isNull(cities.archivedAt),
+          eq(countries.isActive, true),
+          isNull(countries.archivedAt),
+        ),
+      )
+      .orderBy(asc(countries.isoCode), asc(cities.slug)),
+    db
+      .select({ slug: brands.slug, name: brands.name })
+      .from(brands)
+      .where(eq(brands.isActive, true))
+      .orderBy(asc(brands.sortOrder), asc(brands.name)),
+    db
+      .select({ slug: installmentProviders.slug, name: installmentProviders.name })
+      .from(installmentProviders)
+      .where(eq(installmentProviders.isActive, true))
+      .orderBy(asc(installmentProviders.sortOrder), asc(installmentProviders.name)),
+  ]);
+
+  const seenProviders = new Set<string>();
+  const uniqueProviders: Array<{ slug: string; name: string }> = [];
+  for (const item of providerRows) {
+    if (seenProviders.has(item.slug)) continue;
+    seenProviders.add(item.slug);
+    uniqueProviders.push(item);
+  }
+
+  return {
+    cities: cityRows,
+    brands: brandRows,
+    providers: uniqueProviders,
+  };
 }

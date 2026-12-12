@@ -1,4 +1,9 @@
+import type { LocalizedName } from "@/shared/db";
 import type { GpsStatus } from "./gps";
+
+export type ReviewStatus = "new" | "verified" | "flagged";
+export type VisitSalesSource = "pos" | "owner" | "staff" | "estimate";
+export type InstallmentProviderType = "bnpl" | "multifinance" | "oem" | "bank_card" | "other";
 
 export interface RecentVisitItem {
   id: string;
@@ -8,4 +13,59 @@ export interface RecentVisitItem {
   gpsStatus: GpsStatus;
   distanceM: number | null;
   photoCount: number;
+}
+
+export interface AdminVisitListItem {
+  id: string;
+  createdAt: string;
+  gpsStatus: GpsStatus;
+  distanceM: number | null;
+  reviewStatus: ReviewStatus;
+  salesTotal: number;
+  salesInstallment: number;
+  isMultibrand: boolean;
+  outletId: string;
+  outletName: string;
+  mallName: string | null;
+  lat: number;
+  lng: number;
+  cityId: string;
+  cityName: LocalizedName;
+  agentName: string;
+  agentUsername: string | null;
+  brandNames: string[];
+  photoCount: number;
+  hasAudio: boolean;
+}
+
+export interface AdminVisitDetail extends AdminVisitListItem {
+  address: string | null;
+  floor: string | null;
+  unitNo: string | null;
+  gmapsUrl: string | null;
+  salesSource: VisitSalesSource;
+  customBrandsText: string | null;
+  customProvidersText: string | null;
+  notes: string | null;
+  audioLink: string | null;
+  agentLat: number | null;
+  agentLng: number | null;
+  agentAccuracyM: number | null;
+  gpsCapturedAt: string | null;
+  clientCreatedAt: string;
+  providers: Array<{ name: string; type: InstallmentProviderType }>;
+  photos: Array<{ id: string }>;
+  audio: { id: string; durationSec: number | null; consentLogged: boolean } | null;
+}
+
+export interface AdminFilterOptions {
+  cities: Array<{
+    id: string;
+    nameI18n: LocalizedName;
+    centerLat: number;
+    centerLng: number;
+    defaultZoom: number;
+  }>;
+  brands: Array<{ slug: string; name: string }>;
+  providers: Array<{ slug: string; name: string }>;
 }

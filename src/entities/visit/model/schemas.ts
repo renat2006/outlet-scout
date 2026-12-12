@@ -88,3 +88,38 @@ export const visitSubmissionSchema = z
   });
 
 export type VisitSubmissionInput = z.infer<typeof visitSubmissionSchema>;
+
+export const reviewStatusSchema = z.enum(["new", "verified", "flagged"]);
+
+const singleParam = (value: unknown) => (Array.isArray(value) ? value[0] : value);
+
+const optionalUuidParam = z.preprocess(singleParam, z.string().uuid().optional()).catch(undefined);
+
+const optionalSlugParam = z
+  .preprocess((value) => {
+    const first = singleParam(value);
+    return typeof first === "string" && first.trim() === "" ? undefined : first;
+  }, z.string().trim().min(1).max(60).optional())
+  .catch(undefined);
+
+const optionalQueryParam = z
+  .preprocess((value) => {
+    const first = singleParam(value);
+    return typeof first === "string" && first.trim() === "" ? undefined : first;
+  }, z.string().trim().max(100).optional())
+  .catch(undefined);
+
+export const adminVisitFiltersSchema = z.object({
+  city: optionalUuidParam,
+  brand: optionalSlugParam,
+  provider: optionalSlugParam,
+  noProvider: optionalSlugParam,
+  gps: z
+    .preprocess(singleParam, z.enum(["near", "far", "weak", "none"]).optional())
+    .catch(undefined),
+  review: z.preprocess(singleParam, reviewStatusSchema.optional()).catch(undefined),
+  q: optionalQueryParam,
+  visit: optionalUuidParam,
+});
+
+export type AdminVisitFilters = z.infer<typeof adminVisitFiltersSchema>;

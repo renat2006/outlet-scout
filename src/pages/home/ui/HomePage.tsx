@@ -88,9 +88,24 @@ export function HomePage({ user, locale, recentVisits }: HomePageProps) {
               {t("newVisit")}
             </ButtonLink>
             {isAdmin ? (
-              <ButtonLink href={`/${locale}/admin/geo`} variant="secondary" size="mobile" fullWidth>
-                {t("openAdminGeo")}
-              </ButtonLink>
+              <>
+                <ButtonLink
+                  href={`/${locale}/admin/visits`}
+                  variant="secondary"
+                  size="mobile"
+                  fullWidth
+                >
+                  {t("openAdminVisits")}
+                </ButtonLink>
+                <ButtonLink
+                  href={`/${locale}/admin/geo`}
+                  variant="secondary"
+                  size="mobile"
+                  fullWidth
+                >
+                  {t("openAdminGeo")}
+                </ButtonLink>
+              </>
             ) : null}
           </div>
         </section>
