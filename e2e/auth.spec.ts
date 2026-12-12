@@ -54,6 +54,7 @@ test("signed Telegram callback creates admin session, passes layout/a11y checks,
     }
   }
 
+  await expect(page).toHaveTitle(/.+/);
   const axeResults = await new AxeBuilder({ page }).analyze();
   const blocking = axeResults.violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",

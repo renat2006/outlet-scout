@@ -68,7 +68,7 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
     await loginAs(agentPage, { id: agentId, firstName: "AuditAgent", locale: "ru" });
 
     // Non-admin cannot open /ru/admin/visits.
-    await agentPage.goto("/ru/admin/visits", { waitUntil: "networkidle" });
+    await agentPage.goto("/ru/admin/visits");
     await expect(agentPage).toHaveURL(/\/ru\/app$/);
 
     const outletsRes = await agentPage.request.get("/api/outlets");
@@ -120,7 +120,7 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   }
 
   await loginAs(page, { id: 1001, firstName: "Test", username: "test_admin", locale: "ru" });
-  await page.goto("/ru/admin/visits?q=Sumber", { waitUntil: "networkidle" });
+  await page.goto("/ru/admin/visits?q=Sumber");
 
   await expect(page.getByRole("heading", { name: "Визиты и карта" })).toBeVisible();
   const firstRow = page.getByRole("link", { name: /Sumber Roxy/ }).first();
@@ -148,9 +148,7 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Sumber Roxy" })).toBeVisible();
 
-  await page.goto(`/ru/admin/visits?q=Sumber&visit=${createdVisitId}`, {
-    waitUntil: "networkidle",
-  });
+  await page.goto(`/ru/admin/visits?q=Sumber&visit=${createdVisitId}`);
   const drawer = page.getByRole("dialog");
   await expect(drawer).toBeVisible();
   await expect(drawer.getByRole("heading", { name: "Sumber Roxy" })).toBeVisible();
@@ -163,8 +161,10 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   await verifiedButton.click();
   await expect(verifiedButton).toHaveAttribute("aria-pressed", "true");
 
-  await page.reload({ waitUntil: "networkidle" });
-  await expect(page.getByRole("dialog").getByRole("button", { name: "Проверен" })).toHaveAttribute(
+  await page.reload();
+  const reloadedDrawer = page.getByRole("dialog");
+  await expect(reloadedDrawer.getByRole("heading", { name: "Sumber Roxy" })).toBeVisible();
+  await expect(reloadedDrawer.getByRole("button", { name: "Проверен" })).toHaveAttribute(
     "aria-pressed",
     "true",
   );
