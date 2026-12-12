@@ -448,7 +448,9 @@
         "conflict": "Filter tidak cocok. Ubah layanan atau status, atau pilih Semua kunjungan."
       },
       "cashSales": "{total} {unit}/bulan · tanpa cicilan",
-      "unknownSales": "{total} {unit}/bulan · cicilan belum diketahui"
+      "unknownSales": "{total} {unit}/bulan · cicilan belum diketahui",
+      "expandMap": "Perbesar peta",
+      "restoreMap": "Kecilkan peta"
     },
     "errors": {
       "required": "Wajib diisi",

@@ -340,144 +340,149 @@ export function AdminVisitsPage({
 
   return (
     <AdminShell user={user} locale={locale} active="visits">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-3 sm:gap-4">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-baseline gap-2.5">
-            <h1 className="text-[20px] leading-7 font-semibold tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-9">
-              {t("title")}
-            </h1>
-            <p className="text-sm text-ink-secondary">{t("count", { count: visits.length })}</p>
-          </div>
+      <VisitsSplitLayout
+        header={
+          <header className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-baseline gap-2.5">
+              <h1 className="text-[20px] leading-7 font-semibold tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-9">
+                {t("title")}
+              </h1>
+              <p className="text-sm text-ink-secondary">{t("count", { count: visits.length })}</p>
+            </div>
 
-          <a
-            href={exportHref}
-            aria-label={t("exportCsv")}
-            title={t("exportCsv")}
-            download
-            className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg px-3.5 text-sm font-medium text-ink transition-colors hover:bg-fill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          >
-            <Download className="size-4 shrink-0" aria-hidden="true" />
-            <span className="max-sm:sr-only">{t("exportCsv")}</span>
-          </a>
-        </header>
+            <a
+              href={exportHref}
+              aria-label={t("exportCsv")}
+              title={t("exportCsv")}
+              download
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg px-3.5 text-sm font-medium text-ink transition-colors hover:bg-fill focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            >
+              <Download className="size-4 shrink-0" aria-hidden="true" />
+              <span className="max-sm:sr-only">{t("exportCsv")}</span>
+            </a>
+          </header>
+        }
+        stats={
+          <dl className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+            <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
+              <dt className="text-xs text-ink-secondary">
+                {t(hasVisitOnlyFilter ? "kpi.matches" : "kpi.coverage")}
+              </dt>
+              <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
+                {!hasVisitOnlyFilter && targetOutletCount > 0
+                  ? `${visitedOutletCount} / ${targetOutletCount}`
+                  : visitedOutletCount}
+              </dd>
+              <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
+                {coveragePct !== null
+                  ? t("kpi.coverageHint", {
+                      percent: coveragePct,
+                      unvisited: unvisitedOutlets.length,
+                    })
+                  : t("kpi.uniqueStoresHint")}
+              </dd>
+            </div>
 
-        <dl className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
-          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
-            <dt className="text-xs text-ink-secondary">
-              {t(hasVisitOnlyFilter ? "kpi.matches" : "kpi.coverage")}
-            </dt>
-            <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
-              {!hasVisitOnlyFilter && targetOutletCount > 0
-                ? `${visitedOutletCount} / ${targetOutletCount}`
-                : visitedOutletCount}
-            </dd>
-            <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
-              {coveragePct !== null
-                ? t("kpi.coverageHint", {
-                    percent: coveragePct,
-                    unvisited: unvisitedOutlets.length,
-                  })
-                : t("kpi.uniqueStoresHint")}
-            </dd>
-          </div>
+            <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
+              <dt className="text-xs text-ink-secondary">{t("kpi.monthlyVolume")}</dt>
+              <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
+                {dedupedMonthlyTotal.toLocaleString(locale)} {tUnit("pcsUnit")}
+              </dd>
+              <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
+                {t("kpi.dedupedLatestHint")}
+              </dd>
+            </div>
 
-          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
-            <dt className="text-xs text-ink-secondary">{t("kpi.monthlyVolume")}</dt>
-            <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
-              {dedupedMonthlyTotal.toLocaleString(locale)} {tUnit("pcsUnit")}
-            </dd>
-            <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
-              {t("kpi.dedupedLatestHint")}
-            </dd>
-          </div>
+            <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
+              <dt className="text-xs text-ink-secondary">{t("kpi.installmentShare")}</dt>
+              <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
+                {weightedSharePct !== null ? `${weightedSharePct}%` : "—"}
+              </dd>
+              <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
+                {dedupedMonthlyInstallment.toLocaleString(locale)} {tUnit("pcsUnit")}
+              </dd>
+            </div>
 
-          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
-            <dt className="text-xs text-ink-secondary">{t("kpi.installmentShare")}</dt>
-            <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
-              {weightedSharePct !== null ? `${weightedSharePct}%` : "—"}
-            </dd>
-            <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
-              {dedupedMonthlyInstallment.toLocaleString(locale)} {tUnit("pcsUnit")}
-            </dd>
-          </div>
-
-          <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
-            <dt className="text-xs text-ink-secondary">{t("kpi.reviewQueue")}</dt>
-            <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
-              {newCount + flaggedCount}
-            </dd>
-            <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
-              {t("kpi.reviewBreakdown", {
-                verified: verifiedCount,
-                flagged: flaggedCount,
-              })}
-            </dd>
-          </div>
-        </dl>
-
-        <VisitsFilterForm
-          key={baseQuery}
-          basePath={basePath}
-          filters={filters}
-          cityOptions={cityOptions}
-          agentOptions={agentOptions}
-          brandOptions={brandOptions}
-          providerOptions={providerOptions}
-          excludeProviderOptions={excludeProviderOptions}
-          gpsOptions={gpsOptions}
-          reviewOptions={reviewOptions}
-          labels={{
-            search: t("filters.search"),
-            searchPlaceholder: t("filters.searchPlaceholder"),
-            city: t("filters.city"),
-            agent: t("filters.agent"),
-            brand: t("filters.brand"),
-            provider: t("filters.provider"),
-            noProvider: t("filters.noProvider"),
-            gps: t("filters.gps"),
-            review: t("filters.review"),
-            apply: t("filters.apply"),
-            reset: t("filters.reset"),
-            toggleFilters: t("filters.toggleFilters"),
-            toggleFiltersCount: t("filters.toggleFiltersCount", { count: activeDropdownCount }),
-            conflictWarning: incompatibleView
-              ? t("quick.conflict")
-              : hasConflictingProvider
-                ? t("filters.conflictWarning")
-                : undefined,
-          }}
-        />
-
-        {unvisitedOutlets.length > 0 ? (
-          <details className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
-            <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-medium text-ink">
-              {t("remaining", { count: unvisitedOutlets.length })}
-            </summary>
-            <ul className="grid max-h-72 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
-              {unvisitedOutlets.map((outlet) => (
-                <li key={outlet.outletId} className="border-t border-hairline">
-                  <a
-                    className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-fill"
-                    href={`https://www.google.com/maps/dir/?api=1&destination=${outlet.lat},${outlet.lng}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <span className="min-w-0 wrap-anywhere font-medium text-ink">
-                      {outlet.label}
-                      <span className="block text-xs font-normal text-ink-secondary">
-                        {outlet.subtitle}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-accent">{t("directions")} ↗</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </details>
-        ) : null}
-        <VisitsSplitLayout listSlot={listSlot} mapSlot={mapSlot} />
-      </div>
-
+            <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-3.5">
+              <dt className="text-xs text-ink-secondary">{t("kpi.reviewQueue")}</dt>
+              <dd className="mt-1 text-lg leading-5 font-semibold tabular-nums sm:text-xl text-ink">
+                {newCount + flaggedCount}
+              </dd>
+              <dd className="mt-0.5 text-xs text-ink-secondary max-sm:sr-only">
+                {t("kpi.reviewBreakdown", {
+                  verified: verifiedCount,
+                  flagged: flaggedCount,
+                })}
+              </dd>
+            </div>
+          </dl>
+        }
+        listSlot={
+          <>
+            <VisitsFilterForm
+              key={baseQuery}
+              basePath={basePath}
+              filters={filters}
+              cityOptions={cityOptions}
+              agentOptions={agentOptions}
+              brandOptions={brandOptions}
+              providerOptions={providerOptions}
+              excludeProviderOptions={excludeProviderOptions}
+              gpsOptions={gpsOptions}
+              reviewOptions={reviewOptions}
+              labels={{
+                search: t("filters.search"),
+                searchPlaceholder: t("filters.searchPlaceholder"),
+                city: t("filters.city"),
+                agent: t("filters.agent"),
+                brand: t("filters.brand"),
+                provider: t("filters.provider"),
+                noProvider: t("filters.noProvider"),
+                gps: t("filters.gps"),
+                review: t("filters.review"),
+                apply: t("filters.apply"),
+                reset: t("filters.reset"),
+                toggleFilters: t("filters.toggleFilters"),
+                toggleFiltersCount: t("filters.toggleFiltersCount", { count: activeDropdownCount }),
+                conflictWarning: incompatibleView
+                  ? t("quick.conflict")
+                  : hasConflictingProvider
+                    ? t("filters.conflictWarning")
+                    : undefined,
+              }}
+            />
+            {unvisitedOutlets.length > 0 ? (
+              <details className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
+                <summary className="min-h-12 cursor-pointer px-4 py-3 text-sm font-medium text-ink">
+                  {t("remaining", { count: unvisitedOutlets.length })}
+                </summary>
+                <ul className="grid max-h-72 overflow-y-auto sm:grid-cols-2 lg:grid-cols-1">
+                  {unvisitedOutlets.map((outlet) => (
+                    <li key={outlet.outletId} className="border-t border-hairline">
+                      <a
+                        className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-fill"
+                        href={`https://www.google.com/maps/dir/?api=1&destination=${outlet.lat},${outlet.lng}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <span className="min-w-0 wrap-anywhere font-medium text-ink">
+                          {outlet.label}
+                          <span className="block text-xs font-normal text-ink-secondary">
+                            {outlet.subtitle}
+                          </span>
+                        </span>
+                        <span className="shrink-0 text-accent">{t("directions")} ↗</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+            {listSlot}
+          </>
+        }
+        mapSlot={mapSlot}
+      />
       {selectedVisit ? (
         <VisitDetailDrawer
           detail={selectedVisit}

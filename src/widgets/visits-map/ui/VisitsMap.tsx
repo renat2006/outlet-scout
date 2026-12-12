@@ -180,7 +180,7 @@ class MapErrorBoundary extends Component<BoundaryProps, BoundaryState> {
           data-testid="visits-map"
           data-map-state="failed"
           aria-label={this.props.label}
-          className="flex h-[60vh] w-full items-center justify-center rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-6 text-center text-sm text-ink-secondary lg:sticky lg:top-6 lg:h-[calc(100dvh-220px)] lg:min-h-[420px]"
+          className="flex size-full items-center justify-center rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-6 text-center text-sm text-ink-secondary"
         >
           <p>{this.props.fallbackText}</p>
         </section>
@@ -250,6 +250,8 @@ function VisitsMapCanvas({
   selectedIdRef.current = selectedId;
   navRef.current = { basePath, baseQuery };
 
+  const fitRef = useRef<((duration: number) => void) | null>(null);
+  const autoFit = useRef(true);
   const initialLat = Number.isFinite(center.lat) ? center.lat : -6.2088;
   const initialLng = Number.isFinite(center.lng) ? center.lng : 106.8456;
   const initialZoom = Number.isFinite(center.zoom) ? center.zoom : 11;
@@ -274,8 +276,42 @@ function VisitsMapCanvas({
         const map = new maplibregl.Map({
           container: containerRef.current,
           style: MAP_STYLE_URL,
+          attributionControl: { compact: true },
           center: [initialLng, initialLat],
           zoom: initialZoom,
+        });
+        const fitResults = (duration: number) => {
+          const { clientWidth, clientHeight } = container;
+          if (!clientWidth || !clientHeight) return;
+          const inset = Math.min(64, Math.floor(Math.min(clientWidth, clientHeight) / 4));
+          const allCoords = [
+            ...markersRef.current.map((m) => [m.lng, m.lat] as [number, number]),
+            ...unvisitedRef.current.map((u) => [u.lng, u.lat] as [number, number]),
+          ];
+
+          if (allCoords.length > 1) {
+            const bounds = new maplibregl.LngLatBounds();
+            for (const coord of allCoords) {
+              bounds.extend(coord);
+            }
+            if (!bounds.isEmpty()) {
+              map.fitBounds(bounds, {
+                padding: { top: inset, right: inset, left: inset, bottom: inset + 16 },
+                maxZoom: 15,
+                duration,
+              });
+            }
+          } else if (allCoords.length === 1) {
+            const [only] = allCoords;
+            if (only) {
+              map.jumpTo({ center: only, zoom: 14 });
+            }
+          }
+        };
+        fitRef.current = fitResults;
+        autoFit.current = true;
+        map.on("movestart", (event) => {
+          if (event.originalEvent) autoFit.current = false;
         });
         mapInstance = map;
         mapRef.current = map;
@@ -296,6 +332,7 @@ function VisitsMapCanvas({
               containerRef.current.offsetHeight > 0
             ) {
               map.resize();
+              if (loadedRef.current && autoFit.current) fitResults(0);
             }
           });
           resizeObserver.observe(containerRef.current);
@@ -428,6 +465,7 @@ function VisitsMapCanvas({
             void source
               .getClusterExpansionZoom(clusterId)
               .then((zoom) => {
+                autoFit.current = false;
                 map.easeTo({ center: [lng, lat], zoom });
               })
               .catch(() => undefined);
@@ -452,27 +490,8 @@ function VisitsMapCanvas({
             });
           }
 
-          const allCoords = [
-            ...markersRef.current.map((m) => [m.lng, m.lat] as [number, number]),
-            ...unvisitedRef.current.map((u) => [u.lng, u.lat] as [number, number]),
-          ];
           prevBoundsKeyRef.current = boundsKeyRef.current;
-
-          if (allCoords.length > 1) {
-            const bounds = new maplibregl.LngLatBounds();
-            for (const coord of allCoords) {
-              bounds.extend(coord);
-            }
-            if (!bounds.isEmpty()) {
-              map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
-            }
-          } else if (allCoords.length === 1) {
-            const [only] = allCoords;
-            if (only) {
-              map.jumpTo({ center: only, zoom: 14 });
-            }
-          }
-
+          fitResults(0);
           if (watchdogTimer !== null) {
             window.clearTimeout(watchdogTimer);
             watchdogTimer = null;
@@ -497,6 +516,7 @@ function VisitsMapCanvas({
       if (watchdogTimer !== null) {
         window.clearTimeout(watchdogTimer);
       }
+      fitRef.current = null;
       resizeObserver?.disconnect();
       mapRef.current = null;
       mapInstance?.remove();
@@ -520,28 +540,8 @@ function VisitsMapCanvas({
     if (prevBoundsKeyRef.current === boundsKey) return;
     prevBoundsKeyRef.current = boundsKey;
 
-    const allCoords = [
-      ...markersRef.current.map((m) => [m.lng, m.lat] as [number, number]),
-      ...unvisitedRef.current.map((u) => [u.lng, u.lat] as [number, number]),
-    ];
-
-    if (allCoords.length > 1) {
-      void import("maplibre-gl").then((maplibregl) => {
-        if (mapRef.current !== map) return;
-        const bounds = new maplibregl.LngLatBounds();
-        for (const coord of allCoords) {
-          bounds.extend(coord);
-        }
-        if (!bounds.isEmpty()) {
-          map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 300 });
-        }
-      });
-    } else if (allCoords.length === 1) {
-      const [only] = allCoords;
-      if (only) {
-        map.easeTo({ center: only, zoom: Math.max(map.getZoom(), 14) });
-      }
-    }
+    autoFit.current = true;
+    fitRef.current?.(300);
   }, [boundsKey]);
 
   useEffect(() => {
@@ -568,6 +568,7 @@ function VisitsMapCanvas({
     if (selectedId) {
       const target = markers.find((marker) => marker.visitId === selectedId);
       if (target) {
+        autoFit.current = false;
         map.flyTo({
           center: [target.lng, target.lat],
           zoom: Math.max(map.getZoom(), 14),
@@ -582,7 +583,7 @@ function VisitsMapCanvas({
       data-testid="visits-map"
       data-map-state={mapState}
       aria-label={label}
-      className="relative h-[60vh] w-full overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg lg:sticky lg:top-6 lg:h-[calc(100dvh-220px)] lg:min-h-[420px]"
+      className="relative size-full overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg"
     >
       {initFailed ? (
         <div className="flex size-full items-center justify-center p-6 text-center text-sm text-ink-secondary">
@@ -591,7 +592,7 @@ function VisitsMapCanvas({
       ) : (
         <>
           <div ref={containerRef} className="size-full" />
-          <div className="pointer-events-none absolute top-3 left-3 mr-14 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg/95 px-2.5 py-1.5 text-[11px] font-medium text-ink shadow-xs sm:top-auto sm:bottom-3 sm:mr-0">
+          <div className="pointer-events-none absolute top-3 left-3 mr-14 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg/95 px-2.5 py-1.5 text-[11px] font-medium text-ink shadow-xs sm:top-auto sm:bottom-10 sm:mr-12">
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="size-2.5 rounded-full"

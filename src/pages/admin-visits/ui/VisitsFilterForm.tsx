@@ -70,9 +70,9 @@ export function VisitsFilterForm({
     <form
       method="get"
       action={basePath}
-      className="flex flex-col gap-2 sm:gap-3 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5 sm:p-4"
+      className="flex flex-col gap-2 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5"
     >
-      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+      <div className="flex flex-col gap-2.5 sm:max-lg:flex-row sm:max-lg:items-center">
         <div className="min-w-0 flex-1 [&_label]:sr-only">
           <TextField
             type="search"
@@ -83,7 +83,7 @@ export function VisitsFilterForm({
             placeholder={labels.searchPlaceholder}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 [&>*]:max-sm:flex-1 [&>*]:max-sm:px-2">
+        <div className="flex flex-wrap items-center gap-2 [&>*]:flex-1 [&>*]:px-2">
           <button
             type="button"
             aria-expanded={expanded}
@@ -120,7 +120,7 @@ export function VisitsFilterForm({
       <div
         className={`${
           expanded ? "grid" : "hidden"
-        } grid-cols-1 gap-3 border-t border-hairline pt-3 sm:grid-cols-2 lg:grid-cols-4`}
+        } grid-cols-1 gap-3 border-t border-hairline pt-3 sm:grid-cols-2`}
       >
         <Select
           name="city"
@@ -166,7 +166,10 @@ export function VisitsFilterForm({
         />
       </div>
 
-      <fieldset className="grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap" aria-label={t("label")}>
+      <fieldset
+        className="grid grid-cols-2 gap-1.5 sm:max-lg:flex sm:max-lg:flex-wrap"
+        aria-label={t("label")}
+      >
         {(["all", "queue", "large", "cash"] as const).map((item) => {
           const current = filters.view ?? "all";
           const selected =
@@ -179,7 +182,7 @@ export function VisitsFilterForm({
               name="view"
               value={next}
               aria-pressed={selected}
-              className={`min-h-11 cursor-pointer rounded-xl border px-1.5 sm:px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${selected ? "border-accent bg-accent-soft text-accent" : "border-hairline bg-bg text-ink hover:bg-fill"}`}
+              className={`min-h-11 cursor-pointer rounded-xl border px-1.5 sm:max-lg:px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${selected ? "border-accent bg-accent-soft text-accent" : "border-hairline bg-bg text-ink hover:bg-fill"}`}
             >
               {t(item)}
             </button>
