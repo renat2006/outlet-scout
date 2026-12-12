@@ -197,14 +197,7 @@ export function VisitWizard({
   };
 
   const handleAudioBlobReady = async (blob: Blob, durationSec: number | null, consent: boolean) => {
-    if (audio) {
-      URL.revokeObjectURL(audio.previewUrl);
-      objectUrlsRef.current.delete(audio.previewUrl);
-    }
-
-    const previewUrl = URL.createObjectURL(blob);
-    objectUrlsRef.current.add(previewUrl);
-    setAudio({ previewUrl, status: "uploading", durationSec: durationSec ?? undefined });
+    setAudio({ status: "uploading", durationSec: durationSec ?? undefined });
 
     try {
       const file =
@@ -230,10 +223,6 @@ export function VisitWizard({
   };
 
   const handleRemoveAudio = () => {
-    if (audio) {
-      URL.revokeObjectURL(audio.previewUrl);
-      objectUrlsRef.current.delete(audio.previewUrl);
-    }
     setAudio(null);
   };
 

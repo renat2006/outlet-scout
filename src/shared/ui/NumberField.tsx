@@ -46,7 +46,7 @@ export function NumberField({
           aria-invalid={error ? true : undefined}
           aria-describedby={hasMessage ? messageId : undefined}
           className={cn(
-            "w-full min-w-0 bg-transparent text-[17px] leading-6 font-semibold text-ink placeholder:font-normal placeholder:text-ink-tertiary focus:outline-none",
+            "min-h-[48px] w-full min-w-0 bg-transparent text-[17px] leading-6 font-semibold text-ink placeholder:font-normal placeholder:text-ink-tertiary focus:outline-none",
             className,
           )}
           {...props}
