@@ -1,14 +1,15 @@
 {
   "metadata": {
     "title": "Outlet Scout",
-    "description": "Аудит магазинов смартфонов за несколько минут."
+    "description": "Полевой сбор данных по магазинам смартфонов за минуты."
   },
   "signIn": {
     "title": "Outlet Scout",
-    "subtitle": "Аудит магазинов смартфонов за минуты",
+    "subtitle": "Обход магазинов смартфонов за минуты",
     "languageLabel": "Язык",
     "continueWithTelegram": "Войти через Telegram",
-    "notConfigured": "Вход через Telegram не настроен на этом сервере."
+    "notConfigured": "Вход через Telegram не настроен на этом сервере.",
+    "privacyNotice": "При входе используются профиль Telegram и GPS-координаты визитов для внутренней аналитики и проверки качества обхода."
   },
   "authCallback": {
     "verifying": "Проверяем вход через Telegram...",
@@ -49,6 +50,15 @@
     "next": "Далее",
     "submit": "Отправить",
     "emptyCities": "Нет доступных активных городов.",
+    "blockers": {
+      "selectStore": "Выберите магазин из списка, чтобы продолжить",
+      "enterStoreName": "Укажите название новой точки, чтобы продолжить",
+      "setCoordinates": "Вставьте ссылку Google Maps или нажмите «Моё местоположение»",
+      "coordsOutsideCity": "Координаты точки находятся за пределами выбранного города",
+      "selectBrand": "Выберите хотя бы 1 бренд смартфонов",
+      "enterSales": "Укажите продажи всего в месяц и в рассрочку",
+      "addPhoto": "Добавьте минимум 1 фото точки для отправки"
+    },
     "step1": {
       "title": "Точка продаж",
       "cityLabel": "Город",
@@ -56,7 +66,7 @@
       "modeExisting": "Из списка",
       "modeNew": "Новая точка",
       "searchLabel": "Поиск магазина",
-      "searchPlaceholder": "Название магазина или ТЦ",
+      "searchPlaceholder": "Магазин, ТЦ, этаж или павильон",
       "noSearchMatches": "По запросу магазинов в списке не найдено.",
       "createFromQuery": "Добавить «{name}» как новую точку",
       "selectedPinnedHint": "Выбранный магазин",
@@ -68,10 +78,13 @@
       "mallLabel": "ТЦ или рынок",
       "mallPlaceholder": "например, ITC Roxy Mas",
       "floorLabel": "Этаж",
+      "floorPlaceholder": "напр., 1 эт. / LG",
       "unitLabel": "Павильон",
+      "unitPlaceholder": "напр., Блок B №12",
       "mapsLinkLabel": "Вставьте ссылку Google Maps",
       "resolvingLink": "Разворачиваем короткую ссылку...",
       "mapsParseFailed": "Не удалось извлечь координаты из ссылки",
+      "outsideCityError": "Координаты дальше 150 км от города {city}. Проверьте выбранный город или ссылку.",
       "useMyLocation": "Моё местоположение",
       "gpsUnavailable": "Определяем GPS...",
       "gpsDeniedHint": "Доступ к геолокации запрещён. Вставьте ссылку Google Maps или разрешите доступ в настройках браузера.",
@@ -82,15 +95,24 @@
     "step2": {
       "title": "Бренды и продажи",
       "brandsHeading": "Бренды в продаже",
-      "otherBrandLabel": "Другой бренд",
-      "otherBrandPlaceholder": "Необязательно",
+      "otherBrandLabel": "Другие бренды",
+      "otherBrandPlaceholder": "Через запятую, напр. Nothing, Advan",
       "multibrandLabel": "Мультибренд",
       "multibrandLockedHint": "Включается автоматически при выборе 2 и более брендов",
       "salesHeading": "Продажи в месяц",
+      "salesPeriodLegend": "Период расчёта",
+      "periodMonth": "В месяц",
+      "periodDay": "В день × 30",
       "salesTotalLabel": "Всего в месяц",
+      "salesDailyLabel": "В среднем в день",
       "salesInstallmentLabel": "В рассрочку",
       "pcsUnit": "шт",
+      "pcsPerDayUnit": "шт/дн",
       "invalidInteger": "Введите целое число от 0 до 100 000",
+      "invalidDailyInteger": "Введите целое число от 0 до 3 333",
+      "dailyEquivalentHint": "≈ {perDay} шт/день",
+      "dailyToMonthlyHint": "{perDay} / дн. × 30 = {perMonth} шт/мес.",
+      "quickShareLabel": "Быстрая доля:",
       "installmentExceedsTotal": "Продажи в рассрочку не могут превышать общие",
       "installmentShare": "{percent}% в рассрочку",
       "zeroSalesNote": "0 шт за месяц",
@@ -102,15 +124,23 @@
         "estimate": "Оценка"
       },
       "providersHeading": "Сервисы рассрочки",
+      "installmentAvailabilityLegend": "Наличие рассрочки в точке",
+      "installmentAvailability": {
+        "yes": "Есть",
+        "no": "Нет (нал/QRIS)",
+        "unknown": "Не уточнили"
+      },
+      "cashOnlyHint": "Точка работает только за наличные, QRIS или дебет — продажи в рассрочку равны 0.",
+      "noCatalogProvidersHint": "Для этой страны ещё не задан список сервисов. Укажите активные сервисы ниже.",
       "providerGroups": {
         "bnpl": "BNPL / PayLater",
         "multifinance": "Мультифинанс",
-        "oem": "Рассрочка бренда",
-        "bank_card": "Банковские карты",
+        "oem": "Финансирование с блокировкой (Finance+)",
+        "bank_card": "Кредитные карты (рассрочка 0%)",
         "other": "Другое"
       },
       "otherProviderLabel": "Другой сервис",
-      "otherProviderPlaceholder": "Необязательно"
+      "otherProviderPlaceholder": "напр., MegaZip, JULO"
     },
     "step3": {
       "title": "Фото и аудио",
@@ -121,11 +151,13 @@
       "uploading": "Загружается...",
       "uploaded": "Загружено",
       "savedLocally": "Сохранено на телефоне",
-      "uploadFailed": "Ошибка",
+      "uploadFailed": "Ошибка загрузки",
       "retryUpload": "Повторить загрузку",
       "removePhoto": "Удалить фото",
-      "photoHint": "Добавьте минимум 1 фото витрины или вывески магазина.",
+      "photoHint": "Добавьте минимум 1 фото витрины или вывески. Не снимайте лица людей, документы и экраны с данными клиентов.",
+      "expandAudio": "Добавить голосовую заметку (необязательно)",
       "audioHeading": "Голосовая заметка (необязательно)",
+      "audioConsentScript": "Перед записью сообщите продавцу, что аудио добровольно, нужно только для внутренней аналитики точки и может быть удалено по запросу, и зафиксируйте устное согласие в начале записи.",
       "audioConsent": "Продавец согласен на запись",
       "startRecording": "Записать аудио",
       "stopRecording": "Остановить ({time})",
@@ -134,10 +166,10 @@
       "removeAudio": "Удалить аудио",
       "uploadAudioFile": "Загрузить аудиофайл",
       "audioLinkLabel": "Ссылка на запись",
-      "audioLinkInvalid": "Введите корректную ссылку http:// или https://",
+      "audioLinkInvalid": "Введите корректную ссылку https://",
       "audioConsentRequired": "Отметьте согласие продавца перед прикреплением ссылки на запись",
       "notesLabel": "Комментарий",
-      "notesPlaceholder": "Дополнительные детали о магазине",
+      "notesPlaceholder": "Стойки рассрочки, промо, особенности точки",
       "gpsCapturedShort": "GPS готов",
       "gpsPendingShort": "Без GPS",
       "readinessSummary": "{store} · {sales} · {photos, plural, one {# фото} few {# фото} many {# фото} other {# фото}} · {gps}"
@@ -172,7 +204,7 @@
     },
     "errors": {
       "submitFailed": "Не удалось сохранить визит. Проверьте поля и попробуйте снова.",
-      "networkFailed": "Нет связи с сервером. Нажмите «Повторить» для повторной отправки.",
+      "networkFailed": "Нет связи с сервером. Нажмите «Отправить» ещё раз.",
       "retry": "Повторить"
     }
   },
@@ -278,17 +310,17 @@
         "brand": "Бренд",
         "provider": "Сервис рассрочки",
         "withoutAnyInstallments": "Без рассрочки вообще",
-        "noProvider": "Кроме сервиса",
+        "noProvider": "Без сервиса",
         "gps": "GPS",
         "review": "Статус проверки",
         "search": "Поиск магазина или ТЦ",
-        "searchPlaceholder": "Название магазина или ТЦ",
+        "searchPlaceholder": "Магазин, ТЦ, этаж или павильон",
         "all": "Все",
         "apply": "Применить",
         "reset": "Сбросить",
         "toggleFilters": "Фильтры",
         "toggleFiltersCount": "Фильтры ({count})",
-        "conflictWarning": "Один и тот же сервис выбран одновременно в фильтрах «Сервис» и «Кроме сервиса»."
+        "conflictWarning": "Один и тот же сервис выбран одновременно в фильтрах включения и исключения."
       },
       "empty": "По выбранным фильтрам визитов нет.",
       "salesSummary": "{total} / {installment} {unit} ({percent}%)",
@@ -297,7 +329,7 @@
       "hasAudio": "Аудио",
       "mapLabel": "Карта визитов",
       "mapPlaceholder": "Здесь отобразится интерактивная карта визитов.",
-      "mapUnavailable": "Карта недоступна в этом браузере. Все записи открываются из списка слева.",
+      "mapUnavailable": "Карта недоступна в этом браузере. Используйте список визитов для просмотра записей.",
       "viewToggleLabel": "Режим просмотра",
       "viewList": "Список",
       "viewMap": "Карта",
@@ -333,6 +365,8 @@
         "providers": "Сервисы рассрочки",
         "customProviders": "Другие сервисы",
         "none": "Не указано",
+        "noInstallments": "Нет рассрочки (наличные / QRIS)",
+        "notSpecified": "Не указано",
         "photosHeading": "Фотографии",
         "photoAlt": "Фото магазина {index}",
         "openPhoto": "Открыть фото {index} в полном размере",

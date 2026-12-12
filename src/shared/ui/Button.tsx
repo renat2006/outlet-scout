@@ -48,6 +48,7 @@ export function buttonClasses({
   return cn(
     "inline-flex cursor-pointer items-center justify-center gap-2 font-medium transition-colors select-none",
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+    "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent",
     "disabled:cursor-not-allowed",
     VARIANT_CLASSES[variant],
     SIZE_CLASSES[size],

@@ -22,6 +22,7 @@ export function Sheet({
   className,
 }: SheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const backdropPointerDownRef = useRef(false);
   const titleId = useId();
 
   useEffect(() => {
@@ -51,24 +52,29 @@ export function Sheet({
         event.preventDefault();
         onClose();
       }}
-      onClick={(event) => {
-        if (event.target === dialogRef.current) {
-          onClose();
-        }
-      }}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
+          event.preventDefault();
           onClose();
         }
       }}
+      onPointerDown={(event) => {
+        backdropPointerDownRef.current = event.target === dialogRef.current;
+      }}
+      onClick={(event) => {
+        if (backdropPointerDownRef.current && event.target === dialogRef.current) {
+          onClose();
+        }
+        backdropPointerDownRef.current = false;
+      }}
       className={cn(
-        "m-auto mb-0 w-full max-w-md rounded-t-[24px] border-0 bg-bg p-0 text-ink shadow-[var(--shadow-float)]",
+        "m-auto mb-0 max-h-[92dvh] w-full max-w-md overflow-hidden rounded-t-[24px] border-0 bg-bg p-0 text-ink shadow-[var(--shadow-float)]",
         "sm:mb-auto sm:rounded-[var(--radius-mobile-card)]",
         className,
       )}
     >
-      <div className="flex flex-col gap-4 p-5">
-        <div className="flex items-center justify-between gap-3">
+      <div className="flex max-h-[92dvh] flex-col gap-4 p-5">
+        <div className="flex shrink-0 items-center justify-between gap-3">
           <h2 id={titleId} className="text-[22px] leading-7 font-semibold text-ink">
             {title}
           </h2>

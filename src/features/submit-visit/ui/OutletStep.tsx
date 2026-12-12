@@ -1,10 +1,14 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { type Dispatch, type SetStateAction, useMemo, useRef, useState } from "react";
 import type { AgentCityOption } from "@/entities/geo";
 import type { OutletListItem } from "@/entities/outlet";
-import { parseGoogleMapsCoordinates } from "@/shared/lib";
+import {
+  haversineMeters,
+  MAX_CITY_OUTLET_RADIUS_METERS,
+  parseGoogleMapsCoordinates,
+} from "@/shared/lib";
 import {
   Button,
   ExternalLink,
@@ -16,7 +20,6 @@ import {
   Select,
   TextField,
 } from "@/shared/ui";
-import { haversineMeters } from "../lib/haversine";
 import type { GpsWarmupState } from "../lib/use-gps-warmup";
 
 export interface NewOutletDraft {
@@ -42,7 +45,7 @@ interface OutletStepProps {
   selectedOutletId: string;
   onSelectOutlet: (id: string) => void;
   newOutlet: NewOutletDraft;
-  onNewOutletChange: (next: NewOutletDraft) => void;
+  onNewOutletChange: Dispatch<SetStateAction<NewOutletDraft>>;
   gpsState: GpsWarmupState;
 }
 
@@ -72,8 +75,13 @@ export function OutletStep({
   const [mapsInput, setMapsInput] = useState(newOutlet.gmapsUrl);
   const [mapsError, setMapsError] = useState<string | undefined>(undefined);
   const [resolvingLink, setResolvingLink] = useState(false);
+  const resolveRequestIdRef = useRef(0);
 
   const gpsFix = gpsState.fix;
+  const selectedCity = useMemo(
+    () => cities.find((city) => city.id === selectedCityId) ?? null,
+    [cities, selectedCityId],
+  );
 
   const cityOptions = useMemo(
     () =>
@@ -99,7 +107,9 @@ export function OutletStep({
       ? outlets.filter(
           (item) =>
             item.storeName.toLowerCase().includes(q) ||
-            (item.mallName?.toLowerCase().includes(q) ?? false),
+            (item.mallName?.toLowerCase().includes(q) ?? false) ||
+            (item.floor?.toLowerCase().includes(q) ?? false) ||
+            (item.unitNo?.toLowerCase().includes(q) ?? false),
         )
       : outlets;
 
@@ -133,36 +143,47 @@ export function OutletStep({
   };
 
   const clearMapsCoordinates = () => {
-    onNewOutletChange({
-      ...newOutlet,
+    onNewOutletChange((prev) => ({
+      ...prev,
       lat: "",
       lng: "",
       gmapsUrl: "",
       locationSource: "agent_manual",
-    });
+    }));
   };
 
   const applyMapsInput = async (rawValue: string) => {
+    const requestId = ++resolveRequestIdRef.current;
     setMapsInput(rawValue);
     const trimmed = rawValue.trim();
     if (!trimmed) {
+      setResolvingLink(false);
       setMapsError(undefined);
-      if (newOutlet.locationSource === "agent_gmaps") {
-        clearMapsCoordinates();
-      }
+      onNewOutletChange((prev) =>
+        prev.locationSource === "agent_gmaps"
+          ? {
+              ...prev,
+              lat: "",
+              lng: "",
+              gmapsUrl: "",
+              locationSource: "agent_manual",
+            }
+          : prev,
+      );
       return;
     }
 
     const local = parseGoogleMapsCoordinates(trimmed);
     if (local) {
+      setResolvingLink(false);
       setMapsError(undefined);
-      onNewOutletChange({
-        ...newOutlet,
+      onNewOutletChange((prev) => ({
+        ...prev,
         lat: String(local.lat),
         lng: String(local.lng),
-        gmapsUrl: trimmed.startsWith("http") ? trimmed : "",
+        gmapsUrl: trimmed.startsWith("https://") ? trimmed : "",
         locationSource: "agent_gmaps",
-      });
+      }));
       return;
     }
 
@@ -178,26 +199,31 @@ export function OutletStep({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: trimmed }),
         });
+        if (requestId !== resolveRequestIdRef.current) return;
         const data = (await res.json().catch(() => null)) as
           | { ok: true; lat: number; lng: number }
           | { ok: false }
           | null;
         if (res.ok && data?.ok) {
-          onNewOutletChange({
-            ...newOutlet,
+          onNewOutletChange((prev) => ({
+            ...prev,
             lat: String(data.lat),
             lng: String(data.lng),
             gmapsUrl: trimmed,
             locationSource: "agent_gmaps",
-          });
+          }));
           setMapsError(undefined);
         } else {
           setMapsError(t("step1.mapsParseFailed"));
         }
       } catch {
-        setMapsError(t("step1.mapsParseFailed"));
+        if (requestId === resolveRequestIdRef.current) {
+          setMapsError(t("step1.mapsParseFailed"));
+        }
       } finally {
-        setResolvingLink(false);
+        if (requestId === resolveRequestIdRef.current) {
+          setResolvingLink(false);
+        }
       }
     } else {
       setMapsError(t("step1.mapsParseFailed"));
@@ -206,30 +232,31 @@ export function OutletStep({
 
   const handleUseMyLocation = () => {
     if (!gpsFix) return;
+    resolveRequestIdRef.current += 1;
+    setResolvingLink(false);
     setMapsError(undefined);
     setMapsInput("");
-    onNewOutletChange({
-      ...newOutlet,
+    onNewOutletChange((prev) => ({
+      ...prev,
       lat: gpsFix.lat.toFixed(6),
       lng: gpsFix.lng.toFixed(6),
       gmapsUrl: "",
       locationSource: "agent_gps",
-    });
+    }));
   };
 
   const switchToNewWithPrefill = (prefillName?: string) => {
     onModeChange("new");
-    if (prefillName && !newOutlet.storeName.trim()) {
-      onNewOutletChange({
-        ...newOutlet,
-        storeName: prefillName.trim(),
-      });
+    if (prefillName) {
+      onNewOutletChange((prev) =>
+        prev.storeName.trim() ? prev : { ...prev, storeName: prefillName.trim() },
+      );
     }
   };
 
   const parsedLat = newOutlet.lat.trim() === "" ? Number.NaN : Number(newOutlet.lat);
   const parsedLng = newOutlet.lng.trim() === "" ? Number.NaN : Number(newOutlet.lng);
-  const mapPreviewHref =
+  const hasValidCoordinates =
     !mapsError &&
     !resolvingLink &&
     Number.isFinite(parsedLat) &&
@@ -237,9 +264,19 @@ export function OutletStep({
     parsedLat >= -90 &&
     parsedLat <= 90 &&
     parsedLng >= -180 &&
-    parsedLng <= 180
-      ? `https://www.google.com/maps/@${parsedLat},${parsedLng},17z`
-      : null;
+    parsedLng <= 180;
+
+  const outsideSelectedCity =
+    hasValidCoordinates &&
+    selectedCity !== null &&
+    haversineMeters(
+      { lat: parsedLat, lng: parsedLng },
+      { lat: selectedCity.centerLat, lng: selectedCity.centerLng },
+    ) > MAX_CITY_OUTLET_RADIUS_METERS;
+
+  const mapPreviewHref = hasValidCoordinates
+    ? `https://www.google.com/maps/@${parsedLat},${parsedLng},17z`
+    : null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -357,7 +394,9 @@ export function OutletStep({
           <TextField
             label={t("step1.storeNameLabel")}
             value={newOutlet.storeName}
-            onChange={(event) => onNewOutletChange({ ...newOutlet, storeName: event.target.value })}
+            onChange={(event) =>
+              onNewOutletChange((prev) => ({ ...prev, storeName: event.target.value }))
+            }
             placeholder={t("step1.storeNamePlaceholder")}
             required
           />
@@ -365,7 +404,9 @@ export function OutletStep({
           <TextField
             label={t("step1.mallLabel")}
             value={newOutlet.mallName}
-            onChange={(event) => onNewOutletChange({ ...newOutlet, mallName: event.target.value })}
+            onChange={(event) =>
+              onNewOutletChange((prev) => ({ ...prev, mallName: event.target.value }))
+            }
             placeholder={t("step1.mallPlaceholder")}
           />
 
@@ -373,12 +414,18 @@ export function OutletStep({
             <TextField
               label={t("step1.floorLabel")}
               value={newOutlet.floor}
-              onChange={(event) => onNewOutletChange({ ...newOutlet, floor: event.target.value })}
+              onChange={(event) =>
+                onNewOutletChange((prev) => ({ ...prev, floor: event.target.value }))
+              }
+              placeholder={t("step1.floorPlaceholder")}
             />
             <TextField
               label={t("step1.unitLabel")}
               value={newOutlet.unitNo}
-              onChange={(event) => onNewOutletChange({ ...newOutlet, unitNo: event.target.value })}
+              onChange={(event) =>
+                onNewOutletChange((prev) => ({ ...prev, unitNo: event.target.value }))
+              }
+              placeholder={t("step1.unitPlaceholder")}
             />
           </div>
 
@@ -409,6 +456,7 @@ export function OutletStep({
               size="mobile"
               fullWidth
               disabled
+              loading
               icon={<LocateFixed className="size-5 shrink-0" aria-hidden="true" />}
             >
               {t("step1.gpsUnavailable")}
@@ -431,6 +479,14 @@ export function OutletStep({
               </Button>
             </div>
           )}
+
+          {outsideSelectedCity && selectedCity ? (
+            <p role="alert" className="text-[13px] leading-[18px] text-danger">
+              {t("step1.outsideCityError", {
+                city: resolveLocalizedCityName(selectedCity, locale),
+              })}
+            </p>
+          ) : null}
 
           {mapPreviewHref ? (
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

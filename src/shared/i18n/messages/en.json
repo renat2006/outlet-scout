@@ -1,14 +1,15 @@
 {
   "metadata": {
     "title": "Outlet Scout",
-    "description": "Audit smartphone retail stores in minutes."
+    "description": "Capture smartphone retail store data in minutes."
   },
   "signIn": {
     "title": "Outlet Scout",
-    "subtitle": "Audit phone stores in minutes",
+    "subtitle": "Field retail intelligence for phone stores",
     "languageLabel": "Language",
     "continueWithTelegram": "Continue with Telegram",
-    "notConfigured": "Telegram sign-in is not configured on this server."
+    "notConfigured": "Telegram sign-in is not configured on this server.",
+    "privacyNotice": "Sign-in uses your Telegram profile and visit GPS coordinates for internal field operations and quality verification."
   },
   "authCallback": {
     "verifying": "Signing you in with Telegram...",
@@ -49,6 +50,15 @@
     "next": "Next",
     "submit": "Send visit",
     "emptyCities": "No active cities available yet.",
+    "blockers": {
+      "selectStore": "Select a store from the list to continue",
+      "enterStoreName": "Enter the new store name to continue",
+      "setCoordinates": "Paste a Google Maps link or tap Use my location",
+      "coordsOutsideCity": "Store coordinates are outside the selected city",
+      "selectBrand": "Select at least 1 smartphone brand",
+      "enterSales": "Enter monthly total and installment units",
+      "addPhoto": "Add at least 1 storefront photo to send"
+    },
     "step1": {
       "title": "Store",
       "cityLabel": "City",
@@ -56,7 +66,7 @@
       "modeExisting": "From list",
       "modeNew": "New store",
       "searchLabel": "Search stores",
-      "searchPlaceholder": "Store or mall name",
+      "searchPlaceholder": "Store, mall, floor, or unit",
       "noSearchMatches": "No stores in the list match this search.",
       "createFromQuery": "Add \"{name}\" as new store",
       "selectedPinnedHint": "Selected store",
@@ -68,10 +78,13 @@
       "mallLabel": "Mall or trade center",
       "mallPlaceholder": "e.g. ITC Roxy Mas",
       "floorLabel": "Floor",
+      "floorPlaceholder": "e.g. LG / Floor 3",
       "unitLabel": "Unit / kiosk",
+      "unitPlaceholder": "e.g. Block B No. 12",
       "mapsLinkLabel": "Paste Google Maps link",
       "resolvingLink": "Resolving short link...",
       "mapsParseFailed": "Could not extract coordinates from this link",
+      "outsideCityError": "Coordinates are more than 150 km from {city}. Check the selected city or Maps link.",
       "useMyLocation": "Use my location",
       "gpsUnavailable": "Waiting for GPS...",
       "gpsDeniedHint": "Location permission is blocked. Paste a Google Maps link or allow location access in browser settings.",
@@ -82,15 +95,24 @@
     "step2": {
       "title": "Brands & sales",
       "brandsHeading": "Brands sold",
-      "otherBrandLabel": "Other brand",
-      "otherBrandPlaceholder": "Optional",
+      "otherBrandLabel": "Other brands",
+      "otherBrandPlaceholder": "e.g. Nothing, Fairphone (comma-separated)",
       "multibrandLabel": "Multibrand store",
       "multibrandLockedHint": "Enabled automatically when 2 or more brands are selected",
       "salesHeading": "Monthly sales",
+      "salesPeriodLegend": "Sales input mode",
+      "periodMonth": "Per month",
+      "periodDay": "Per day × 30",
       "salesTotalLabel": "Total per month",
+      "salesDailyLabel": "Average per day",
       "salesInstallmentLabel": "In installments",
       "pcsUnit": "pcs",
+      "pcsPerDayUnit": "pcs/day",
       "invalidInteger": "Enter a whole number from 0 to 100,000",
+      "invalidDailyInteger": "Enter a whole number from 0 to 3,333",
+      "dailyEquivalentHint": "≈ {perDay} pcs/day",
+      "dailyToMonthlyHint": "{perDay} / day × 30 = {perMonth} pcs/mo",
+      "quickShareLabel": "Quick share:",
       "installmentExceedsTotal": "Installment sales cannot exceed total sales",
       "installmentShare": "{percent}% in installments",
       "zeroSalesNote": "0 pcs sold per month",
@@ -102,15 +124,23 @@
         "estimate": "Estimate"
       },
       "providersHeading": "Installment services",
+      "installmentAvailabilityLegend": "Installment availability",
+      "installmentAvailability": {
+        "yes": "Available",
+        "no": "Cash / QRIS",
+        "unknown": "Not sure"
+      },
+      "cashOnlyHint": "Store accepts cash, QRIS, or debit only — installment sales set to 0.",
+      "noCatalogProvidersHint": "No preset services for this country yet. Enter active services below.",
       "providerGroups": {
         "bnpl": "BNPL / PayLater",
         "multifinance": "Multifinance",
-        "oem": "Device financing",
-        "bank_card": "Bank cards",
+        "oem": "Device-lock financing (Finance+)",
+        "bank_card": "Credit card 0% (EDC)",
         "other": "Other"
       },
       "otherProviderLabel": "Other service",
-      "otherProviderPlaceholder": "Optional"
+      "otherProviderPlaceholder": "e.g. MegaZip, JULO"
     },
     "step3": {
       "title": "Photo & audio",
@@ -121,11 +151,13 @@
       "uploading": "Uploading...",
       "uploaded": "Uploaded",
       "savedLocally": "Saved on phone",
-      "uploadFailed": "Failed",
+      "uploadFailed": "Upload failed",
       "retryUpload": "Retry upload",
       "removePhoto": "Remove photo",
-      "photoHint": "Add at least 1 photo of the storefront or counter.",
+      "photoHint": "Add at least 1 storefront or counter photo. Do not photograph faces, ID cards, or customer screens.",
+      "expandAudio": "Add voice note (optional)",
       "audioHeading": "Voice note (optional)",
+      "audioConsentScript": "Privacy disclosure: Inform the seller that the voice note is optional, used only for internal store research, and can be deleted on request — record verbal consent at the start.",
       "audioConsent": "Seller agreed to voice note",
       "startRecording": "Record voice note",
       "stopRecording": "Stop ({time})",
@@ -134,10 +166,10 @@
       "removeAudio": "Remove audio",
       "uploadAudioFile": "Upload audio file",
       "audioLinkLabel": "Link to recording",
-      "audioLinkInvalid": "Enter a valid http:// or https:// link",
+      "audioLinkInvalid": "Enter a valid https:// link",
       "audioConsentRequired": "Confirm seller consent before attaching a recording link",
       "notesLabel": "Notes",
-      "notesPlaceholder": "Optional comment about the store",
+      "notesPlaceholder": "Optional details about promos, counter cards, or store layout",
       "gpsCapturedShort": "GPS ready",
       "gpsPendingShort": "No GPS",
       "readinessSummary": "{store} · {sales} · {photos, plural, one {# photo} other {# photos}} · {gps}"
@@ -172,7 +204,7 @@
     },
     "errors": {
       "submitFailed": "Could not save the visit. Check your entries and try again.",
-      "networkFailed": "Connection lost. Tap Retry to send the visit again.",
+      "networkFailed": "Connection lost. Tap Send visit again when ready.",
       "retry": "Retry"
     }
   },
@@ -277,18 +309,18 @@
         "agent": "Agent",
         "brand": "Brand",
         "provider": "Installment service",
-        "withoutAnyInstallments": "No installments",
-        "noProvider": "Exclude service",
+        "withoutAnyInstallments": "Cash / QRIS only",
+        "noProvider": "Without service",
         "gps": "GPS",
         "review": "Review status",
         "search": "Search store or mall",
-        "searchPlaceholder": "Store or mall name",
+        "searchPlaceholder": "Store, mall, floor, or unit",
         "all": "All",
         "apply": "Apply",
         "reset": "Reset",
         "toggleFilters": "Filters",
         "toggleFiltersCount": "Filters ({count})",
-        "conflictWarning": "The same installment service is selected in both Include and Exclude filters."
+        "conflictWarning": "The same installment service is selected in both Include and Without filters."
       },
       "empty": "No visits match the selected filters.",
       "salesSummary": "{total} / {installment} {unit} ({percent}%)",
@@ -333,6 +365,8 @@
         "providers": "Installment services",
         "customProviders": "Other services",
         "none": "None",
+        "noInstallments": "None (cash / QRIS only)",
+        "notSpecified": "Not specified",
         "photosHeading": "Photos",
         "photoAlt": "Store photo {index}",
         "openPhoto": "Open full-size photo {index}",

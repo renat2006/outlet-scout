@@ -1,14 +1,15 @@
 {
   "metadata": {
     "title": "Outlet Scout",
-    "description": "Audit toko ponsel dalam hitungan menit."
+    "description": "Catat data toko & konter HP dalam hitungan menit."
   },
   "signIn": {
     "title": "Outlet Scout",
-    "subtitle": "Audit toko HP dalam hitungan menit",
+    "subtitle": "Catat data toko & konter HP di lapangan",
     "languageLabel": "Bahasa",
     "continueWithTelegram": "Masuk dengan Telegram",
-    "notConfigured": "Masuk dengan Telegram belum dikonfigurasi di server ini."
+    "notConfigured": "Masuk dengan Telegram belum dikonfigurasi di server ini.",
+    "privacyNotice": "Login menggunakan profil Telegram dan lokasi GPS saat kunjungan untuk operasional internal serta verifikasi kualitas data (UU PDP)."
   },
   "authCallback": {
     "verifying": "Memverifikasi akun Telegram...",
@@ -21,7 +22,7 @@
   },
   "home": {
     "greeting": "Halo, {name}",
-    "roleAgent": "Agen lapangan",
+    "roleAgent": "Tim lapangan",
     "roleAdmin": "Administrator",
     "newVisit": "Kunjungan baru",
     "openAdminVisits": "Kunjungan & peta",
@@ -29,7 +30,7 @@
     "openAdminTeam": "Tim",
     "recentVisitsHeading": "Kunjungan terakhir",
     "recentVisitsEmpty": "Belum ada kunjungan yang tercatat.",
-    "recentVisitsHint": "Tekan Kunjungan baru untuk mencatat toko, penjualan bulanan, dan minimal 1 foto toko.",
+    "recentVisitsHint": "Tekan Kunjungan baru untuk mencatat profil toko, estimasi penjualan, dan minimal 1 foto tampak depan toko.",
     "photoCount": "{count, plural, other {# foto}}",
     "gpsNear": "Dekat toko",
     "gpsFar": "Jauh dari toko",
@@ -49,6 +50,15 @@
     "next": "Lanjut",
     "submit": "Kirim kunjungan",
     "emptyCities": "Belum ada kota aktif yang tersedia.",
+    "blockers": {
+      "selectStore": "Pilih toko dari daftar untuk lanjut",
+      "enterStoreName": "Isi nama toko baru untuk lanjut",
+      "setCoordinates": "Tempel tautan Google Maps atau tekan Gunakan lokasi saya",
+      "coordsOutsideCity": "Koordinat berada di luar area kota terpilih",
+      "selectBrand": "Pilih minimal 1 merek HP yang dijual",
+      "enterSales": "Isi penjualan bulanan dan jumlah cicilan",
+      "addPhoto": "Tambahkan minimal 1 foto tampak depan toko"
+    },
     "step1": {
       "title": "Toko",
       "cityLabel": "Kota",
@@ -56,7 +66,7 @@
       "modeExisting": "Dari daftar",
       "modeNew": "Toko baru",
       "searchLabel": "Cari toko",
-      "searchPlaceholder": "Nama toko atau mal / ITC",
+      "searchPlaceholder": "Nama toko, mal / ITC, lantai, atau no. kios",
       "noSearchMatches": "Tidak ada toko di daftar yang cocok dengan pencarian.",
       "createFromQuery": "Tambah \"{name}\" sebagai toko baru",
       "selectedPinnedHint": "Toko terpilih",
@@ -65,17 +75,20 @@
       "addNewOutlet": "Tambah toko baru",
       "storeNameLabel": "Nama toko",
       "storeNamePlaceholder": "mis. Sumber Roxy",
-      "mallLabel": "Mal atau pusat HP",
+      "mallLabel": "Mal / ITC / pusat HP",
       "mallPlaceholder": "mis. ITC Roxy Mas",
       "floorLabel": "Lantai",
-      "unitLabel": "No. kios",
+      "floorPlaceholder": "Lt. Dasar / LG / Lt. 3",
+      "unitLabel": "Blok / no. kios",
+      "unitPlaceholder": "Blok B No. 12",
       "mapsLinkLabel": "Tempel tautan Google Maps",
       "resolvingLink": "Membuka tautan pendek...",
       "mapsParseFailed": "Koordinat tidak ditemukan pada tautan ini",
+      "outsideCityError": "Koordinat lebih dari 150 km dari {city}. Periksa kota atau tautan Google Maps.",
       "useMyLocation": "Gunakan lokasi saya",
       "gpsUnavailable": "Menunggu GPS...",
-      "gpsDeniedHint": "Izin lokasi diblokir. Tempel tautan Google Maps atau izinkan akses lokasi di pengaturan browser.",
-      "gpsTimeoutHint": "Sinyal GPS belum tersedia. Tempel tautan Google Maps atau coba lagi.",
+      "gpsDeniedHint": "Izin lokasi diblokir. Tempel tautan Google Maps atau aktifkan izin lokasi di pengaturan browser.",
+      "gpsTimeoutHint": "Sinyal GPS belum didapat. Tempel tautan Google Maps atau coba lagi.",
       "retryGps": "Coba GPS lagi",
       "openInMaps": "Buka di Google Maps"
     },
@@ -83,50 +96,69 @@
       "title": "Merek & penjualan",
       "brandsHeading": "Merek yang dijual",
       "otherBrandLabel": "Merek lainnya",
-      "otherBrandPlaceholder": "Opsional",
+      "otherBrandPlaceholder": "mis. Nothing, Advan (pisahkan koma)",
       "multibrandLabel": "Toko multibrand",
       "multibrandLockedHint": "Aktif otomatis saat 2 merek atau lebih dipilih",
-      "salesHeading": "Penjualan per bulan",
+      "salesHeading": "Estimasi penjualan HP",
+      "salesPeriodLegend": "Cara hitung penjualan",
+      "periodMonth": "Per bulan",
+      "periodDay": "Per hari × 30",
       "salesTotalLabel": "Total per bulan",
-      "salesInstallmentLabel": "Cicilan",
+      "salesDailyLabel": "Rata-rata per hari",
+      "salesInstallmentLabel": "Via cicilan",
       "pcsUnit": "unit",
+      "pcsPerDayUnit": "unit/hr",
       "invalidInteger": "Masukkan angka bulat antara 0 hingga 100.000",
+      "invalidDailyInteger": "Masukkan angka bulat antara 0 hingga 3.333",
+      "dailyEquivalentHint": "≈ {perDay} unit/hari",
+      "dailyToMonthlyHint": "{perDay} / hari × 30 = {perMonth} unit/bln",
+      "quickShareLabel": "Porsi cepat:",
       "installmentExceedsTotal": "Jumlah cicilan tidak boleh melebihi total penjualan",
       "installmentShare": "{percent}% melalui cicilan",
       "zeroSalesNote": "0 unit terjual per bulan",
       "sourceLabel": "Sumber angka",
       "source": {
-        "pos": "POS",
-        "owner": "Pemilik",
-        "staff": "Staf",
-        "estimate": "Perkiraan"
+        "pos": "Sistem kasir",
+        "owner": "Owner / Ko-Ci",
+        "staff": "Penjaga toko",
+        "estimate": "Estimasi"
       },
-      "providersHeading": "Layanan cicilan",
+      "providersHeading": "Layanan cicilan di konter",
+      "installmentAvailabilityLegend": "Status layanan cicilan",
+      "installmentAvailability": {
+        "yes": "Ada cicilan",
+        "no": "Tunai / QRIS",
+        "unknown": "Belum tahu"
+      },
+      "cashOnlyHint": "Konter hanya menerima tunai, QRIS, atau debit — jumlah cicilan diset ke 0.",
+      "noCatalogProvidersHint": "Belum ada daftar layanan untuk negara ini. Ketik nama layanan di bawah bila ada.",
       "providerGroups": {
         "bnpl": "BNPL / PayLater",
-        "multifinance": "Multifinance",
-        "oem": "Pembiayaan perangkat",
-        "bank_card": "Kartu kredit",
+        "multifinance": "Multifinance / Leasing",
+        "oem": "Cicilan HP terkunci (Finance+)",
+        "bank_card": "Cicilan kartu kredit 0% (EDC)",
         "other": "Lainnya"
       },
       "otherProviderLabel": "Layanan lainnya",
-      "otherProviderPlaceholder": "Opsional"
+      "otherProviderPlaceholder": "mis. MegaZip, JULO"
     },
     "step3": {
-      "title": "Foto & rekaman suara",
-      "photosHeading": "Foto",
+      "title": "Foto & catatan",
+      "photosHeading": "Foto toko",
       "takePhoto": "Kamera",
       "fromGallery": "Galeri",
       "photoPreviewAlt": "Pratinjau foto toko",
       "uploading": "Mengunggah...",
-      "uploaded": "Tersimpan",
-      "savedLocally": "Tersimpan di ponsel",
-      "uploadFailed": "Gagal",
+      "uploaded": "Terunggah",
+      "savedLocally": "Tersimpan di HP",
+      "uploadFailed": "Gagal unggah",
       "retryUpload": "Coba unggah lagi",
       "removePhoto": "Hapus foto",
-      "photoHint": "Tambahkan minimal 1 foto tampak depan atau etalase toko.",
-      "audioHeading": "Rekaman suara (opsional)",
-      "audioConsent": "Penjual setuju direkam",
+      "photoHint": "Ambil min. 1 foto tampak depan atau etalase. Jangan memotret wajah pelanggan, KTP, atau layar data pribadi (UU PDP).",
+      "expandAudio": "Tambah catatan suara (opsional)",
+      "audioHeading": "Catatan suara (opsional)",
+      "audioConsentScript": "UU PDP Pasal 21–22: Sampaikan bahwa rekaman bersifat sukarela hanya untuk catatan internal riset toko dan dapat diminta dihapus kapan saja, lalu rekam persetujuan lisan di awal audio.",
+      "audioConsent": "Penjual sudah diberi info & setuju direkam",
       "startRecording": "Rekam suara",
       "stopRecording": "Berhenti ({time})",
       "micPermissionError": "Izin mikrofon ditolak.",
@@ -134,10 +166,10 @@
       "removeAudio": "Hapus audio",
       "uploadAudioFile": "Unggah file audio",
       "audioLinkLabel": "Tautan rekaman",
-      "audioLinkInvalid": "Masukkan tautan http:// atau https:// yang valid",
+      "audioLinkInvalid": "Masukkan tautan https:// yang valid",
       "audioConsentRequired": "Centang persetujuan penjual sebelum menempel tautan rekaman",
       "notesLabel": "Catatan",
-      "notesPlaceholder": "Catatan tambahan tentang toko (opsional)",
+      "notesPlaceholder": "Info akrilik promo, stok ramai, atau catatan konter (opsional)",
       "gpsCapturedShort": "GPS siap",
       "gpsPendingShort": "Tanpa GPS",
       "readinessSummary": "{store} · {sales} · {photos, plural, other {# foto}} · {gps}"
@@ -162,17 +194,17 @@
     "draft": {
       "restored": "Draf dipulihkan",
       "discard": "Mulai ulang",
-      "confirmDiscard": "Hapus draf ini?",
+      "confirmDiscard": "Hapus draf saat ini?",
       "confirmYes": "Hapus",
-      "confirmCancel": "Simpan"
+      "confirmCancel": "Batal"
     },
     "network": {
-      "offline": "Tidak ada koneksi — data tersimpan di ponsel ini",
-      "pendingSubmit": "Akan dikirim otomatis saat koneksi kembali"
+      "offline": "Tidak ada sinyal — data aman tersimpan di HP ini",
+      "pendingSubmit": "Akan dikirim otomatis begitu sinyal kembali"
     },
     "errors": {
       "submitFailed": "Gagal menyimpan kunjungan. Periksa isian lalu coba lagi.",
-      "networkFailed": "Koneksi terputus. Tekan Coba lagi untuk mengirim ulang.",
+      "networkFailed": "Koneksi terputus. Tekan Kirim kunjungan lagi saat sinyal stabil.",
       "retry": "Coba lagi"
     }
   },
@@ -185,7 +217,7 @@
     },
     "team": {
       "title": "Tim",
-      "subtitle": "Kelola agen lapangan dan administrator yang masuk melalui Telegram.",
+      "subtitle": "Kelola tim lapangan dan administrator yang masuk melalui Telegram.",
       "empty": "Tidak ada anggota tim yang sesuai filter.",
       "visitCount": "{count, plural, other {# kunjungan}}",
       "lastVisit": "Kunjungan terakhir {date}",
@@ -193,7 +225,7 @@
       "stats": {
         "total": "Anggota",
         "admins": "Admin aktif",
-        "agents": "Agen aktif",
+        "agents": "Tim aktif",
         "blocked": "Diblokir"
       },
       "status": {
@@ -211,7 +243,7 @@
       },
       "actions": {
         "you": "Anda",
-        "owner": "Pemilik",
+        "owner": "Admin utama",
         "makeAdmin": "Jadikan admin",
         "makeAgent": "Jadikan agen",
         "block": "Blokir",
@@ -226,11 +258,11 @@
       "hidden": "Tersembunyi",
       "hiddenCity": "Tersembunyi",
       "archived": "Diarsipkan",
-      "visibleToAgents": "Tampil untuk agen"
+      "visibleToAgents": "Tampil untuk tim"
     },
     "geo": {
       "title": "Negara & kota",
-      "subtitle": "Atur negara dan kota aktif yang tersedia bagi agen lapangan.",
+      "subtitle": "Atur negara dan kota aktif yang tersedia bagi tim lapangan.",
       "countriesHeading": "Negara",
       "citiesHeading": "Kota",
       "emptyCountries": "Belum ada negara.",
@@ -266,7 +298,7 @@
         "centerLng": "Bujur (Lng)",
         "defaultZoom": "Zoom peta bawaan",
         "active": "Aktif",
-        "visibleToAgents": "Tampil untuk agen"
+        "visibleToAgents": "Tampil untuk tim"
       }
     },
     "visits": {
@@ -274,15 +306,15 @@
       "count": "{count, plural, other {# kunjungan}}",
       "filters": {
         "city": "Kota",
-        "agent": "Agen",
+        "agent": "Anggota tim",
         "brand": "Merek",
         "provider": "Layanan cicilan",
-        "withoutAnyInstallments": "Tanpa cicilan",
-        "noProvider": "Kecuali layanan",
+        "withoutAnyInstallments": "Tunai / QRIS saja",
+        "noProvider": "Belum ada layanan",
         "gps": "GPS",
         "review": "Status tinjauan",
         "search": "Cari toko atau mal",
-        "searchPlaceholder": "Nama toko atau mal / ITC",
+        "searchPlaceholder": "Nama toko, mal / ITC, lantai, atau kios",
         "all": "Semua",
         "apply": "Terapkan",
         "reset": "Reset",
@@ -317,11 +349,11 @@
         "close": "Tutup detail kunjungan",
         "prevVisit": "Kunjungan sebelumnya",
         "nextVisit": "Kunjungan berikutnya",
-        "outletVisitsHeading": "Kunjungan ke toko ini ({count})",
+        "outletVisitsHeading": "Riwayat kunjungan toko ini ({count})",
         "openInMaps": "Buka di Google Maps",
         "salesHeading": "Penjualan per bulan",
         "salesTotal": "Total per bulan",
-        "salesInstallment": "Cicilan",
+        "salesInstallment": "Via cicilan",
         "salesShare": "Porsi cicilan",
         "salesSource": "Sumber angka",
         "brandsHeading": "Merek & layanan cicilan",
@@ -333,10 +365,12 @@
         "providers": "Layanan cicilan",
         "customProviders": "Layanan lainnya",
         "none": "Tidak ada",
+        "noInstallments": "Tidak ada cicilan (tunai / QRIS)",
+        "notSpecified": "Belum dicatat",
         "photosHeading": "Foto",
         "photoAlt": "Foto toko {index}",
         "openPhoto": "Buka foto penuh {index}",
-        "audioHeading": "Rekaman suara",
+        "audioHeading": "Catatan suara",
         "audioDuration": "{seconds} dtk",
         "audioConsentYes": "Persetujuan penjual tercatat",
         "audioConsentNo": "Persetujuan tidak tercatat",
@@ -345,16 +379,16 @@
         "notesHeading": "Catatan",
         "gpsHeading": "Verifikasi GPS",
         "gpsStatus": "Status",
-        "gpsNewOutletPinned": "Titik toko baru dari GPS agen",
+        "gpsNewOutletPinned": "Titik toko baru dari GPS tim",
         "gpsDistance": "Jarak ke toko",
         "gpsAccuracy": "Akurasi",
         "gpsCapturedAt": "Waktu GPS",
-        "gpsAgentLocation": "Koordinat agen",
+        "gpsAgentLocation": "Koordinat tim",
         "metersValue": "{meters} m",
-        "metaHeading": "Pengiriman",
-        "agent": "Agen",
+        "metaHeading": "Info laporan",
+        "agent": "Pelapor",
         "submittedAt": "Diterima server",
-        "recordedAt": "Waktu di perangkat",
+        "recordedAt": "Dicatat di HP",
         "reviewHeading": "Status tinjauan"
       }
     },

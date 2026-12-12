@@ -33,6 +33,7 @@ export default async function NewVisitRoute({
     return (
       <VisitNewPage
         locale={locale}
+        userId={session.user.id}
         cities={[]}
         initialCityId={null}
         initialOutlets={[]}
@@ -49,6 +50,7 @@ export default async function NewVisitRoute({
   return (
     <VisitNewPage
       locale={locale}
+      userId={session.user.id}
       cities={cities}
       initialCityId={selectedCity.id}
       initialOutlets={outlets}

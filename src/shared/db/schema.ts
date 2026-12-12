@@ -192,6 +192,8 @@ export const visits = pgTable(
     customProvidersText: text("custom_providers_text"),
     notes: text("notes"),
     audioLink: text("audio_link"),
+    audioConsent: boolean("audio_consent").notNull().default(false),
+    audioConsentAt: timestamp("audio_consent_at", { withTimezone: true }),
     agentLocation: geometry("agent_location", { type: "point", mode: "xy", srid: 4326 }),
     agentAccuracyM: real("agent_accuracy_m"),
     gpsCapturedAt: timestamp("gps_captured_at", { withTimezone: true }),

@@ -27,17 +27,19 @@ import {
   visitProviders,
   visits,
 } from "@/shared/db";
+import { haversineMeters, MAX_CITY_OUTLET_RADIUS_METERS } from "@/shared/lib";
 import { classifyGpsStatus, type GpsStatus } from "../model/gps";
 import type { AdminVisitFilters, VisitSubmissionInput } from "../model/schemas";
 import type {
   AdminFilterOptions,
   AdminVisitDetail,
   AdminVisitListItem,
+  InstallmentAvailability,
   RecentVisitItem,
 } from "../model/types";
 
 export type SubmitVisitResult =
-  | { ok: true; id: string; duplicate: true }
+  | { ok: true; id: string; duplicate: true; gpsStatus: GpsStatus; distanceM: number | null }
   | { ok: true; id: string; duplicate: false; gpsStatus: GpsStatus; distanceM: number | null }
   | { ok: false; status: 400; error: string };
 
@@ -47,256 +49,325 @@ export async function submitVisit(
 ): Promise<SubmitVisitResult> {
   const db = getDb();
 
-  return db.transaction(async (tx) => {
-    const [existingVisit] = await tx
-      .select({ id: visits.id, agentId: visits.agentId })
-      .from(visits)
-      .where(eq(visits.clientSubmissionId, input.clientSubmissionId))
-      .limit(1);
+  try {
+    return await db.transaction(async (tx) => {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${input.clientSubmissionId}))`);
 
-    if (existingVisit) {
-      if (existingVisit.agentId !== userId) {
-        return { ok: false, status: 400, error: "invalid_submission_id" };
-      }
-      return { ok: true, id: existingVisit.id, duplicate: true };
-    }
-
-    let outletId: string;
-    let cityId: string;
-    let countryId: string;
-
-    if ("existingOutletId" in input.outlet) {
-      const [row] = await tx
+      const [existingVisit] = await tx
         .select({
-          outletId: outlets.id,
-          cityId: cities.id,
-          countryId: countries.id,
+          id: visits.id,
+          agentId: visits.agentId,
+          gpsStatus: visits.gpsStatus,
+          distanceM: visits.distanceM,
         })
-        .from(outlets)
-        .innerJoin(cities, eq(outlets.cityId, cities.id))
-        .innerJoin(countries, eq(cities.countryId, countries.id))
-        .where(
-          and(
-            eq(outlets.id, input.outlet.existingOutletId),
-            eq(cities.isActive, true),
-            isNull(cities.archivedAt),
-            eq(countries.isActive, true),
-            isNull(countries.archivedAt),
-          ),
-        )
+        .from(visits)
+        .where(eq(visits.clientSubmissionId, input.clientSubmissionId))
         .limit(1);
 
-      if (!row) {
-        return { ok: false, status: 400, error: "invalid_outlet" };
+      if (existingVisit) {
+        if (existingVisit.agentId !== userId) {
+          return { ok: false, status: 400, error: "invalid_submission_id" };
+        }
+        return {
+          ok: true,
+          id: existingVisit.id,
+          duplicate: true,
+          gpsStatus: existingVisit.gpsStatus,
+          distanceM: existingVisit.distanceM,
+        };
       }
 
-      outletId = row.outletId;
-      cityId = row.cityId;
-      countryId = row.countryId;
-    } else {
-      const next = input.outlet.new;
-      const [cityRow] = await tx
-        .select({ cityId: cities.id, countryId: countries.id })
-        .from(cities)
-        .innerJoin(countries, eq(cities.countryId, countries.id))
-        .where(
-          and(
-            eq(cities.id, next.cityId),
-            eq(cities.isActive, true),
-            isNull(cities.archivedAt),
-            eq(countries.isActive, true),
-            isNull(countries.archivedAt),
-          ),
-        )
-        .limit(1);
+      let existingOutletId: string | null = null;
+      let cityId: string;
+      let countryId: string;
 
-      if (!cityRow) {
-        return { ok: false, status: 400, error: "invalid_city" };
+      if ("existingOutletId" in input.outlet) {
+        const [row] = await tx
+          .select({
+            outletId: outlets.id,
+            cityId: cities.id,
+            countryId: countries.id,
+          })
+          .from(outlets)
+          .innerJoin(cities, eq(outlets.cityId, cities.id))
+          .innerJoin(countries, eq(cities.countryId, countries.id))
+          .where(
+            and(
+              eq(outlets.id, input.outlet.existingOutletId),
+              eq(cities.isActive, true),
+              isNull(cities.archivedAt),
+              eq(countries.isActive, true),
+              isNull(countries.archivedAt),
+            ),
+          )
+          .limit(1);
+
+        if (!row) {
+          return { ok: false, status: 400, error: "invalid_outlet" };
+        }
+
+        existingOutletId = row.outletId;
+        cityId = row.cityId;
+        countryId = row.countryId;
+      } else {
+        const next = input.outlet.new;
+        const [cityRow] = await tx
+          .select({
+            cityId: cities.id,
+            countryId: countries.id,
+            centerLat: cities.centerLat,
+            centerLng: cities.centerLng,
+          })
+          .from(cities)
+          .innerJoin(countries, eq(cities.countryId, countries.id))
+          .where(
+            and(
+              eq(cities.id, next.cityId),
+              eq(cities.isActive, true),
+              isNull(cities.archivedAt),
+              eq(countries.isActive, true),
+              isNull(countries.archivedAt),
+            ),
+          )
+          .limit(1);
+
+        if (!cityRow) {
+          return { ok: false, status: 400, error: "invalid_city" };
+        }
+
+        const cityCenterDistanceM = haversineMeters(
+          { lat: next.lat, lng: next.lng },
+          { lat: cityRow.centerLat, lng: cityRow.centerLng },
+        );
+        if (cityCenterDistanceM > MAX_CITY_OUTLET_RADIUS_METERS) {
+          return { ok: false, status: 400, error: "outlet_outside_city" };
+        }
+
+        cityId = cityRow.cityId;
+        countryId = cityRow.countryId;
       }
 
-      const [createdOutlet] = await tx
-        .insert(outlets)
-        .values({
-          cityId: cityRow.cityId,
-          storeName: next.storeName,
-          mallName: next.mallName ?? null,
-          floor: next.floor ?? null,
-          unitNo: next.unitNo ?? null,
-          location: { x: next.lng, y: next.lat },
-          gmapsUrl: next.gmapsUrl ?? null,
-          locationSource: next.locationSource,
-          createdBy: userId,
-        })
-        .returning({ id: outlets.id });
-
-      if (!createdOutlet) {
-        return { ok: false, status: 400, error: "invalid_outlet" };
+      const uniqueBrandSlugs = [...new Set(input.brandSlugs)];
+      const resolvedBrands =
+        uniqueBrandSlugs.length > 0
+          ? await tx
+              .select({ id: brands.id, slug: brands.slug })
+              .from(brands)
+              .where(and(inArray(brands.slug, uniqueBrandSlugs), eq(brands.isActive, true)))
+          : [];
+      if (resolvedBrands.length !== uniqueBrandSlugs.length) {
+        return { ok: false, status: 400, error: "invalid_brands" };
       }
 
-      outletId = createdOutlet.id;
-      cityId = cityRow.cityId;
-      countryId = cityRow.countryId;
-    }
-
-    const uniqueBrandSlugs = [...new Set(input.brandSlugs)];
-    const resolvedBrands =
-      uniqueBrandSlugs.length > 0
-        ? await tx
-            .select({ id: brands.id, slug: brands.slug })
-            .from(brands)
-            .where(and(inArray(brands.slug, uniqueBrandSlugs), eq(brands.isActive, true)))
-        : [];
-    if (resolvedBrands.length !== uniqueBrandSlugs.length) {
-      return { ok: false, status: 400, error: "invalid_brands" };
-    }
-
-    const uniqueProviderSlugs = [...new Set(input.providerSlugs)];
-    const resolvedProviders =
-      uniqueProviderSlugs.length > 0
-        ? await tx
-            .select({ id: installmentProviders.id, slug: installmentProviders.slug })
-            .from(installmentProviders)
-            .where(
-              and(
-                eq(installmentProviders.countryId, countryId),
-                inArray(installmentProviders.slug, uniqueProviderSlugs),
-                eq(installmentProviders.isActive, true),
-              ),
-            )
-        : [];
-    if (resolvedProviders.length !== uniqueProviderSlugs.length) {
-      return { ok: false, status: 400, error: "invalid_providers" };
-    }
-
-    const uniquePhotoIds = [...new Set(input.photoMediaIds)];
-    if (uniquePhotoIds.length < 1 || uniquePhotoIds.length > 10) {
-      return { ok: false, status: 400, error: "invalid_media" };
-    }
-
-    const allMediaIds = input.audioMediaId
-      ? [...uniquePhotoIds, input.audioMediaId]
-      : uniquePhotoIds;
-    const pendingMedia = await tx
-      .select({ id: media.id, kind: media.kind, consentLogged: media.consentLogged })
-      .from(media)
-      .where(
-        and(
-          inArray(media.id, allMediaIds),
-          eq(media.uploadedBy, userId),
-          eq(media.status, "pending"),
-        ),
-      );
-
-    if (pendingMedia.length !== allMediaIds.length) {
-      return { ok: false, status: 400, error: "invalid_media" };
-    }
-
-    const mediaById = new Map(pendingMedia.map((item) => [item.id, item]));
-    for (const photoId of uniquePhotoIds) {
-      if (mediaById.get(photoId)?.kind !== "photo") {
-        return { ok: false, status: 400, error: "invalid_media" };
-      }
-    }
-    if (input.audioMediaId) {
-      const audioItem = mediaById.get(input.audioMediaId);
-      if (audioItem?.kind !== "audio") {
-        return { ok: false, status: 400, error: "invalid_media" };
-      }
-      if (!audioItem.consentLogged) {
-        return { ok: false, status: 400, error: "audio_consent_required" };
-      }
-    }
-
-    let distanceM: number | null = null;
-    if (input.agentLat !== undefined && input.agentLng !== undefined) {
-      const distRows = await tx.execute<{ distance_m: number | null }>(
-        sql`select round(
-              ST_Distance(
-                ST_SetSRID(${outlets.location}, 4326)::geography,
-                ST_SetSRID(ST_MakePoint(${input.agentLng}, ${input.agentLat}), 4326)::geography
+      const uniqueProviderSlugs = [...new Set(input.providerSlugs)];
+      const resolvedProviders =
+        uniqueProviderSlugs.length > 0
+          ? await tx
+              .select({ id: installmentProviders.id, slug: installmentProviders.slug })
+              .from(installmentProviders)
+              .where(
+                and(
+                  eq(installmentProviders.countryId, countryId),
+                  inArray(installmentProviders.slug, uniqueProviderSlugs),
+                  eq(installmentProviders.isActive, true),
+                ),
               )
-            )::int as distance_m
-            from ${outlets}
-            where ${outlets.id} = ${outletId}
-            limit 1`,
-      );
-      const rawDist = distRows[0]?.distance_m;
-      distanceM =
-        typeof rawDist === "number"
-          ? rawDist
-          : rawDist !== null && rawDist !== undefined
-            ? Number(rawDist)
-            : null;
-    }
+          : [];
+      if (resolvedProviders.length !== uniqueProviderSlugs.length) {
+        return { ok: false, status: 400, error: "invalid_providers" };
+      }
 
-    const gpsStatus = classifyGpsStatus(distanceM, input.agentAccuracyM ?? null);
-    const installmentStatus =
-      input.salesInstallment > 0 || resolvedProviders.length > 0 ? "yes" : "no";
+      const uniquePhotoIds = [...new Set(input.photoMediaIds)];
+      if (uniquePhotoIds.length < 1 || uniquePhotoIds.length > 10) {
+        return { ok: false, status: 400, error: "invalid_media" };
+      }
 
-    const [createdVisit] = await tx
-      .insert(visits)
-      .values({
-        clientSubmissionId: input.clientSubmissionId,
-        outletId,
-        cityId,
-        agentId: userId,
-        isMultibrand: input.isMultibrand,
-        customBrandsText: input.customBrandsText ?? null,
-        salesTotal: input.salesTotal,
-        salesInstallment: input.salesInstallment,
-        installmentStatus,
-        salesSource: input.salesSource,
-        customProvidersText: input.customProvidersText ?? null,
-        notes: input.notes ?? null,
-        audioLink: input.audioLink ?? null,
-        agentLocation:
-          input.agentLat !== undefined && input.agentLng !== undefined
-            ? { x: input.agentLng, y: input.agentLat }
-            : null,
-        agentAccuracyM: input.agentAccuracyM ?? null,
-        gpsCapturedAt: input.gpsCapturedAt ? new Date(input.gpsCapturedAt) : null,
-        distanceM,
+      const allMediaIds = input.audioMediaId
+        ? [...uniquePhotoIds, input.audioMediaId]
+        : uniquePhotoIds;
+      const pendingMedia = await tx
+        .select({ id: media.id, kind: media.kind, consentLogged: media.consentLogged })
+        .from(media)
+        .where(
+          and(
+            inArray(media.id, allMediaIds),
+            eq(media.uploadedBy, userId),
+            eq(media.status, "pending"),
+          ),
+        );
+
+      if (pendingMedia.length !== allMediaIds.length) {
+        return { ok: false, status: 400, error: "invalid_media" };
+      }
+
+      const mediaById = new Map(pendingMedia.map((item) => [item.id, item]));
+      for (const photoId of uniquePhotoIds) {
+        if (mediaById.get(photoId)?.kind !== "photo") {
+          return { ok: false, status: 400, error: "invalid_media" };
+        }
+      }
+      if (input.audioMediaId) {
+        const audioItem = mediaById.get(input.audioMediaId);
+        if (audioItem?.kind !== "audio") {
+          return { ok: false, status: 400, error: "invalid_media" };
+        }
+        if (!audioItem.consentLogged) {
+          return { ok: false, status: 400, error: "audio_consent_required" };
+        }
+      }
+
+      let outletId: string;
+      if (existingOutletId) {
+        outletId = existingOutletId;
+      } else if (!("existingOutletId" in input.outlet)) {
+        const next = input.outlet.new;
+        const [createdOutlet] = await tx
+          .insert(outlets)
+          .values({
+            cityId,
+            storeName: next.storeName,
+            mallName: next.mallName ?? null,
+            floor: next.floor ?? null,
+            unitNo: next.unitNo ?? null,
+            location: { x: next.lng, y: next.lat },
+            gmapsUrl: next.gmapsUrl ?? null,
+            locationSource: next.locationSource,
+            createdBy: userId,
+          })
+          .returning({ id: outlets.id });
+
+        if (!createdOutlet) {
+          return { ok: false, status: 400, error: "invalid_outlet" };
+        }
+        outletId = createdOutlet.id;
+      } else {
+        return { ok: false, status: 400, error: "invalid_outlet" };
+      }
+
+      let distanceM: number | null = null;
+      if (input.agentLat !== undefined && input.agentLng !== undefined) {
+        const distRows = await tx.execute<{ distance_m: number | null }>(
+          sql`select round(
+                ST_Distance(
+                  ST_SetSRID(${outlets.location}, 4326)::geography,
+                  ST_SetSRID(ST_MakePoint(${input.agentLng}, ${input.agentLat}), 4326)::geography
+                )
+              )::int as distance_m
+              from ${outlets}
+              where ${outlets.id} = ${outletId}
+              limit 1`,
+        );
+        const rawDist = distRows[0]?.distance_m;
+        distanceM =
+          typeof rawDist === "number"
+            ? rawDist
+            : rawDist !== null && rawDist !== undefined
+              ? Number(rawDist)
+              : null;
+      }
+
+      const gpsStatus = classifyGpsStatus(distanceM, input.agentAccuracyM ?? null);
+      const hasInstallmentEvidence =
+        input.salesInstallment > 0 ||
+        resolvedProviders.length > 0 ||
+        Boolean(input.customProvidersText?.trim());
+      const installmentStatus: InstallmentAvailability = hasInstallmentEvidence
+        ? "yes"
+        : input.installmentStatus === "no"
+          ? "no"
+          : "unknown";
+
+      const hasAnyAudio = Boolean(input.audioMediaId || input.audioLink);
+      const audioConsent = Boolean(hasAnyAudio && input.audioConsent === true);
+      const audioConsentAt = audioConsent
+        ? input.audioConsentAt
+          ? new Date(input.audioConsentAt)
+          : new Date()
+        : null;
+
+      const [createdVisit] = await tx
+        .insert(visits)
+        .values({
+          clientSubmissionId: input.clientSubmissionId,
+          outletId,
+          cityId,
+          agentId: userId,
+          isMultibrand: input.isMultibrand,
+          customBrandsText: input.customBrandsText ?? null,
+          salesTotal: input.salesTotal,
+          salesInstallment: input.salesInstallment,
+          installmentStatus,
+          salesSource: input.salesSource,
+          customProvidersText: input.customProvidersText ?? null,
+          notes: input.notes ?? null,
+          audioLink: input.audioLink ?? null,
+          audioConsent,
+          audioConsentAt,
+          agentLocation:
+            input.agentLat !== undefined && input.agentLng !== undefined
+              ? { x: input.agentLng, y: input.agentLat }
+              : null,
+          agentAccuracyM: input.agentAccuracyM ?? null,
+          gpsCapturedAt: input.gpsCapturedAt ? new Date(input.gpsCapturedAt) : null,
+          distanceM,
+          gpsStatus,
+          reviewStatus: "new",
+          clientCreatedAt: new Date(input.clientCreatedAt),
+        })
+        .returning({ id: visits.id });
+
+      if (!createdVisit) {
+        return { ok: false, status: 400, error: "submit_failed" };
+      }
+
+      if (resolvedBrands.length > 0) {
+        await tx.insert(visitBrands).values(
+          resolvedBrands.map((brand) => ({
+            visitId: createdVisit.id,
+            brandId: brand.id,
+          })),
+        );
+      }
+
+      if (resolvedProviders.length > 0) {
+        await tx.insert(visitProviders).values(
+          resolvedProviders.map((provider) => ({
+            visitId: createdVisit.id,
+            providerId: provider.id,
+          })),
+        );
+      }
+
+      const attached = await tx
+        .update(media)
+        .set({ status: "attached", visitId: createdVisit.id })
+        .where(
+          and(
+            inArray(media.id, allMediaIds),
+            eq(media.uploadedBy, userId),
+            eq(media.status, "pending"),
+          ),
+        )
+        .returning({ id: media.id });
+
+      if (attached.length !== allMediaIds.length) {
+        throw new Error("MEDIA_CONFLICT");
+      }
+
+      return {
+        ok: true,
+        id: createdVisit.id,
+        duplicate: false,
         gpsStatus,
-        reviewStatus: "new",
-        clientCreatedAt: new Date(input.clientCreatedAt),
-      })
-      .returning({ id: visits.id });
-
-    if (!createdVisit) {
-      return { ok: false, status: 400, error: "submit_failed" };
+        distanceM,
+      };
+    });
+  } catch (error) {
+    if (error instanceof Error && error.message === "MEDIA_CONFLICT") {
+      return { ok: false, status: 400, error: "invalid_media" };
     }
-
-    if (resolvedBrands.length > 0) {
-      await tx.insert(visitBrands).values(
-        resolvedBrands.map((brand) => ({
-          visitId: createdVisit.id,
-          brandId: brand.id,
-        })),
-      );
-    }
-
-    if (resolvedProviders.length > 0) {
-      await tx.insert(visitProviders).values(
-        resolvedProviders.map((provider) => ({
-          visitId: createdVisit.id,
-          providerId: provider.id,
-        })),
-      );
-    }
-
-    await tx
-      .update(media)
-      .set({ status: "attached", visitId: createdVisit.id })
-      .where(inArray(media.id, allMediaIds));
-
-    return {
-      ok: true,
-      id: createdVisit.id,
-      duplicate: false,
-      gpsStatus,
-      distanceM,
-    };
-  });
+    throw error;
+  }
 }
 
 export async function listMyRecentVisits(userId: string, limit = 10): Promise<RecentVisitItem[]> {
@@ -351,7 +422,7 @@ export async function getAgentVisitDetail(
     }
   }
 
-  return getAdminVisitDetail(visitId);
+  return getAdminVisitDetail(visitId, { includeOutletHistory: viewerRole === "admin" });
 }
 
 const uuidSchema = z.string().uuid();
@@ -385,7 +456,12 @@ export async function listAdminVisits(
   }
   if (filters.q) {
     const pattern = escapeIlikePattern(filters.q);
-    const searchMatch = or(ilike(outlets.storeName, pattern), ilike(outlets.mallName, pattern));
+    const searchMatch = or(
+      ilike(outlets.storeName, pattern),
+      ilike(outlets.mallName, pattern),
+      ilike(outlets.floor, pattern),
+      ilike(outlets.unitNo, pattern),
+    );
     if (searchMatch) {
       conditions.push(searchMatch);
     }
@@ -508,7 +584,10 @@ export async function listAdminVisits(
   }));
 }
 
-export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail | null> {
+export async function getAdminVisitDetail(
+  id: string,
+  options?: { includeOutletHistory?: boolean },
+): Promise<AdminVisitDetail | null> {
   if (!uuidSchema.safeParse(id).success) {
     return null;
   }
@@ -524,12 +603,15 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
       reviewStatus: visits.reviewStatus,
       salesTotal: visits.salesTotal,
       salesInstallment: visits.salesInstallment,
+      installmentStatus: visits.installmentStatus,
       salesSource: visits.salesSource,
       isMultibrand: visits.isMultibrand,
       customBrandsText: visits.customBrandsText,
       customProvidersText: visits.customProvidersText,
       notes: visits.notes,
       audioLink: visits.audioLink,
+      audioConsent: visits.audioConsent,
+      audioConsentAt: visits.audioConsentAt,
       agentLat: sql<
         number | null
       >`CASE WHEN ${visits.agentLocation} IS NOT NULL THEN ST_Y(${visits.agentLocation}) ELSE NULL END`,
@@ -590,21 +672,23 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
       .from(media)
       .where(eq(media.visitId, id))
       .orderBy(asc(media.createdAt)),
-    db
-      .select({
-        id: visits.id,
-        createdAt: visits.createdAt,
-        salesTotal: visits.salesTotal,
-        salesInstallment: visits.salesInstallment,
-        reviewStatus: visits.reviewStatus,
-        agentFirstName: users.firstName,
-        agentLastName: users.lastName,
-      })
-      .from(visits)
-      .innerJoin(users, eq(visits.agentId, users.id))
-      .where(eq(visits.outletId, row.outletId))
-      .orderBy(desc(visits.createdAt))
-      .limit(25),
+    options?.includeOutletHistory === false
+      ? Promise.resolve([])
+      : db
+          .select({
+            id: visits.id,
+            createdAt: visits.createdAt,
+            salesTotal: visits.salesTotal,
+            salesInstallment: visits.salesInstallment,
+            reviewStatus: visits.reviewStatus,
+            agentFirstName: users.firstName,
+            agentLastName: users.lastName,
+          })
+          .from(visits)
+          .innerJoin(users, eq(visits.agentId, users.id))
+          .where(eq(visits.outletId, row.outletId))
+          .orderBy(desc(visits.createdAt))
+          .limit(25),
   ]);
 
   const photos = mediaRows.filter((item) => item.kind === "photo").map((item) => ({ id: item.id }));
@@ -619,12 +703,15 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
     reviewStatus: row.reviewStatus,
     salesTotal: row.salesTotal,
     salesInstallment: row.salesInstallment,
+    installmentStatus: row.installmentStatus,
     salesSource: row.salesSource,
     isMultibrand: row.isMultibrand,
     customBrandsText: row.customBrandsText,
     customProvidersText: row.customProvidersText,
     notes: row.notes,
     audioLink: row.audioLink,
+    audioConsent: row.audioConsent || Boolean(audioRow?.consentLogged),
+    audioConsentAt: row.audioConsentAt ? row.audioConsentAt.toISOString() : null,
     agentLat: row.agentLat === null ? null : Number(row.agentLat),
     agentLng: row.agentLng === null ? null : Number(row.agentLng),
     agentAccuracyM: row.agentAccuracyM === null ? null : Number(row.agentAccuracyM),

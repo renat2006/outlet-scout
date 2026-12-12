@@ -76,32 +76,34 @@ export function HomePage({ user, locale, recentVisits }: HomePageProps) {
               {t("newVisit")}
             </ButtonLink>
             {isAdmin ? (
-              <>
+              <div className="grid w-full grid-cols-1 gap-1.5 pt-1">
                 <ButtonLink
                   href={`/${locale}/admin/visits`}
                   variant="secondary"
-                  size="mobile"
+                  size="desktop"
                   fullWidth
                 >
                   {t("openAdminVisits")}
                 </ButtonLink>
-                <ButtonLink
-                  href={`/${locale}/admin/geo`}
-                  variant="secondary"
-                  size="mobile"
-                  fullWidth
-                >
-                  {t("openAdminGeo")}
-                </ButtonLink>
-                <ButtonLink
-                  href={`/${locale}/admin/team`}
-                  variant="secondary"
-                  size="mobile"
-                  fullWidth
-                >
-                  {t("openAdminTeam")}
-                </ButtonLink>
-              </>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <ButtonLink
+                    href={`/${locale}/admin/geo`}
+                    variant="secondary"
+                    size="desktop"
+                    fullWidth
+                  >
+                    {t("openAdminGeo")}
+                  </ButtonLink>
+                  <ButtonLink
+                    href={`/${locale}/admin/team`}
+                    variant="secondary"
+                    size="desktop"
+                    fullWidth
+                  >
+                    {t("openAdminTeam")}
+                  </ButtonLink>
+                </div>
+              </div>
             ) : null}
           </div>
         </section>
@@ -135,6 +137,12 @@ export function HomePage({ user, locale, recentVisits }: HomePageProps) {
                             {t(`review.${visit.reviewStatus}`)}
                           </span>
                         </span>
+                        {visit.mallName &&
+                        !visit.outletName.toLowerCase().includes(visit.mallName.toLowerCase()) ? (
+                          <span className="truncate text-xs leading-4 text-ink-secondary">
+                            {visit.mallName}
+                          </span>
+                        ) : null}
                         <span className="truncate text-[13px] leading-[18px] text-ink-secondary">
                           {formatMarketDateTime(visit.createdAt, locale, visit.countryTimezone)} ·{" "}
                           {visit.salesTotal}/{visit.salesInstallment} {tStep2("pcsUnit")} ·{" "}

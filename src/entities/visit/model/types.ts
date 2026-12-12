@@ -2,6 +2,7 @@ import type { LocalizedName } from "@/shared/db";
 import type { GpsStatus } from "./gps";
 
 export type ReviewStatus = "new" | "verified" | "flagged";
+export type InstallmentAvailability = "yes" | "no" | "unknown";
 export type VisitSalesSource = "pos" | "owner" | "staff" | "estimate";
 export type InstallmentProviderType = "bnpl" | "multifinance" | "oem" | "bank_card" | "other";
 
@@ -60,10 +61,13 @@ export interface AdminVisitDetail extends AdminVisitListItem {
   unitNo: string | null;
   gmapsUrl: string | null;
   salesSource: VisitSalesSource;
+  installmentStatus: InstallmentAvailability;
   customBrandsText: string | null;
   customProvidersText: string | null;
   notes: string | null;
   audioLink: string | null;
+  audioConsent: boolean;
+  audioConsentAt: string | null;
   agentLat: number | null;
   agentLng: number | null;
   agentAccuracyM: number | null;

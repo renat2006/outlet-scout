@@ -7,6 +7,7 @@ export {
 } from "./local-storage.server";
 export {
   type AllowedImageMime,
+  detectAudioMime,
   detectImageMime,
   extensionForImageMime,
   normalizeAudioMime,

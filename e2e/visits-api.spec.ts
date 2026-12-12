@@ -29,6 +29,27 @@ test("media upload, visit submission with near GPS, idempotency, ownership, and 
   expect(sumberRoxy).toBeDefined();
   if (!sumberRoxy) return;
 
+  const iconRes = await page.request.get("/icons/192");
+  expect(iconRes.status()).toBe(200);
+  expect(iconRes.headers()["content-type"]).toContain("image/png");
+
+  const tempUploadRes = await page.request.post("/api/media", {
+    multipart: {
+      kind: "photo",
+      file: {
+        name: "erase-me.jpg",
+        mimeType: "image/jpeg",
+        buffer: createSampleJpegBuffer(),
+      },
+    },
+  });
+  expect(tempUploadRes.status()).toBe(201);
+  const tempUploaded = (await tempUploadRes.json()) as { id: string };
+  const deletePendingRes = await page.request.delete(`/api/media/${tempUploaded.id}`);
+  expect(deletePendingRes.status()).toBe(204);
+  const afterDeleteRes = await page.request.get(`/api/media/${tempUploaded.id}`);
+  expect(afterDeleteRes.status()).toBe(404);
+
   const uploadRes = await page.request.post("/api/media", {
     multipart: {
       kind: "photo",
@@ -100,8 +121,22 @@ test("media upload, visit submission with near GPS, idempotency, ownership, and 
 
   const duplicateRes = await page.request.post("/api/visits", { data: validPayload });
   expect(duplicateRes.status()).toBe(200);
-  const duplicated = (await duplicateRes.json()) as { id: string; duplicate: boolean };
-  expect(duplicated).toEqual({ id: created.id, duplicate: true });
+  const duplicated = (await duplicateRes.json()) as {
+    id: string;
+    duplicate: boolean;
+    gpsStatus: string;
+    distanceM: number;
+  };
+  expect(duplicated).toEqual({
+    id: created.id,
+    duplicate: true,
+    gpsStatus: "near",
+    distanceM: created.distanceM,
+  });
+
+  // Attached visit media cannot be deleted via pending-media erase endpoint.
+  const deleteAttachedRes = await page.request.delete(`/api/media/${uploaded.id}`);
+  expect(deleteAttachedRes.status()).toBe(404);
 
   const otherContext = await browser.newContext();
   try {

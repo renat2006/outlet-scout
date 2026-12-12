@@ -1,11 +1,14 @@
+import type { InstallmentAvailability } from "@/entities/visit";
+import { VISIT_DRAFT_STORAGE_NAME } from "@/shared/lib";
 import type { NewOutletDraft } from "../ui/OutletStep";
 import type { SalesSource } from "../ui/SalesStep";
 
-export const VISIT_DRAFT_STORAGE_NAME = "outlet-scout:visit-draft:v1";
+export { VISIT_DRAFT_STORAGE_NAME };
 
 const MAX_DRAFT_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_SALES_SOURCES = new Set<SalesSource>(["pos", "owner", "staff", "estimate"]);
+const VALID_INSTALLMENT_MODES = new Set<InstallmentAvailability>(["yes", "no", "unknown"]);
 const VALID_LOCATION_SOURCES = new Set<NewOutletDraft["locationSource"]>([
   "agent_gmaps",
   "agent_gps",
@@ -33,6 +36,7 @@ interface VisitDraftPendingAudio {
 export interface VisitDraft {
   version: 1;
   savedAt: string;
+  userId?: string;
   step: 1 | 2 | 3;
   submissionId: string;
   cityId: string;
@@ -45,12 +49,16 @@ export interface VisitDraft {
   multibrandTouched: boolean;
   salesTotal: string;
   salesInstallment: string;
+  installmentMode?: InstallmentAvailability;
   salesSource: SalesSource;
   selectedProviderSlugs: string[];
   customProvidersText: string;
   notes: string;
   audioLink: string;
   audioConsent: boolean;
+  audioConsentAt?: string | null;
+  pendingSubmit?: boolean;
+  queuedAt?: string | null;
   photos: VisitDraftPhoto[];
   pendingPhotos: VisitDraftPendingPhoto[];
   audio: VisitDraftAudio | null;
@@ -59,6 +67,13 @@ export interface VisitDraft {
 
 function asString(value: unknown, fallback = ""): string {
   return typeof value === "string" ? value : fallback;
+}
+
+function asIsoDateOrNull(value: unknown): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (typeof value !== "string") return undefined;
+  return Number.isFinite(Date.parse(value)) ? value : undefined;
 }
 
 function asStringArray(value: unknown): string[] {
@@ -81,7 +96,7 @@ function parseNewOutlet(value: unknown): NewOutletDraft {
   };
 }
 
-export function loadVisitDraft(nowMs = Date.now()): VisitDraft | null {
+export function loadVisitDraft(nowMs = Date.now(), currentUserId?: string): VisitDraft | null {
   if (typeof window === "undefined") return null;
   try {
     const rawText = window.localStorage.getItem(VISIT_DRAFT_STORAGE_NAME);
@@ -90,6 +105,13 @@ export function loadVisitDraft(nowMs = Date.now()): VisitDraft | null {
     const parsed = JSON.parse(rawText) as Record<string, unknown> | null;
     if (!parsed || typeof parsed !== "object") return null;
     if (parsed.version !== 1) return null;
+
+    const draftUserId =
+      typeof parsed.userId === "string" && UUID_RE.test(parsed.userId) ? parsed.userId : undefined;
+    if (draftUserId && currentUserId && draftUserId !== currentUserId) {
+      clearVisitDraft();
+      return null;
+    }
 
     const savedAt = asString(parsed.savedAt);
     const savedMs = Date.parse(savedAt);
@@ -107,6 +129,15 @@ export function loadVisitDraft(nowMs = Date.now()): VisitDraft | null {
     const outletMode = parsed.outletMode === "new" ? "new" : "existing";
     const rawSource = asString(parsed.salesSource, "estimate") as SalesSource;
     const salesSource: SalesSource = VALID_SALES_SOURCES.has(rawSource) ? rawSource : "estimate";
+    const rawInstallmentMode = parsed.installmentMode as InstallmentAvailability | undefined;
+    const installmentMode =
+      rawInstallmentMode && VALID_INSTALLMENT_MODES.has(rawInstallmentMode)
+        ? rawInstallmentMode
+        : undefined;
+    const audioConsentAt = asIsoDateOrNull(parsed.audioConsentAt);
+    const pendingSubmit =
+      typeof parsed.pendingSubmit === "boolean" ? parsed.pendingSubmit : undefined;
+    const queuedAt = asIsoDateOrNull(parsed.queuedAt);
 
     const photos: VisitDraftPhoto[] = Array.isArray(parsed.photos)
       ? parsed.photos
@@ -167,6 +198,7 @@ export function loadVisitDraft(nowMs = Date.now()): VisitDraft | null {
     return {
       version: 1,
       savedAt,
+      ...(draftUserId ? { userId: draftUserId } : {}),
       step,
       submissionId,
       cityId,
@@ -179,12 +211,16 @@ export function loadVisitDraft(nowMs = Date.now()): VisitDraft | null {
       multibrandTouched: Boolean(parsed.multibrandTouched),
       salesTotal: asString(parsed.salesTotal),
       salesInstallment: asString(parsed.salesInstallment),
+      ...(installmentMode ? { installmentMode } : {}),
       salesSource,
       selectedProviderSlugs: asStringArray(parsed.selectedProviderSlugs),
       customProvidersText: asString(parsed.customProvidersText),
       notes: asString(parsed.notes),
       audioLink: asString(parsed.audioLink),
       audioConsent: Boolean(parsed.audioConsent),
+      ...(audioConsentAt !== undefined ? { audioConsentAt } : {}),
+      ...(pendingSubmit !== undefined ? { pendingSubmit } : {}),
+      ...(queuedAt !== undefined ? { queuedAt } : {}),
       photos,
       pendingPhotos,
       audio,
