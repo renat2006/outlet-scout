@@ -1,10 +1,13 @@
 # Documentation
 
-- [System Architecture](./architecture/README.md) — container topology, data model, request flows, and deployment model
-- [Feature-Sliced Design (FSD)](./architecture/fsd.md) — Next.js App Router layout, layer rules, and planned slices
-- [UI System & Native Components](./architecture/ui.md) — native HTML policy, design tokens, typography (`Onest`), and Figma v2 link
-- [Resilience & Offline Architecture](./architecture/resilience.md) — IndexedDB drafts, multi-visit outbox, two-phase media uploads, and E2E fault scenarios
-- [Quality Gates & Verification](./architecture/quality.md) — CI checks, Lighthouse budgets, Playwright responsive/a11y suite, and local commands
+## Architecture Guides
+
+- [System Architecture](./architecture/README.md) — container topology, PostGIS data model, core request flows, and automated rollout
+- [Feature-Sliced Design (FSD)](./architecture/fsd.md) — Next.js App Router integration, layer rules, slice map, and route table
+- [Authentication, Sessions & Readiness](./architecture/auth.md) — Telegram OAuth redirect, local HMAC-SHA256 verification, database sessions, and liveness/readiness probes
+- [UI System & Native Components](./architecture/ui.md) — zero-headless native HTML primitives, Tailwind v4 tokens, `Onest` multilingual typography, and Figma v2 link
+- [Resilience & Offline Architecture](./architecture/resilience.md) — `localStorage` + IndexedDB draft/media persistence, idempotent submissions, non-blocking PostGIS GPS checks, and fault E2E scenarios
+- [Quality Gates & Verification](./architecture/quality.md) — CI pipeline, 4-viewport Playwright + axe suite, Lighthouse budgets, and local scripts
 
 ## Architecture Decision Records (ADRs)
 
@@ -15,4 +18,5 @@
 - [0005. Built-In Internationalization (EN / ID / RU)](./decisions/0005-i18n-en-id-ru.md)
 - [0006. MapLibre GL JS and OpenFreeMap](./decisions/0006-maplibre-openfreemap.md)
 - [0007. Telegram Login Widget and Database Sessions](./decisions/0007-telegram-login-db-sessions.md)
+- [0008. Media Storage Port (Local Volume First, S3-Ready)](./decisions/0008-media-storage-port.md)
 - [Template](./decisions/0000-template.md)
