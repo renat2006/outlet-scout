@@ -36,6 +36,7 @@ export function SignInPage({ loginUrl }: SignInPageProps) {
           label={t("continueWithTelegram")}
           notConfiguredHint={t("notConfigured")}
         />
+        <p className="px-1 text-center text-xs leading-4 text-ink-tertiary">{t("privacyNotice")}</p>
       </section>
     </main>
   );

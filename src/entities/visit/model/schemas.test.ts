@@ -76,7 +76,7 @@ describe("visitSubmissionSchema", () => {
     ).toBe(false);
   });
 
-  it("requires audioConsent=true when an external audioLink is provided", () => {
+  it("requires audioConsent=true for audioLink or audioMediaId and rejects http:// audioLink", () => {
     expect(
       visitSubmissionSchema.safeParse({
         ...validSubmission(),
@@ -87,10 +87,27 @@ describe("visitSubmissionSchema", () => {
     expect(
       visitSubmissionSchema.safeParse({
         ...validSubmission(),
+        audioLink: "http://example.com/voice.m4a",
+        audioConsent: true,
+      }).success,
+    ).toBe(false);
+
+    expect(
+      visitSubmissionSchema.safeParse({
+        ...validSubmission(),
         audioLink: "https://example.com/voice.m4a",
         audioConsent: true,
       }).success,
     ).toBe(true);
+  });
+
+  it("rejects contradictory installmentStatus=no when installment sales or providers exist", () => {
+    expect(
+      visitSubmissionSchema.safeParse({
+        ...validSubmission(),
+        installmentStatus: "no",
+      }).success,
+    ).toBe(false);
   });
 });
 

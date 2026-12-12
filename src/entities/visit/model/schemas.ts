@@ -6,15 +6,15 @@ const optionalTrimmed = (max: number) =>
     z.string().trim().max(max).optional(),
   );
 
-const optionalHttpUrl = z.preprocess(
+const optionalHttpsUrl = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
   z
     .string()
     .trim()
     .max(500)
     .url()
-    .refine((value) => value.startsWith("https://") || value.startsWith("http://"), {
-      message: "URL must use http or https",
+    .refine((value) => value.startsWith("https://"), {
+      message: "URL must use https",
     })
     .optional(),
 );
@@ -32,7 +32,7 @@ const newOutletSchema = z.object({
     unitNo: optionalTrimmed(40),
     lat: z.number().finite().min(-90).max(90),
     lng: z.number().finite().min(-180).max(180),
-    gmapsUrl: optionalHttpUrl,
+    gmapsUrl: optionalHttpsUrl,
     locationSource: z.enum(["agent_gmaps", "agent_gps", "agent_manual"]),
   }),
 });
@@ -47,14 +47,16 @@ export const visitSubmissionSchema = z
     isMultibrand: z.boolean(),
     salesTotal: z.number().int().min(0).max(100_000),
     salesInstallment: z.number().int().min(0).max(100_000),
+    installmentStatus: z.enum(["yes", "no", "unknown"]).optional(),
     salesSource: z.enum(["pos", "owner", "staff", "estimate"]),
     providerSlugs: z.array(z.string().trim().min(1).max(60)).max(50).default([]),
     customProvidersText: optionalTrimmed(200),
     notes: optionalTrimmed(1000),
     photoMediaIds: z.array(z.string().uuid()).min(1).max(10),
     audioMediaId: z.string().uuid().optional(),
-    audioLink: optionalHttpUrl,
+    audioLink: optionalHttpsUrl,
     audioConsent: z.boolean().optional(),
+    audioConsentAt: z.string().datetime().optional(),
     agentLat: z.number().finite().min(-90).max(90).optional(),
     agentLng: z.number().finite().min(-180).max(180).optional(),
     agentAccuracyM: z.number().finite().min(0).max(100_000).optional(),
@@ -94,18 +96,24 @@ export const visitSubmissionSchema = z
       });
     }
 
-    if ((data.audioLink || data.audioMediaId) && data.audioConsent === false) {
+    if ((data.audioLink || data.audioMediaId) && data.audioConsent !== true) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Seller consent is required for audio recordings",
         path: ["audioConsent"],
       });
     }
-    if (data.audioLink && data.audioConsent !== true) {
+
+    if (
+      data.installmentStatus === "no" &&
+      (data.salesInstallment > 0 ||
+        data.providerSlugs.length > 0 ||
+        Boolean(data.customProvidersText))
+    ) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Seller consent is required to attach an audio link",
-        path: ["audioConsent"],
+        message: "Cash-only stores cannot include installment sales or providers",
+        path: ["installmentStatus"],
       });
     }
 

@@ -1,1 +1,5 @@
-export { getMediaRecord, uploadUserMedia } from "./api/media.server";
+export {
+  deletePendingUserMedia,
+  getMediaRecord,
+  uploadUserMedia,
+} from "./api/media.server";

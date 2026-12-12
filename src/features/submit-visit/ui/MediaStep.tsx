@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Button,
   buttonClasses,
@@ -21,6 +21,7 @@ export interface PhotoUploadItem {
   file?: File;
   previewUrl: string;
   status: "uploading" | "done" | "failed";
+  errorReason?: "network" | "rejected";
   mediaId?: string;
 }
 
@@ -28,6 +29,7 @@ export interface AudioUploadItem {
   localId?: string;
   file?: File;
   status: "uploading" | "done" | "failed";
+  errorReason?: "network" | "rejected";
   mediaId?: string;
   durationSec?: number;
 }
@@ -39,7 +41,7 @@ export function validateAudioLinkUrl(raw: string): boolean {
   if (!trimmed) return true;
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    if (parsed.protocol !== "https:") return false;
     return parsed.hostname.includes(".") || parsed.hostname === "localhost";
   } catch {
     return false;
@@ -99,6 +101,9 @@ export function MediaStep({
   readinessSummary,
 }: MediaStepProps) {
   const t = useTranslations("visit");
+  const notesId = useId();
+  const hasAudioActivity = audioConsent || audio !== null || audioLink.trim() !== "";
+  const [audioExpanded, setAudioExpanded] = useState(hasAudioActivity);
   const [recorderSupported, setRecorderSupported] = useState(false);
   const [recording, setRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -108,6 +113,12 @@ export function MediaStep({
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (hasAudioActivity) {
+      setAudioExpanded(true);
+    }
+  }, [hasAudioActivity]);
 
   useEffect(() => {
     setRecorderSupported(
@@ -250,6 +261,8 @@ export function MediaStep({
           </label>
         </div>
 
+        <p className="text-[13px] leading-[18px] text-ink-secondary">{t("step3.photoHint")}</p>
+
         {photos.length > 0 ? (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {photos.map((item) => (
@@ -264,168 +277,205 @@ export function MediaStep({
                     alt={t("step3.photoPreviewAlt")}
                     className="size-full object-cover"
                   />
+                  <button
+                    type="button"
+                    onClick={() => onRemovePhoto(item.localId)}
+                    aria-label={t("step3.removePhoto")}
+                    className="absolute top-1.5 right-1.5 inline-flex size-11 cursor-pointer items-center justify-center rounded-full border border-hairline bg-bg/95 text-ink shadow-sm backdrop-blur transition-colors hover:bg-bg hover:text-danger focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  >
+                    <Trash2 className="size-4" aria-hidden="true" />
+                  </button>
                 </div>
-                <div className="flex items-center justify-between gap-1 px-2 py-1.5">
-                  <span className="truncate text-xs text-ink-secondary">
+                <div className="flex min-h-[44px] items-center justify-between gap-1.5 px-2.5 py-1.5">
+                  <span
+                    className={`text-xs leading-4 ${
+                      item.errorReason === "rejected"
+                        ? "font-medium text-danger"
+                        : "text-ink-secondary"
+                    }`}
+                  >
                     {item.status === "uploading"
                       ? t("step3.uploading")
                       : item.status === "done"
                         ? t("step3.uploaded")
-                        : t("step3.savedLocally")}
+                        : item.errorReason === "rejected"
+                          ? t("step3.uploadFailed")
+                          : t("step3.savedLocally")}
+                  </span>
+                  {item.status === "failed" && item.file ? (
+                    <button
+                      type="button"
+                      onClick={() => onRetryPhoto(item.localId)}
+                      aria-label={t("step3.retryUpload")}
+                      className="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-accent hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent"
+                    >
+                      <RefreshCw className="size-4" aria-hidden="true" />
+                    </button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <section className="flex flex-col gap-3">
+        {!audioExpanded ? (
+          <Button
+            type="button"
+            variant="secondary"
+            size="mobile"
+            fullWidth
+            icon={<Mic className="size-5 shrink-0" aria-hidden="true" />}
+            onClick={() => setAudioExpanded(true)}
+          >
+            {t("step3.expandAudio")}
+          </Button>
+        ) : (
+          <>
+            <h2 className="text-[15px] leading-5 font-semibold text-ink">
+              {t("step3.audioHeading")}
+            </h2>
+
+            <p className="rounded-[var(--radius-mobile-input)] border border-hairline bg-bg-grouped px-3.5 py-2.5 text-xs leading-[18px] text-ink-secondary">
+              {t("step3.audioConsentScript")}
+            </p>
+
+            <Checkbox
+              label={t("step3.audioConsent")}
+              checked={audioConsent}
+              disabled={recording}
+              onChange={(event) => onAudioConsentChange(event.target.checked)}
+            />
+
+            {recorderSupported ? (
+              <div className="flex flex-col gap-2.5 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4">
+                {recording ? (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="mobile"
+                    fullWidth
+                    icon={<Square className="size-5 shrink-0" aria-hidden="true" />}
+                    onClick={stopRecording}
+                  >
+                    {t("step3.stopRecording", { time: formatTimer(elapsedSec) })}
+                  </Button>
+                ) : (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="mobile"
+                    fullWidth
+                    disabled={!audioConsent}
+                    icon={<Mic className="size-5 shrink-0" aria-hidden="true" />}
+                    onClick={() => void startRecording()}
+                  >
+                    {t("step3.startRecording")}
+                  </Button>
+                )}
+                {recordError ? (
+                  <p role="alert" className="text-[13px] text-danger">
+                    {recordError}
+                  </p>
+                ) : null}
+              </div>
+            ) : null}
+
+            {audio ? (
+              <div className="flex flex-col gap-2 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`text-sm ${
+                      audio.errorReason === "rejected" ? "text-danger" : "text-ink-secondary"
+                    }`}
+                  >
+                    {audio.status === "uploading"
+                      ? t("step3.uploading")
+                      : audio.status === "done"
+                        ? t("step3.audioReady")
+                        : audio.errorReason === "rejected"
+                          ? t("step3.uploadFailed")
+                          : t("step3.savedLocally")}
                   </span>
                   <div className="flex items-center">
-                    {item.status === "failed" && item.file ? (
+                    {audio.status === "failed" && audio.file ? (
                       <button
                         type="button"
-                        onClick={() => onRetryPhoto(item.localId)}
+                        onClick={onRetryAudio}
                         aria-label={t("step3.retryUpload")}
-                        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-accent hover:bg-fill"
+                        className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-accent hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent"
                       >
                         <RefreshCw className="size-4" aria-hidden="true" />
                       </button>
                     ) : null}
                     <button
                       type="button"
-                      onClick={() => onRemovePhoto(item.localId)}
-                      aria-label={t("step3.removePhoto")}
-                      className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink-secondary hover:bg-fill hover:text-danger"
+                      onClick={onRemoveAudio}
+                      aria-label={t("step3.removeAudio")}
+                      className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink-secondary hover:bg-fill hover:text-danger focus-visible:outline-2 focus-visible:outline-accent"
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-[13px] leading-[18px] text-ink-secondary">{t("step3.photoHint")}</p>
-        )}
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="text-[15px] leading-5 font-semibold text-ink">{t("step3.audioHeading")}</h2>
-
-        <Checkbox
-          label={t("step3.audioConsent")}
-          checked={audioConsent}
-          disabled={recording}
-          onChange={(event) => onAudioConsentChange(event.target.checked)}
-        />
-
-        {recorderSupported ? (
-          <div className="flex flex-col gap-2.5 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4">
-            {recording ? (
-              <Button
-                type="button"
-                variant="destructive"
-                size="mobile"
-                fullWidth
-                icon={<Square className="size-5 shrink-0" aria-hidden="true" />}
-                onClick={stopRecording}
-              >
-                {t("step3.stopRecording", { time: formatTimer(elapsedSec) })}
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                variant="secondary"
-                size="mobile"
-                fullWidth
-                disabled={!audioConsent}
-                icon={<Mic className="size-5 shrink-0" aria-hidden="true" />}
-                onClick={() => void startRecording()}
-              >
-                {t("step3.startRecording")}
-              </Button>
-            )}
-            {recordError ? (
-              <p role="alert" className="text-[13px] text-danger">
-                {recordError}
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-
-        {audio ? (
-          <div className="flex flex-col gap-2 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-ink-secondary">
-                {audio.status === "uploading"
-                  ? t("step3.uploading")
-                  : audio.status === "done"
-                    ? t("step3.audioReady")
-                    : t("step3.savedLocally")}
-              </span>
-              <div className="flex items-center">
-                {audio.status === "failed" && audio.file ? (
-                  <button
-                    type="button"
-                    onClick={onRetryAudio}
-                    aria-label={t("step3.retryUpload")}
-                    className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-accent hover:bg-fill"
-                  >
-                    <RefreshCw className="size-4" aria-hidden="true" />
-                  </button>
+                {audioSrc ? (
+                  // biome-ignore lint/a11y/useMediaCaption: field voice note preview recorded by the agent
+                  <audio controls src={audioSrc} className="w-full" />
                 ) : null}
-                <button
-                  type="button"
-                  onClick={onRemoveAudio}
-                  aria-label={t("step3.removeAudio")}
-                  className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink-secondary hover:bg-fill hover:text-danger"
-                >
-                  <Trash2 className="size-4" aria-hidden="true" />
-                </button>
               </div>
-            </div>
-            {audioSrc ? (
-              // biome-ignore lint/a11y/useMediaCaption: field voice note preview recorded by the agent
-              <audio controls src={audioSrc} className="w-full" />
-            ) : null}
-          </div>
-        ) : (
-          <label
-            aria-disabled={!audioConsent}
-            className={buttonClasses({
-              variant: "ghost",
-              size: "desktop",
-              fullWidth: true,
-              className: !audioConsent ? "pointer-events-none opacity-50" : undefined,
-            })}
-          >
-            <Upload className="size-4 shrink-0" aria-hidden="true" />
-            <span>{t("step3.uploadAudioFile")}</span>
-            <input
-              type="file"
-              accept="audio/*"
-              disabled={!audioConsent}
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file && audioConsent) {
-                  onAudioBlobReady(file, null, true);
-                  event.target.value = "";
-                }
-              }}
-            />
-          </label>
-        )}
+            ) : (
+              <label
+                aria-disabled={!audioConsent}
+                className={buttonClasses({
+                  variant: "ghost",
+                  size: "desktop",
+                  fullWidth: true,
+                  className: !audioConsent ? "pointer-events-none opacity-50" : undefined,
+                })}
+              >
+                <Upload className="size-4 shrink-0" aria-hidden="true" />
+                <span>{t("step3.uploadAudioFile")}</span>
+                <input
+                  type="file"
+                  accept="audio/*"
+                  disabled={!audioConsent}
+                  className="sr-only"
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    if (file && audioConsent) {
+                      onAudioBlobReady(file, null, true);
+                      event.target.value = "";
+                    }
+                  }}
+                />
+              </label>
+            )}
 
-        <TextField
-          label={t("step3.audioLinkLabel")}
-          value={audioLink}
-          onChange={(event) => onAudioLinkChange(event.target.value)}
-          placeholder="https://..."
-          error={audioLinkError}
-        />
+            <TextField
+              label={t("step3.audioLinkLabel")}
+              value={audioLink}
+              disabled={!audioConsent && audioLink.trim() === ""}
+              onChange={(event) => onAudioLinkChange(event.target.value)}
+              placeholder="https://..."
+              error={audioLinkError}
+            />
+          </>
+        )}
       </section>
 
-      <section className="flex flex-col gap-2">
-        <TextField
-          label={t("step3.notesLabel")}
+      <section className="flex flex-col gap-1.5">
+        <label htmlFor={notesId} className="text-[13px] leading-[18px] font-medium text-ink">
+          {t("step3.notesLabel")}
+        </label>
+        <textarea
+          id={notesId}
+          rows={3}
           value={notes}
           onChange={(event) => onNotesChange(event.target.value)}
           placeholder={t("step3.notesPlaceholder")}
           maxLength={1000}
+          className="min-h-[88px] w-full resize-y rounded-[var(--radius-mobile-input)] border border-hairline bg-bg px-3.5 py-3 text-base text-ink placeholder:text-ink-tertiary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-accent"
         />
       </section>
 

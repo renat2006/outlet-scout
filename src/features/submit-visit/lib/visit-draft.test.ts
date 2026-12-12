@@ -99,4 +99,25 @@ describe("visit-draft storage", () => {
     expect(restored?.pendingPhotos).toEqual([{ localId: VALID_PENDING_ID }]);
     expect(restored?.audio).toBeNull();
   });
+
+  it("persists offline pendingSubmit queue metadata and purges drafts belonging to another user", () => {
+    const ownerId = "77777777-8888-4999-8aaa-bbbbbbbbbbbb";
+    const otherUserId = "88888888-9999-4aaa-8bbb-cccccccccccc";
+    const queuedDraft = sampleDraft({
+      userId: ownerId,
+      installmentMode: "no",
+      pendingSubmit: true,
+      queuedAt: "2026-12-12T01:30:00.000Z",
+    });
+    saveVisitDraft(queuedDraft);
+
+    const sameUser = loadVisitDraft(Date.parse("2026-12-12T02:00:00.000Z"), ownerId);
+    expect(sameUser?.pendingSubmit).toBe(true);
+    expect(sameUser?.installmentMode).toBe("no");
+    expect(sameUser?.queuedAt).toBe("2026-12-12T01:30:00.000Z");
+
+    const differentUser = loadVisitDraft(Date.parse("2026-12-12T02:00:00.000Z"), otherUserId);
+    expect(differentUser).toBeNull();
+    expect(window.localStorage.getItem(VISIT_DRAFT_STORAGE_NAME)).toBeNull();
+  });
 });

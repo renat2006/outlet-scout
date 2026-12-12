@@ -6,6 +6,7 @@ import { ButtonLink } from "@/shared/ui";
 
 interface VisitNewPageProps {
   locale: string;
+  userId: string;
   cities: AgentCityOption[];
   initialCityId: string | null;
   initialOutlets: OutletListItem[];
@@ -14,6 +15,7 @@ interface VisitNewPageProps {
 
 export function VisitNewPage({
   locale,
+  userId,
   cities,
   initialCityId,
   initialOutlets,
@@ -36,6 +38,7 @@ export function VisitNewPage({
   return (
     <VisitWizard
       locale={locale}
+      userId={userId}
       cities={cities}
       initialCityId={initialCityId}
       initialOutlets={initialOutlets}

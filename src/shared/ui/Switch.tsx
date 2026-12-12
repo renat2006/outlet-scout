@@ -35,7 +35,7 @@ export function Switch({
     <label
       htmlFor={inputId}
       className={cn(
-        "flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 py-1 select-none",
+        "flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-3 py-1 select-none has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60",
         className,
       )}
     >
@@ -56,7 +56,7 @@ export function Switch({
           className="peer sr-only"
           {...props}
         />
-        <span className="h-7 w-12 rounded-full bg-hairline transition-colors peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent" />
+        <span className="h-7 w-12 rounded-full border border-ink-tertiary bg-fill transition-colors peer-checked:border-accent peer-checked:bg-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent" />
         <span className="pointer-events-none absolute left-0.5 size-6 rounded-full bg-bg shadow-xs transition-transform peer-checked:translate-x-5" />
       </span>
     </label>

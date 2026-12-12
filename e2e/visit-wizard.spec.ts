@@ -77,6 +77,7 @@ test("agent completes 3-step visit wizard, validates integer sales, and opens ow
   await expect(page.getByText("Шаг 1 из 3")).toBeVisible();
   await assertResponsiveAndA11y(page, isMobile);
 
+  await page.getByLabel("Поиск магазина").fill("86");
   await page.getByText("Sumber Roxy").click();
   await page.getByRole("button", { name: "Далее" }).click();
 
@@ -108,6 +109,9 @@ test("agent completes 3-step visit wizard, validates integer sales, and opens ow
   });
   await expect(page.getByText("Загружено")).toBeVisible({ timeout: 15_000 });
 
+  await expect(
+    page.getByRole("button", { name: "Добавить голосовую заметку (необязательно)" }),
+  ).toBeVisible();
   await page.getByLabel("Комментарий").fill(`Test visit from ${testInfo.project.name}`);
   await assertResponsiveAndA11y(page, isMobile);
 
@@ -140,6 +144,7 @@ test("unuploaded offline photo survives reload via IndexedDB and visit auto-send
   await page.goto("/ru/visit/new");
   await expect(page.getByText("Шаг 1 из 3")).toBeVisible();
 
+  await page.getByLabel("Поиск магазина").fill("86");
   await page.getByText("Sumber Roxy").click();
   await page.getByRole("button", { name: "Далее" }).click();
 

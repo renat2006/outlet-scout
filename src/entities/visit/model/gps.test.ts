@@ -7,9 +7,10 @@ describe("classifyGpsStatus", () => {
     expect(classifyGpsStatus(null, 20)).toBe("none");
   });
 
-  it("returns weak when GPS accuracy exceeds 150m even if close", () => {
+  it("returns weak when GPS accuracy exceeds 150m near the store, and far when kilometers away", () => {
     expect(classifyGpsStatus(25, 151)).toBe("weak");
     expect(classifyGpsStatus(400, 220)).toBe("weak");
+    expect(classifyGpsStatus(4500, 220)).toBe("far");
   });
 
   it("classifies near (<= 150m) vs far (> 150m) when accuracy is acceptable", () => {

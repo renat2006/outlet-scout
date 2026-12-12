@@ -1,8 +1,9 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq, lt } from "drizzle-orm";
 import { getDb, media } from "@/shared/db";
 import {
   deleteObject,
+  detectAudioMime,
   detectImageMime,
   extensionForImageMime,
   generateStoragePath,
@@ -12,10 +13,25 @@ import {
 
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+const PENDING_MEDIA_TTL_MS = 48 * 60 * 60 * 1000;
 
 type UploadMediaResult =
   | { ok: true; id: string; kind: "photo" | "audio" }
   | { ok: false; status: 400 | 413 | 415; error: string };
+
+async function pruneExpiredPendingMedia(): Promise<void> {
+  try {
+    const cutoff = new Date(Date.now() - PENDING_MEDIA_TTL_MS);
+    const expired = await getDb()
+      .delete(media)
+      .where(and(eq(media.status, "pending"), lt(media.createdAt, cutoff)))
+      .returning({ storagePath: media.storagePath });
+
+    await Promise.all(expired.map((row) => deleteObject(row.storagePath)));
+  } catch {
+    // Opportunistic TTL cleanup must never block live uploads.
+  }
+}
 
 export async function uploadUserMedia(params: {
   userId: string;
@@ -54,13 +70,16 @@ export async function uploadUserMedia(params: {
     mimeType = detected;
     extension = extensionForImageMime(detected);
   } else {
-    const normalized = normalizeAudioMime(params.file.type);
-    if (!normalized) {
+    const detected = detectAudioMime(bytes);
+    if (!detected) {
       return { ok: false, status: 415, error: "unsupported_media_type" };
     }
-    mimeType = normalized.mime;
-    extension = normalized.ext;
+    const declared = normalizeAudioMime(params.file.type);
+    mimeType = declared?.mime ?? detected.mime;
+    extension = detected.ext;
   }
+
+  void pruneExpiredPendingMedia();
 
   const storagePath = generateStoragePath(extension);
   await saveObject(storagePath, bytes, mimeType);
@@ -90,6 +109,20 @@ export async function uploadUserMedia(params: {
     await deleteObject(storagePath);
     throw error;
   }
+}
+
+export async function deletePendingUserMedia(userId: string, mediaId: string): Promise<boolean> {
+  const deleted = await getDb()
+    .delete(media)
+    .where(and(eq(media.id, mediaId), eq(media.uploadedBy, userId), eq(media.status, "pending")))
+    .returning({ storagePath: media.storagePath });
+
+  const [row] = deleted;
+  if (!row) {
+    return false;
+  }
+  await deleteObject(row.storagePath);
+  return true;
 }
 
 export async function getMediaRecord(id: string) {

@@ -1,3 +1,5 @@
+export const MAX_CITY_OUTLET_RADIUS_METERS = 150_000;
+
 const EARTH_RADIUS_M = 6_371_000;
 
 function toRad(deg: number): number {

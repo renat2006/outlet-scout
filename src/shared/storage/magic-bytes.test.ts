@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { detectImageMime, extensionForImageMime, normalizeAudioMime } from "./magic-bytes";
+import {
+  detectAudioMime,
+  detectImageMime,
+  extensionForImageMime,
+  normalizeAudioMime,
+} from "./magic-bytes";
 
 describe("detectImageMime", () => {
   it("detects JPEG, PNG, and WebP from magic bytes", () => {
@@ -31,5 +36,17 @@ describe("detectImageMime", () => {
     });
     expect(normalizeAudioMime("audio/mp4")).toEqual({ mime: "audio/mp4", ext: "m4a" });
     expect(normalizeAudioMime("application/octet-stream")).toBeNull();
+
+    expect(detectAudioMime(new Uint8Array([0x1a, 0x45, 0xdf, 0xa3, 0x01]))).toEqual({
+      mime: "audio/webm",
+      ext: "webm",
+    });
+    expect(
+      detectAudioMime(new Uint8Array([0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70])),
+    ).toEqual({
+      mime: "audio/mp4",
+      ext: "m4a",
+    });
+    expect(detectAudioMime(new Uint8Array([0x3c, 0x68, 0x74, 0x6d, 0x6c]))).toBeNull();
   });
 });

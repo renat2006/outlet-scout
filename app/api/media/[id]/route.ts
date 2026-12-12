@@ -1,7 +1,7 @@
 import { Readable } from "node:stream";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getMediaRecord } from "@/entities/media";
+import { deletePendingUserMedia, getMediaRecord } from "@/entities/media";
 import { getCurrentSession } from "@/entities/session";
 import { openReadStream, statObject } from "@/shared/storage";
 
@@ -75,7 +75,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     "Content-Type": record.mimeType,
     "Accept-Ranges": "bytes",
     "X-Content-Type-Options": "nosniff",
-    "Cache-Control": "private, max-age=3600",
+    "Cache-Control": record.kind === "audio" ? "private, no-store" : "private, max-age=3600",
     "Content-Disposition": "inline",
   };
 
@@ -111,4 +111,19 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       "Content-Length": String(stat.size),
     },
   });
+}
+
+export async function DELETE(_request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const session = await getCurrentSession();
+  if (!session) {
+    return new NextResponse(null, { status: 401 });
+  }
+
+  const { id } = await params;
+  if (!uuidSchema.safeParse(id).success) {
+    return new NextResponse(null, { status: 404 });
+  }
+
+  const removed = await deletePendingUserMedia(session.user.id, id);
+  return new NextResponse(null, { status: removed ? 204 : 404 });
 }

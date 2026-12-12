@@ -69,6 +69,7 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
     .join(" · ");
 
   const gpsText = () => {
+    if (detail.outletLocationSource === "agent_gps") return t("drawer.gpsNewOutletPinned");
     if (detail.gpsStatus === "near") return t("gps.near");
     if (detail.gpsStatus === "far") {
       return detail.distanceM !== null
@@ -185,7 +186,9 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
               <dd className="mt-0.5 text-ink">
                 {detail.providers.length > 0
                   ? detail.providers.map((item) => item.name).join(", ")
-                  : t("drawer.none")}
+                  : detail.installmentStatus === "no"
+                    ? t("drawer.noInstallments")
+                    : t("drawer.notSpecified")}
               </dd>
             </div>
             {detail.customProvidersText ? (
@@ -250,15 +253,24 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
                 </>
               ) : null}
               {safeAudioLink ? (
-                <a
-                  href={safeAudioLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-accent hover:underline"
-                >
-                  <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-                  <span>{tVisit("detail.openExternalRecording")}</span>
-                </a>
+                <>
+                  <a
+                    href={safeAudioLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+                  >
+                    <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+                    <span>{tVisit("detail.openExternalRecording")}</span>
+                  </a>
+                  {!audioSrc ? (
+                    <p className="text-xs text-ink-secondary">
+                      {detail.audioConsent
+                        ? t("drawer.audioConsentYes")
+                        : t("drawer.audioConsentNo")}
+                    </p>
+                  ) : null}
+                </>
               ) : null}
             </div>
           </section>
@@ -284,7 +296,7 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
               <dt className="text-xs text-ink-secondary">{t("drawer.gpsStatus")}</dt>
               <dd className="font-medium text-ink">{gpsText()}</dd>
             </div>
-            {detail.distanceM !== null ? (
+            {detail.distanceM !== null && detail.outletLocationSource !== "agent_gps" ? (
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="text-xs text-ink-secondary">{t("drawer.gpsDistance")}</dt>
                 <dd className="text-ink">

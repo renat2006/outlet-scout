@@ -40,7 +40,15 @@ export async function POST(request: Request) {
   }
 
   if (result.duplicate) {
-    return NextResponse.json({ id: result.id, duplicate: true }, { status: 200, headers: HEADERS });
+    return NextResponse.json(
+      {
+        id: result.id,
+        duplicate: true,
+        gpsStatus: result.gpsStatus,
+        distanceM: result.distanceM,
+      },
+      { status: 200, headers: HEADERS },
+    );
   }
 
   return NextResponse.json(

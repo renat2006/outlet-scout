@@ -58,3 +58,60 @@ export function normalizeAudioMime(rawMime: string): { mime: string; ext: string
   if (!ext) return null;
   return { mime: base, ext };
 }
+
+export function detectAudioMime(bytes: Uint8Array): { mime: string; ext: string } | null {
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x1a &&
+    bytes[1] === 0x45 &&
+    bytes[2] === 0xdf &&
+    bytes[3] === 0xa3
+  ) {
+    return { mime: "audio/webm", ext: "webm" };
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    return { mime: "audio/mp4", ext: "m4a" };
+  }
+  if (
+    bytes.length >= 4 &&
+    bytes[0] === 0x4f &&
+    bytes[1] === 0x67 &&
+    bytes[2] === 0x67 &&
+    bytes[3] === 0x53
+  ) {
+    return { mime: "audio/ogg", ext: "ogg" };
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x41 &&
+    bytes[10] === 0x56 &&
+    bytes[11] === 0x45
+  ) {
+    return { mime: "audio/wav", ext: "wav" };
+  }
+  if (bytes.length >= 3 && bytes[0] === 0x49 && bytes[1] === 0x44 && bytes[2] === 0x33) {
+    return { mime: "audio/mpeg", ext: "mp3" };
+  }
+  const secondByte = bytes[1];
+  if (
+    bytes.length >= 2 &&
+    bytes[0] === 0xff &&
+    secondByte !== undefined &&
+    (secondByte & 0xe0) === 0xe0
+  ) {
+    const isAdts = (secondByte & 0xf6) === 0xf0;
+    return isAdts ? { mime: "audio/aac", ext: "aac" } : { mime: "audio/mpeg", ext: "mp3" };
+  }
+  return null;
+}

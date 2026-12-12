@@ -260,7 +260,9 @@ export function VisitDetailDrawer({
               <dd className="mt-0.5 text-ink">
                 {detail.providers.length > 0
                   ? detail.providers.map((item) => item.name).join(", ")
-                  : t("drawer.none")}
+                  : detail.installmentStatus === "no"
+                    ? t("drawer.noInstallments")
+                    : t("drawer.notSpecified")}
               </dd>
             </div>
             {detail.customProvidersText ? (
@@ -339,6 +341,11 @@ export function VisitDetailDrawer({
                 ) : (
                   <p className="mt-1 break-all text-ink">{detail.audioLink}</p>
                 )}
+                {!audioSrc ? (
+                  <p className="text-xs text-ink-secondary">
+                    {detail.audioConsent ? t("drawer.audioConsentYes") : t("drawer.audioConsentNo")}
+                  </p>
+                ) : null}
               </div>
             ) : null}
           </div>

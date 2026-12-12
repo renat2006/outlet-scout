@@ -24,6 +24,7 @@ export type {
   AdminFilterOptions,
   AdminVisitDetail,
   AdminVisitListItem,
+  InstallmentAvailability,
   InstallmentProviderType,
   RecentVisitItem,
   ReviewStatus,

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { getServerEnv } from "@/shared/config";
@@ -58,7 +58,14 @@ export async function seedReferenceData(): Promise<void> {
       await tx
         .insert(brands)
         .values(SEED_BRANDS.map((brand) => ({ ...brand, isActive: true })))
-        .onConflictDoNothing({ target: brands.slug });
+        .onConflictDoUpdate({
+          target: brands.slug,
+          set: {
+            name: sql`excluded.name`,
+            sortOrder: sql`excluded.sort_order`,
+            updatedAt: new Date(),
+          },
+        });
 
       await tx
         .insert(installmentProviders)
@@ -69,8 +76,14 @@ export async function seedReferenceData(): Promise<void> {
             isActive: true,
           })),
         )
-        .onConflictDoNothing({
+        .onConflictDoUpdate({
           target: [installmentProviders.countryId, installmentProviders.slug],
+          set: {
+            name: sql`excluded.name`,
+            type: sql`excluded.type`,
+            sortOrder: sql`excluded.sort_order`,
+            updatedAt: new Date(),
+          },
         });
 
       await tx
@@ -91,6 +104,11 @@ export async function seedReferenceData(): Promise<void> {
           })),
         )
         .onConflictDoNothing({ target: outlets.seedKey });
+
+      await tx
+        .update(outlets)
+        .set({ floor: "Lantai 3", updatedAt: new Date() })
+        .where(and(eq(outlets.seedKey, "maujual-mall-ambasador"), eq(outlets.floor, "LG")));
     });
   } finally {
     await client.end();
