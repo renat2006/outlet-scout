@@ -14,7 +14,8 @@ Mobile-first field retail audit web application for smartphone outlets paired wi
 ## Features
 
 - **Mobile 3-step agent visit form (`/[locale]/visit/new`) & visit history (`/[locale]/visit/[id]`):**
-  - Pick an existing outlet (searchable by store, mall, floor, or unit/kiosk number, sorted by live GPS distance) or add a new store via a Google Maps link (including SSRF-safe short link resolution), device GPS, and a 150 km city-radius guard.
+  - Pick an existing outlet (searchable by store, mall, floor, or unit/kiosk number, sorted by live GPS distance) or add a new store by placing a map pin, pasting a Google Maps link, or using device GPS. The form checks the city radius and suggests a matching store within 100 m before creating a duplicate.
+  - Filter to stores the team has never visited and launch directions for the selected outlet. The admin coverage list uses all submitted visits even when the latest 500 reports fill the results page.
   - Multi-select smartphone brands + custom brand entry, smart multibrand toggle, `[Per month | Per day × 30]` run-rate calculator, quick-tap installment share pills (`0%`–`50%`), explicit `Available` / `Cash & QRIS` / `Not sure` installment availability, sales source selector, and country-scoped installment/BNPL services.
   - Camera and gallery photo uploads with client-side JPEG compression (`maxSide <= 1600px`) and privacy guidance (no faces/IDs), plus collapsible optional voice note recording (`MediaRecorder`), audio file upload, or external HTTPS recording link gated by verbal disclosure and seller consent (`UU PDP No. 27/2022`), with pending-media right-to-erase (`DELETE /api/media/[id]`).
   - Clickable recent visits on Home open a mobile receipt (`/[locale]/visit/[id]`) with submitted sales, photos, voice note, and GPS status.
@@ -22,7 +23,7 @@ Mobile-first field retail audit web application for smartphone outlets paired wi
   - Executive KPI strip (store coverage `X / Y`, latest-per-store deduplicated monthly volume, volume-weighted installment share, and review queue) + formula-safe UTF-8 BOM CSV export (`GET /api/visits/export`).
   - Split-view MapLibre GL JS + OpenFreeMap clustered map with status-distinct store markers, hollow rings for unvisited target stores, multi-visit count badges, and a filterable visit list (mobile List/Map toggle below `lg`).
   - URL-synced filters: search, city, agent, brand, installment service (including **"No installments"**), **"Exclude service"** whitespace mode, GPS status, and review status.
-  - Slide-over visit drawer with outlet visit history switcher, market-timezone timestamps (`Asia/Jakarta` / `WIB`), sales KPIs, brands and installment services, full-size photos, HTTP `206` Range-streamed audio playback with consent indicator, GPS verification details, keyboard `Escape` support, and review status controls (`New` / `Verified` / `Flagged`).
+  - Slide-over visit drawer with sales changes against the preceding report in the 25 most recent submissions for the outlet, visit history, market-timezone timestamps (`Asia/Jakarta` / `WIB`), sales KPIs, brands and installment services, full-size photos, HTTP `206` Range-streamed audio playback with consent indicator, GPS verification details, keyboard `Escape` support, and review status controls (`New` / `Verified` / `Flagged`).
 - **Zero-code countries, cities & installment services (`/[locale]/admin/geo`):** add, edit, localize (`EN` / `ID` / `RU`), configure market IANA timezones, manage country-specific BNPL/multifinance services (with 1-click market presets), toggle visibility, and archive/restore countries and cities from the admin UI.
 - **Team management (`/[locale]/admin/team`):** inspect signed-in field agents and administrators with visit counts (deep-linked to `/admin/visits?agent=<uuid>`), promote/demote `agent` and `admin` roles, and block/unblock accounts with immediate session revocation and self-lockout protection.
 - **Telegram authentication & RBAC:** Telegram OAuth redirect with deep-link `?next=` preservation, local HMAC-SHA256 verification, and database-backed sessions (`agent` and `admin` roles).
@@ -40,7 +41,7 @@ Automatic startup migrations enable PostGIS and run an idempotent reference seed
 2. **iBox Mall Kota Kasablanka** — Mall Kota Kasablanka
 3. **Digimap Pondok Indah Mall 2** — Pondok Indah Mall 2
 4. **Erafone Central Park** — Central Park Mall
-5. **Samsung Experience Store Mall Kelapa Gading 2** — Summarecon Mall Kelapa Gading 2
+5. [**Samsung Experience Store Mall Kelapa Gading 3**](https://www.samsung.com/id/offer/online-to-offline/) — Summarecon Mall Kelapa Gading 3
 6. **Xiaomi Authorized Store AEON Mall Jakarta Garden City** — AEON Mall Jakarta Garden City
 7. **Sumber Roxy** — ITC Roxy Mas
 8. **Maujual - Mall Ambasador** — Mall Ambasador

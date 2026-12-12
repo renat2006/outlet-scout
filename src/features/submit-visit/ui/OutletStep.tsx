@@ -21,6 +21,7 @@ import {
   TextField,
 } from "@/shared/ui";
 import type { GpsWarmupState } from "../lib/use-gps-warmup";
+import { LocationPicker } from "./LocationPicker";
 
 export interface NewOutletDraft {
   storeName: string;
@@ -71,6 +72,9 @@ export function OutletStep({
   gpsState,
 }: OutletStepProps) {
   const t = useTranslations("visit");
+  const [remainingOnly, setRemainingOnly] = useState(false);
+  const [showMap, setShowMap] = useState(false);
+  const remaining = outlets.filter((item) => !item.visited).length;
   const [query, setQuery] = useState("");
   const [mapsInput, setMapsInput] = useState(newOutlet.gmapsUrl);
   const [mapsError, setMapsError] = useState<string | undefined>(undefined);
@@ -103,7 +107,7 @@ export function OutletStep({
 
   const { visibleOutlets, hasDirectSearchMatch } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const matched = q
+    const matches = q
       ? outlets.filter(
           (item) =>
             item.storeName.toLowerCase().includes(q) ||
@@ -113,10 +117,13 @@ export function OutletStep({
         )
       : outlets;
 
+    const matched = remainingOnly ? matches.filter((item) => !item.visited) : matches;
     // Keep any already-selected store visible at the top even if the search query changes,
     // so an agent never proceeds with a hidden selection.
     const selectedOutsideSearch =
-      q && selectedOutletId && !matched.some((item) => item.id === selectedOutletId)
+      (q || remainingOnly) &&
+      selectedOutletId &&
+      !matched.some((item) => item.id === selectedOutletId)
         ? outlets.find((item) => item.id === selectedOutletId)
         : undefined;
 
@@ -134,12 +141,16 @@ export function OutletStep({
         return a.outlet.storeName.localeCompare(b.outlet.storeName);
       });
 
-    return { visibleOutlets: sorted, hasDirectSearchMatch: matched.length > 0 };
-  }, [outlets, query, gpsFix, selectedOutletId]);
+    return { visibleOutlets: sorted, hasDirectSearchMatch: matches.length > 0 };
+  }, [outlets, query, gpsFix, selectedOutletId, remainingOnly]);
 
+  const kilometers = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
   const formatDistance = (meters: number): string => {
     if (meters < 1000) return t("step1.distanceMeters", { meters });
-    return t("step1.distanceKm", { km: (meters / 1000).toFixed(1) });
+    return t("step1.distanceKm", { km: kilometers.format(meters / 1000) });
   };
 
   const clearMapsCoordinates = () => {
@@ -154,6 +165,8 @@ export function OutletStep({
 
   const applyMapsInput = async (rawValue: string) => {
     const requestId = ++resolveRequestIdRef.current;
+    setShowMap(false);
+    setResolvingLink(false);
     setMapsInput(rawValue);
     const trimmed = rawValue.trim();
     if (!trimmed) {
@@ -231,6 +244,7 @@ export function OutletStep({
   };
 
   const handleUseMyLocation = () => {
+    setShowMap(false);
     if (!gpsFix) return;
     resolveRequestIdRef.current += 1;
     setResolvingLink(false);
@@ -274,6 +288,13 @@ export function OutletStep({
       { lat: selectedCity.centerLat, lng: selectedCity.centerLng },
     ) > MAX_CITY_OUTLET_RADIUS_METERS;
 
+  const duplicate = hasValidCoordinates
+    ? outlets.find(
+        (o) =>
+          o.storeName.trim().toLowerCase() === newOutlet.storeName.trim().toLowerCase() &&
+          haversineMeters(o, { lat: parsedLat, lng: parsedLng }) <= 100,
+      )
+    : undefined;
   const mapPreviewHref = hasValidCoordinates
     ? `https://www.google.com/maps/@${parsedLat},${parsedLng},17z`
     : null;
@@ -303,6 +324,15 @@ export function OutletStep({
         <fieldset className="flex flex-col gap-3 border-0 p-0">
           <legend className="sr-only">{t("step1.chooseOutlet")}</legend>
 
+          <label className="flex min-h-12 cursor-pointer items-center gap-3 text-sm font-medium text-ink">
+            <input
+              type="checkbox"
+              className="size-5 accent-accent"
+              checked={remainingOnly}
+              onChange={(event) => setRemainingOnly(event.target.checked)}
+            />
+            {t("step1.remaining", { count: remaining, total: outlets.length })}
+          </label>
           <div className="relative">
             <TextField
               label={t("step1.searchLabel")}
@@ -332,6 +362,29 @@ export function OutletStep({
             </div>
           ) : null}
 
+          {remainingOnly && hasDirectSearchMatch && !visibleOutlets.some((item) => !item.pinned) ? (
+            <button
+              type="button"
+              className="min-h-12 text-sm text-accent"
+              onClick={() => setRemainingOnly(false)}
+            >
+              {t("step1.showAll")}
+            </button>
+          ) : null}
+          {outlets
+            .filter((o) => o.id === selectedOutletId)
+            .map((o) => (
+              <a
+                key={o.id}
+                href={`https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-accent-soft px-3 text-sm font-medium text-accent"
+              >
+                {t("step1.route", { name: o.storeName })}
+                <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+              </a>
+            ))}
           {visibleOutlets.length > 0 ? (
             <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-[var(--radius-mobile-card)] border border-hairline bg-bg">
               {visibleOutlets.map(({ outlet, distanceM, pinned }) => {
@@ -369,6 +422,11 @@ export function OutletStep({
                         {subtitle ? (
                           <span className="block text-[13px] leading-[18px] text-ink-secondary">
                             {subtitle}
+                          </span>
+                        ) : null}
+                        {checked ? (
+                          <span className="block text-xs font-medium text-ink-secondary">
+                            {t(outlet.visited ? "step1.visited" : "step1.unvisited")}
                           </span>
                         ) : null}
                         {pinned ? (
@@ -480,6 +538,70 @@ export function OutletStep({
             </div>
           )}
 
+          {selectedCity ? (
+            <>
+              <Button
+                type="button"
+                variant="secondary"
+                size="mobile"
+                fullWidth
+                aria-expanded={showMap}
+                onClick={() => setShowMap(!showMap)}
+              >
+                {t(showMap ? "step1.closeMap" : "step1.pickMap")}
+              </Button>
+              {showMap ? (
+                <LocationPicker
+                  key={selectedCity.id}
+                  initial={
+                    hasValidCoordinates
+                      ? { lat: parsedLat, lng: parsedLng }
+                      : { lat: selectedCity.centerLat, lng: selectedCity.centerLng }
+                  }
+                  zoom={hasValidCoordinates ? 17 : selectedCity.defaultZoom}
+                  onPick={({ lat, lng }) => {
+                    ++resolveRequestIdRef.current;
+                    setMapsInput("");
+                    setMapsError(undefined);
+                    setResolvingLink(false);
+                    onNewOutletChange((prev) => ({
+                      ...prev,
+                      lat: lat.toFixed(6),
+                      lng: lng.toFixed(6),
+                      gmapsUrl: "",
+                      locationSource: "agent_manual",
+                    }));
+                    setShowMap(false);
+                  }}
+                />
+              ) : null}
+            </>
+          ) : null}
+          {duplicate ? (
+            <div className="flex flex-col gap-2 rounded-xl bg-bg-grouped p-3">
+              <p role="status" className="text-sm text-ink">
+                {t("step1.duplicate", {
+                  name: [duplicate.storeName, duplicate.mallName, duplicate.floor, duplicate.unitNo]
+                    .filter(Boolean)
+                    .join(" · "),
+                })}
+              </p>
+              <Button
+                type="button"
+                size="mobile"
+                variant="secondary"
+                onClick={() => {
+                  setRemainingOnly(false);
+                  setQuery(duplicate.storeName);
+                  onSelectOutlet(duplicate.id);
+                  onModeChange("existing");
+                  setShowMap(false);
+                }}
+              >
+                {t("step1.useExisting")}
+              </Button>
+            </div>
+          ) : null}
           {outsideSelectedCity && selectedCity ? (
             <p role="alert" className="text-[13px] leading-[18px] text-danger">
               {t("step1.outsideCityError", {

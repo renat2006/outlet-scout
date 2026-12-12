@@ -105,6 +105,28 @@ export async function seedReferenceData(): Promise<void> {
         )
         .onConflictDoNothing({ target: outlets.seedKey });
 
+      // Preserve the original seed key and visit links. Only correct the original catalog entry.
+      const samsung = SEED_JAKARTA_OUTLETS.find(
+        (item) => item.slug === "samsung-ses-kelapa-gading-2",
+      );
+      if (samsung) {
+        await tx
+          .update(outlets)
+          .set({
+            storeName: samsung.storeName,
+            mallName: samsung.mallName,
+            gmapsUrl: `https://www.google.com/maps/search/?api=1&query=${samsung.gmapsQuery}`,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(outlets.seedKey, samsung.slug),
+              eq(outlets.locationSource, "seed"),
+              eq(outlets.storeName, "Samsung Experience Store Mall Kelapa Gading 2"),
+              eq(outlets.mallName, "Summarecon Mall Kelapa Gading 2"),
+            ),
+          );
+      }
       await tx
         .update(outlets)
         .set({ floor: "Lantai 3", updatedAt: new Date() })

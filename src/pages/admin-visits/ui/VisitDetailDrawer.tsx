@@ -72,6 +72,8 @@ export function VisitDetailDrawer({
   const t = useTranslations("admin.visits");
   const tVisit = useTranslations("visit.step2");
 
+  const previous = detail.outletVisits.find((item) => item.createdAt < detail.createdAt);
+  const delta = new Intl.NumberFormat(locale, { signDisplay: "exceptZero" });
   const sharePercent =
     detail.salesTotal > 0 ? Math.round((detail.salesInstallment / detail.salesTotal) * 100) : null;
   const outletMapsHref = buildGoogleMapsHref(detail.lat, detail.lng);
@@ -162,44 +164,26 @@ export function VisitDetailDrawer({
       </header>
 
       <div data-drawer-body="true" className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
-        {detail.outletVisits.length > 1 ? (
-          <div className="flex flex-col gap-2">
-            <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
-              {t("drawer.outletVisitsHeading", { count: detail.outletVisits.length })}
-            </h3>
-            <ul className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
-              {detail.outletVisits.map((item) => {
-                const href = buildDrawerVisitHref(basePath, baseQuery, item.id);
-                if (!href) return null;
-                const active = item.id === detail.id;
-                return (
-                  <li key={item.id}>
-                    <Link
-                      href={href}
-                      scroll={false}
-                      aria-current={active ? "true" : undefined}
-                      className={`flex min-h-[44px] items-center justify-between gap-2 px-3 py-2 text-xs transition-colors ${
-                        active
-                          ? "bg-accent-soft font-semibold text-accent"
-                          : "text-ink hover:bg-fill"
-                      }`}
-                    >
-                      <span className="truncate">
-                        {formatMarketDateTime(item.createdAt, locale, detail.countryTimezone)} ·{" "}
-                        {item.agentName}
-                      </span>
-                      <span className="shrink-0">
-                        {item.salesTotal}/{item.salesInstallment} ·{" "}
-                        {t(`review.${item.reviewStatus}`)}
-                      </span>
-                    </Link>
-                  </li>
-                );
+        {previous ? (
+          <Link
+            scroll={false}
+            href={buildDrawerVisitHref(basePath, baseQuery, previous.id) ?? closeHref}
+            className="rounded-xl border border-hairline p-3 text-sm hover:bg-fill"
+          >
+            <span className="block font-medium text-accent">
+              {t("drawer.compare", {
+                date: formatMarketDateTime(previous.createdAt, locale, detail.countryTimezone),
+              })}{" "}
+              →
+            </span>
+            <span className="mt-1 block text-ink">
+              {t("drawer.change", {
+                total: delta.format(detail.salesTotal - previous.salesTotal),
+                installment: delta.format(detail.salesInstallment - previous.salesInstallment),
               })}
-            </ul>
-          </div>
+            </span>
+          </Link>
         ) : null}
-
         <div className="flex flex-col gap-2.5">
           <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
             {t("drawer.salesHeading")}
@@ -448,6 +432,43 @@ export function VisitDetailDrawer({
               </dd>
             </div>
           </dl>
+          {detail.outletVisits.length > 1 ? (
+            <details>
+              <summary className="min-h-11 cursor-pointer py-3 text-sm font-medium text-ink">
+                {t("drawer.outletVisitsHeading", { count: detail.outletVisits.length })}
+              </summary>
+              <ul className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
+                {detail.outletVisits.map((item) => {
+                  const href = buildDrawerVisitHref(basePath, baseQuery, item.id);
+                  if (!href) return null;
+                  const active = item.id === detail.id;
+                  return (
+                    <li key={item.id}>
+                      <Link
+                        href={href}
+                        scroll={false}
+                        aria-current={active ? "true" : undefined}
+                        className={`flex min-h-[44px] items-center justify-between gap-2 px-3 py-2 text-xs transition-colors ${
+                          active
+                            ? "bg-accent-soft font-semibold text-accent"
+                            : "text-ink hover:bg-fill"
+                        }`}
+                      >
+                        <span className="truncate">
+                          {formatMarketDateTime(item.createdAt, locale, detail.countryTimezone)} ·{" "}
+                          {item.agentName}
+                        </span>
+                        <span className="shrink-0">
+                          {item.salesTotal}/{item.salesInstallment} ·{" "}
+                          {t(`review.${item.reviewStatus}`)}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </details>
+          ) : null}
         </div>
       </div>
 

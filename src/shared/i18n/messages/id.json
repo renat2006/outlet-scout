@@ -90,7 +90,19 @@
       "gpsDeniedHint": "Izin lokasi diblokir. Tempel tautan Google Maps atau aktifkan izin lokasi di pengaturan browser.",
       "gpsTimeoutHint": "Sinyal GPS belum didapat. Tempel tautan Google Maps atau coba lagi.",
       "retryGps": "Coba GPS lagi",
-      "openInMaps": "Buka di Google Maps"
+      "openInMaps": "Buka di Google Maps",
+      "remaining": "Belum dikunjungi tim · {count} dari {total}",
+      "visited": "Sudah dikunjungi tim",
+      "unvisited": "Belum dikunjungi",
+      "showAll": "Tidak ada yang cocok. Tampilkan semua",
+      "route": "Rute ke {name}",
+      "pickMap": "Pilih di peta",
+      "closeMap": "Tutup peta",
+      "mapHint": "Ketuk atau geser peta hingga titik tengah tepat di pintu masuk toko.",
+      "mapFailed": "Peta tidak tersedia. Gunakan tautan Google Maps atau GPS.",
+      "confirmPin": "Konfirmasi lokasi",
+      "duplicate": "Ada toko bernama sama dalam radius 100 m. Periksa lantai dan kios — {name}",
+      "useExisting": "Pilih toko ini"
     },
     "step2": {
       "title": "Merek & penjualan",
@@ -408,8 +420,12 @@
         "agent": "Pelapor",
         "submittedAt": "Diterima server",
         "recordedAt": "Dicatat di HP",
-        "reviewHeading": "Status tinjauan"
-      }
+        "reviewHeading": "Status tinjauan",
+        "compare": "Bandingkan dengan laporan {date}",
+        "change": "Perubahan penjualan bulanan {total} unit · Cicilan {installment} unit"
+      },
+      "remaining": "Belum dikunjungi · {count}",
+      "directions": "Rute"
     },
     "errors": {
       "required": "Wajib diisi",
