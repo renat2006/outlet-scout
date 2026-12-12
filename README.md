@@ -1,15 +1,17 @@
 # Outlet Scout
 
 [![CI](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml)
-[![Live App](https://img.shields.io/badge/Live_App-scout.renat.site-2453FF)](https://scout.renat.site)
+[![Live App](https://img.shields.io/badge/Live_App-scout.renat.site-2453FF)](https://scout.renat.site/en)
 [![Telegram Bot](https://img.shields.io/badge/Telegram-@outlet__scout__bot-26A5E4)](https://t.me/outlet_scout_bot)
 [![Figma v2](https://img.shields.io/badge/Figma-Design_System_v2-0B0B0F)](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
+
+**English** · [Русский](./README.ru.md) · [Bahasa Indonesia](./README.id.md)
 
 Outlet Scout is a mobile-first web application for field scouting of smartphone stores and POS-financing lead discovery. Field agents log store locations, brand mix, monthly unit volume, active installment providers, and photo/voice evidence from a phone; operations managers review reports on a live vector map, compare repeat visits, and expand into new countries and cities without code changes.
 
 ![Outlet Scout — Operations Map & Mobile Field Wizard](./docs/assets/hero-overview.png)
 
-- **Live Production App:** [https://scout.renat.site](https://scout.renat.site)
+- **Live Production App:** [scout.renat.site/en](https://scout.renat.site/en) ([`/ru`](https://scout.renat.site/ru) · [`/id`](https://scout.renat.site/id))
 - **Telegram Sign-In Bot:** [@outlet_scout_bot](https://t.me/outlet_scout_bot)
 - **Product Design & CJM (Figma v2):** [Outlet Scout — Product Design](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
 - **Architecture & ADRs:** [docs/README.md](./docs/README.md)
