@@ -1,14 +1,25 @@
 import { type Coordinates, parseGoogleMapsCoordinates } from "@/shared/lib";
 
-const ALLOWED_HOSTS = new Set([
-  "maps.app.goo.gl",
-  "goo.gl",
-  "maps.google.com",
-  "www.google.com",
-  "google.com",
-  "www.google.co.id",
-  "maps.google.co.id",
-]);
+function resolveAllowlistedOrigin(host: string): string | null {
+  switch (host) {
+    case "maps.app.goo.gl":
+      return "https://maps.app.goo.gl";
+    case "goo.gl":
+      return "https://goo.gl";
+    case "maps.google.com":
+      return "https://maps.google.com";
+    case "www.google.com":
+      return "https://www.google.com";
+    case "google.com":
+      return "https://google.com";
+    case "www.google.co.id":
+      return "https://www.google.co.id";
+    case "maps.google.co.id":
+      return "https://maps.google.co.id";
+    default:
+      return null;
+  }
+}
 
 const MAX_HOPS = 5;
 const MAX_HTML_BYTES = 200 * 1024;
@@ -21,12 +32,32 @@ type ResolveMapsResult =
   | { ok: true; lat: number; lng: number }
   | { ok: false; error: "unsupported" | "unresolved" };
 
-function parseAllowedHttpsUrl(rawUrl: string): URL | null {
+interface AllowlistedTarget {
+  origin: string;
+  pathname: string;
+  search: string;
+  href: string;
+}
+
+function parseAllowlistedTarget(rawUrl: string): AllowlistedTarget | null {
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== "https:") return null;
-    if (!ALLOWED_HOSTS.has(parsed.hostname.toLowerCase())) return null;
-    return parsed;
+    if (parsed.port !== "" || parsed.username !== "" || parsed.password !== "") return null;
+
+    const origin = resolveAllowlistedOrigin(parsed.hostname.toLowerCase());
+    if (!origin) return null;
+
+    const pathname = parsed.pathname.startsWith("/") ? parsed.pathname : `/${parsed.pathname}`;
+    if (pathname.startsWith("//") || pathname.includes("\\")) return null;
+
+    const search = parsed.search.startsWith("?") ? parsed.search : "";
+    return {
+      origin,
+      pathname,
+      search,
+      href: `${origin}${pathname}${search}`,
+    };
   } catch {
     return null;
   }
@@ -89,12 +120,12 @@ export async function resolveGoogleMapsUrl(
   rawUrl: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ResolveMapsResult> {
-  const initial = parseAllowedHttpsUrl(rawUrl);
+  const initial = parseAllowlistedTarget(rawUrl);
   if (!initial) {
     return { ok: false, error: "unsupported" };
   }
 
-  const immediate = parseGoogleMapsCoordinates(initial.toString());
+  const immediate = parseGoogleMapsCoordinates(initial.href);
   if (immediate) {
     return { ok: true, ...immediate };
   }
@@ -104,7 +135,8 @@ export async function resolveGoogleMapsUrl(
   for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
     let response: Response;
     try {
-      response = await fetchImpl(current.toString(), {
+      const requestUrl = `${current.origin}${current.pathname}${current.search}`;
+      response = await fetchImpl(requestUrl, {
         method: "GET",
         redirect: "manual",
         credentials: "omit",
@@ -122,17 +154,17 @@ export async function resolveGoogleMapsUrl(
 
       let nextUrl: URL;
       try {
-        nextUrl = new URL(location, current);
+        nextUrl = new URL(location, current.origin);
       } catch {
         return { ok: false, error: "unsupported" };
       }
 
-      const validated = parseAllowedHttpsUrl(nextUrl.toString());
+      const validated = parseAllowlistedTarget(nextUrl.toString());
       if (!validated) {
         return { ok: false, error: "unsupported" };
       }
 
-      const fromRedirect = parseGoogleMapsCoordinates(validated.toString());
+      const fromRedirect = parseGoogleMapsCoordinates(validated.href);
       if (fromRedirect) {
         return { ok: true, ...fromRedirect };
       }
