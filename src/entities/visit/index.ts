@@ -1,5 +1,6 @@
 export {
   getAdminVisitDetail,
+  getAgentVisitDetail,
   listAdminFilterOptions,
   listAdminVisits,
   listMyRecentVisits,

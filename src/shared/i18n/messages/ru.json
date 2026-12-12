@@ -12,8 +12,10 @@
   },
   "authCallback": {
     "verifying": "Проверяем вход через Telegram...",
+    "missing": "Эта страница используется для завершения входа через Telegram.",
     "failed": "Не удалось подтвердить вход через Telegram.",
     "expired": "Срок действия ссылки для входа истёк.",
+    "helpHint": "Вернитесь на страницу входа и нажмите «Войти через Telegram».",
     "retry": "Попробовать снова"
   },
   "home": {
@@ -25,11 +27,17 @@
     "openAdminGeo": "Страны и города",
     "recentVisitsHeading": "Последние визиты",
     "recentVisitsEmpty": "Вы ещё не добавили ни одного визита.",
+    "recentVisitsHint": "Нажмите «Новый визит», чтобы записать магазин, продажи за месяц и фото витрины.",
     "photoCount": "{count, plural, one {# фото} few {# фото} many {# фото} other {# фото}}",
     "gpsNear": "Рядом",
     "gpsFar": "Далеко",
     "gpsWeak": "Слабый GPS",
     "gpsNone": "Без GPS",
+    "review": {
+      "new": "Новый",
+      "verified": "Проверен",
+      "flagged": "Под вопросом"
+    },
     "signOut": "Выйти"
   },
   "visit": {
@@ -43,8 +51,13 @@
       "title": "Точка продаж",
       "cityLabel": "Город",
       "chooseOutlet": "Выберите магазин или добавьте новый",
+      "modeExisting": "Из списка",
+      "modeNew": "Новая точка",
       "searchLabel": "Поиск магазина",
       "searchPlaceholder": "Название магазина или ТЦ",
+      "noSearchMatches": "По запросу магазинов в списке не найдено.",
+      "createFromQuery": "Добавить «{name}» как новую точку",
+      "selectedPinnedHint": "Выбранный магазин",
       "distanceMeters": "~{meters} м",
       "distanceKm": "~{km} км",
       "addNewOutlet": "Добавить новую точку",
@@ -59,6 +72,9 @@
       "mapsParseFailed": "Не удалось извлечь координаты из ссылки",
       "useMyLocation": "Моё местоположение",
       "gpsUnavailable": "Определяем GPS...",
+      "gpsDeniedHint": "Доступ к геолокации запрещён. Вставьте ссылку Google Maps или разрешите доступ в настройках браузера.",
+      "gpsTimeoutHint": "Не удалось определить GPS. Вставьте ссылку Google Maps или попробуйте ещё раз.",
+      "retryGps": "Повторить GPS",
       "openInMaps": "Открыть в Google Maps"
     },
     "step2": {
@@ -67,12 +83,15 @@
       "otherBrandLabel": "Другой бренд",
       "otherBrandPlaceholder": "Необязательно",
       "multibrandLabel": "Мультибренд",
+      "multibrandLockedHint": "Включается автоматически при выборе 2 и более брендов",
       "salesHeading": "Продажи в месяц",
       "salesTotalLabel": "Всего в месяц",
       "salesInstallmentLabel": "В рассрочку",
       "pcsUnit": "шт",
+      "invalidInteger": "Введите целое число от 0 до 100 000",
       "installmentExceedsTotal": "Продажи в рассрочку не могут превышать общие",
       "installmentShare": "{percent}% в рассрочку",
+      "zeroSalesNote": "0 шт за месяц",
       "sourceLabel": "Источник данных",
       "source": {
         "pos": "Касса",
@@ -99,6 +118,7 @@
       "photoPreviewAlt": "Превью фото магазина",
       "uploading": "Загружается...",
       "uploaded": "Загружено",
+      "savedLocally": "Сохранено на телефоне",
       "uploadFailed": "Ошибка",
       "retryUpload": "Повторить загрузку",
       "removePhoto": "Удалить фото",
@@ -112,11 +132,17 @@
       "removeAudio": "Удалить аудио",
       "uploadAudioFile": "Загрузить аудиофайл",
       "audioLinkLabel": "Ссылка на запись",
+      "audioLinkInvalid": "Введите корректную ссылку http:// или https://",
+      "audioConsentRequired": "Отметьте согласие продавца перед прикреплением ссылки на запись",
       "notesLabel": "Комментарий",
-      "notesPlaceholder": "Дополнительные детали о магазине"
+      "notesPlaceholder": "Дополнительные детали о магазине",
+      "gpsCapturedShort": "GPS готов",
+      "gpsPendingShort": "Без GPS",
+      "readinessSummary": "{store} · {sales} · {photos, plural, one {# фото} few {# фото} many {# фото} other {# фото}} · {gps}"
     },
     "gps": {
       "near": "Рядом с точкой — GPS подтверждён",
+      "newOutletGps": "Координаты новой точки сохранены по вашему текущему GPS",
       "far": "Далеко от точки",
       "farDistance": "GPS зафиксирован в {meters} м от точки",
       "weak": "Слабый GPS — точности недостаточно для проверки",
@@ -127,87 +153,16 @@
       "newVisit": "Новый визит",
       "home": "На главную"
     },
-    "visits": {
-      "title": "Визиты и карта",
-      "count": "{count, plural, one {# визит} few {# визита} many {# визитов} other {# визита}}",
-      "filters": {
-        "city": "Город",
-        "brand": "Бренд",
-        "provider": "Сервис рассрочки",
-        "noProvider": "Без сервиса",
-        "gps": "GPS",
-        "review": "Статус проверки",
-        "search": "Поиск магазина или ТЦ",
-        "searchPlaceholder": "Название магазина или ТЦ",
-        "all": "Все",
-        "apply": "Применить",
-        "reset": "Сбросить"
-      },
-      "empty": "По выбранным фильтрам визитов нет.",
-      "salesSummary": "{total} / {installment} {unit} ({percent}%)",
-      "photoCount": "{count, plural, one {# фото} few {# фото} many {# фото} other {# фото}}",
-      "hasAudio": "Аудио",
-      "mapLabel": "Карта визитов",
-      "mapPlaceholder": "Здесь отобразится интерактивная карта визитов.",
-      "mapUnavailable": "Карта недоступна в этом браузере. Все записи открываются из списка слева.",
-      "viewToggleLabel": "Режим просмотра",
-      "viewList": "Список",
-      "viewMap": "Карта",
-      "gps": {
-        "near": "Рядом",
-        "far": "Далеко",
-        "farDistance": "Далеко ({meters} м)",
-        "weak": "Слабый GPS",
-        "none": "Без GPS"
-      },
-      "review": {
-        "new": "Новый",
-        "verified": "Проверен",
-        "flagged": "Под вопросом"
-      },
-      "drawer": {
-        "close": "Закрыть карточку визита",
-        "openInMaps": "Открыть в Google Maps",
-        "salesHeading": "Продажи в месяц",
-        "salesTotal": "Всего в месяц",
-        "salesInstallment": "В рассрочку",
-        "salesShare": "Доля рассрочки",
-        "salesSource": "Источник",
-        "brandsHeading": "Бренды и рассрочка",
-        "brands": "Бренды",
-        "customBrands": "Другие бренды",
-        "multibrand": "Мультибренд",
-        "yes": "Да",
-        "no": "Нет",
-        "providers": "Сервисы рассрочки",
-        "customProviders": "Другие сервисы",
-        "none": "Не указано",
-        "photosHeading": "Фотографии",
-        "photoAlt": "Фото магазина {index}",
-        "openPhoto": "Открыть фото {index} в полном размере",
-        "audioHeading": "Голосовая заметка",
-        "audioDuration": "{seconds} сек",
-        "audioConsentYes": "Согласие продавца зафиксировано",
-        "audioConsentNo": "Согласие не отмечено",
-        "audioExternalLink": "Внешняя ссылка на запись",
-        "notesHeading": "Комментарий",
-        "gpsHeading": "Проверка GPS",
-        "gpsStatus": "Статус",
-        "gpsDistance": "Расстояние до точки",
-        "gpsAccuracy": "Точность",
-        "gpsCapturedAt": "Время фиксации",
-        "gpsAgentLocation": "Координаты агента",
-        "metersValue": "{meters} м",
-        "metaHeading": "Отправка",
-        "agent": "Агент",
-        "submittedAt": "Получено сервером",
-        "recordedAt": "Записано на устройстве",
-        "reviewHeading": "Статус проверки"
-      }
+    "detail": {
+      "openInAdmin": "Открыть в админке",
+      "openExternalRecording": "Открыть внешнюю запись"
     },
     "draft": {
       "restored": "Черновик восстановлен",
-      "discard": "Начать заново"
+      "discard": "Начать заново",
+      "confirmDiscard": "Очистить текущий черновик?",
+      "confirmYes": "Очистить",
+      "confirmCancel": "Оставить"
     },
     "network": {
       "offline": "Нет сети — данные сохранены на телефоне",

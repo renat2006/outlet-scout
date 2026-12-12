@@ -21,15 +21,25 @@ export default async function AdminVisitsRoute({
   const { locale } = await params;
   setRequestLocale(locale);
 
+  const rawSearch = await searchParams;
   const session = await getCurrentSession();
   if (!session) {
+    const query = new URLSearchParams();
+    for (const [key, val] of Object.entries(rawSearch)) {
+      const first = Array.isArray(val) ? val[0] : val;
+      if (first) query.set(key, first);
+    }
+    const qs = query.toString();
+    if (qs) {
+      const target = `/${locale}/admin/visits?${qs}`;
+      redirect(`/${locale}?next=${encodeURIComponent(target)}`);
+    }
     redirect(`/${locale}`);
   }
   if (session.user.role !== "admin") {
     redirect(`/${locale}/app`);
   }
 
-  const rawSearch = await searchParams;
   const filters = adminVisitFiltersSchema.parse(rawSearch);
 
   const [visits, filterOptions, selectedVisit] = await Promise.all([

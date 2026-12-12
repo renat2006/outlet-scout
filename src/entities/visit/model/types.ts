@@ -13,6 +13,9 @@ export interface RecentVisitItem {
   gpsStatus: GpsStatus;
   distanceM: number | null;
   photoCount: number;
+  salesTotal: number;
+  salesInstallment: number;
+  reviewStatus: ReviewStatus;
 }
 
 export interface AdminVisitListItem {

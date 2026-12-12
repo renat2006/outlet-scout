@@ -65,6 +65,33 @@ describe("visitSubmissionSchema", () => {
         .success,
     ).toBe(false);
   });
+
+  it("rejects contradictory multibrand=false when 2+ brands are selected", () => {
+    expect(
+      visitSubmissionSchema.safeParse({
+        ...validSubmission(),
+        brandSlugs: ["samsung", "apple"],
+        isMultibrand: false,
+      }).success,
+    ).toBe(false);
+  });
+
+  it("requires audioConsent=true when an external audioLink is provided", () => {
+    expect(
+      visitSubmissionSchema.safeParse({
+        ...validSubmission(),
+        audioLink: "https://example.com/voice.m4a",
+      }).success,
+    ).toBe(false);
+
+    expect(
+      visitSubmissionSchema.safeParse({
+        ...validSubmission(),
+        audioLink: "https://example.com/voice.m4a",
+        audioConsent: true,
+      }).success,
+    ).toBe(true);
+  });
 });
 
 describe("adminVisitFiltersSchema", () => {

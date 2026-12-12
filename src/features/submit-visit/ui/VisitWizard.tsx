@@ -1,12 +1,18 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { AgentCityOption, CountryCatalog } from "@/entities/geo";
 import type { OutletListItem } from "@/entities/outlet";
 import type { GpsStatus } from "@/entities/visit";
 import { Button, ButtonLink, Check, ChevronLeft, CloudOff } from "@/shared/ui";
 import { compressPhotoForUpload } from "../lib/compress-photo";
+import {
+  clearAllDraftMediaBlobs,
+  deleteDraftMediaBlob,
+  loadDraftMediaBlob,
+  saveDraftMediaBlob,
+} from "../lib/draft-media-idb";
 import { useGpsWarmup } from "../lib/use-gps-warmup";
 import { useOnlineStatus } from "../lib/use-online-status";
 import {
@@ -15,9 +21,14 @@ import {
   saveVisitDraft,
   type VisitDraft,
 } from "../lib/visit-draft";
-import { type AudioUploadItem, MediaStep, type PhotoUploadItem } from "./MediaStep";
+import {
+  type AudioUploadItem,
+  MediaStep,
+  type PhotoUploadItem,
+  validateAudioLinkUrl,
+} from "./MediaStep";
 import { type NewOutletDraft, OutletStep } from "./OutletStep";
-import { type SalesSource, SalesStep } from "./SalesStep";
+import { parseSalesInteger, type SalesSource, SalesStep } from "./SalesStep";
 
 interface VisitWizardProps {
   locale: string;
@@ -41,6 +52,7 @@ const EMPTY_NEW_OUTLET: NewOutletDraft = {
 interface SavedResult {
   gpsStatus: GpsStatus;
   distanceM: number | null;
+  isNewGpsOutlet: boolean;
 }
 
 export function VisitWizard({
@@ -51,12 +63,14 @@ export function VisitWizard({
   initialCatalog,
 }: VisitWizardProps) {
   const t = useTranslations("visit");
-  const gpsFix = useGpsWarmup();
+  const gpsState = useGpsWarmup();
+  const gpsFix = gpsState.fix;
   const online = useOnlineStatus();
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [submissionId, setSubmissionId] = useState<string>(() => crypto.randomUUID());
   const [draftRestored, setDraftRestored] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [pendingSubmit, setPendingSubmit] = useState(false);
 
   const [cityId, setCityId] = useState(initialCityId);
@@ -81,6 +95,7 @@ export function VisitWizard({
   const [customProvidersText, setCustomProvidersText] = useState("");
 
   const [photos, setPhotos] = useState<PhotoUploadItem[]>([]);
+  const [audioConsent, setAudioConsent] = useState(false);
   const [audio, setAudio] = useState<AudioUploadItem | null>(null);
   const [audioLink, setAudioLink] = useState("");
   const [notes, setNotes] = useState("");
@@ -93,7 +108,7 @@ export function VisitWizard({
   const hydratedRef = useRef(false);
   const pendingDraftRef = useRef<VisitDraft | null>(null);
   const submitRef = useRef<() => Promise<void>>(async () => undefined);
-  const retryFailedPhotosRef = useRef<() => void>(() => undefined);
+  const retryFailedMediaRef = useRef<() => void>(() => undefined);
 
   useEffect(() => {
     const urls = objectUrlsRef.current;
@@ -119,71 +134,208 @@ export function VisitWizard({
     };
   }, []);
 
-  useEffect(() => {
-    const draft = loadVisitDraft();
-    if (!draft || !cities.some((item) => item.id === draft.cityId)) {
-      hydratedRef.current = true;
+  const uploadPhotoFile = useCallback(async (localId: string, file: File) => {
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setPhotos((prev) =>
+        prev.map((item) => (item.localId === localId ? { ...item, status: "failed" } : item)),
+      );
       return;
     }
 
-    setStep(draft.step);
-    setSubmissionId(draft.submissionId);
-    setOutletMode(draft.outletMode);
-    setNewOutlet(draft.newOutlet);
-    setSelectedBrandSlugs(draft.selectedBrandSlugs);
-    setCustomBrandsText(draft.customBrandsText);
-    setIsMultibrand(draft.isMultibrand);
-    setMultibrandTouched(draft.multibrandTouched);
-    setSalesTotal(draft.salesTotal);
-    setSalesInstallment(draft.salesInstallment);
-    setSalesSource(draft.salesSource);
-    setSelectedProviderSlugs(draft.selectedProviderSlugs);
-    setCustomProvidersText(draft.customProvidersText);
-    setNotes(draft.notes);
-    setAudioLink(draft.audioLink);
-    setPhotos(
-      draft.photos.map((photo) => ({
+    try {
+      const body = new FormData();
+      body.append("kind", "photo");
+      body.append("file", file);
+
+      const res = await fetch("/api/media", { method: "POST", body });
+      const data = (await res.json().catch(() => null)) as { id?: string } | null;
+      if (!res.ok || !data?.id) {
+        setPhotos((prev) =>
+          prev.map((item) => (item.localId === localId ? { ...item, status: "failed" } : item)),
+        );
+        return;
+      }
+
+      void deleteDraftMediaBlob(localId);
+      setPhotos((prev) =>
+        prev.map((item) =>
+          item.localId === localId ? { ...item, status: "done", mediaId: data.id } : item,
+        ),
+      );
+    } catch {
+      setPhotos((prev) =>
+        prev.map((item) => (item.localId === localId ? { ...item, status: "failed" } : item)),
+      );
+    }
+  }, []);
+
+  const uploadAudioFile = useCallback(
+    async (localId: string, file: File, durationSec: number | null, consent: boolean) => {
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setAudio((prev) => (prev?.localId === localId ? { ...prev, status: "failed" } : prev));
+        return;
+      }
+
+      try {
+        const body = new FormData();
+        body.append("kind", "audio");
+        body.append("file", file);
+        if (durationSec !== null) body.append("durationSec", String(durationSec));
+        if (consent) body.append("consent", "on");
+
+        const res = await fetch("/api/media", { method: "POST", body });
+        const data = (await res.json().catch(() => null)) as { id?: string } | null;
+        if (!res.ok || !data?.id) {
+          setAudio((prev) => (prev?.localId === localId ? { ...prev, status: "failed" } : prev));
+          return;
+        }
+        void deleteDraftMediaBlob(localId);
+        setAudio((prev) =>
+          prev?.localId === localId ? { ...prev, status: "done", mediaId: data.id } : prev,
+        );
+      } catch {
+        setAudio((prev) => (prev?.localId === localId ? { ...prev, status: "failed" } : prev));
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    let active = true;
+
+    const hydrate = async () => {
+      const draft = loadVisitDraft();
+      if (!draft || !cities.some((item) => item.id === draft.cityId)) {
+        hydratedRef.current = true;
+        return;
+      }
+
+      const restoredPhotos: PhotoUploadItem[] = draft.photos.map((photo) => ({
         localId: crypto.randomUUID(),
         previewUrl: `/api/media/${photo.mediaId}`,
         status: "done",
         mediaId: photo.mediaId,
-      })),
-    );
-    setAudio(
-      draft.audio
+      }));
+
+      for (const pending of draft.pendingPhotos) {
+        const stored = await loadDraftMediaBlob(pending.localId);
+        if (!active || !stored) continue;
+        const restoredFile = new File([stored.blob], stored.fileName, { type: stored.mimeType });
+        const previewUrl = URL.createObjectURL(restoredFile);
+        objectUrlsRef.current.add(previewUrl);
+        const shouldAutoUpload = typeof navigator === "undefined" || navigator.onLine;
+        restoredPhotos.push({
+          localId: stored.localId,
+          file: restoredFile,
+          previewUrl,
+          status: shouldAutoUpload ? "uploading" : "failed",
+        });
+      }
+
+      let restoredAudio: AudioUploadItem | null = draft.audio
         ? {
             status: "done",
             mediaId: draft.audio.mediaId,
             durationSec: draft.audio.durationSec,
           }
-        : null,
-    );
-    setDraftRestored(true);
+        : null;
 
-    if (draft.cityId !== initialCityId) {
-      setCityId(draft.cityId);
-      setCityLoading(true);
-      void fetch(`/api/outlets?city=${encodeURIComponent(draft.cityId)}`)
-        .then(async (res) => {
-          if (!res.ok) return;
-          const data = (await res.json()) as {
-            outlets: OutletListItem[];
-            catalog: CountryCatalog;
+      if (!restoredAudio && draft.pendingAudio) {
+        const storedAudio = await loadDraftMediaBlob(draft.pendingAudio.localId);
+        if (active && storedAudio) {
+          const restoredFile = new File([storedAudio.blob], storedAudio.fileName, {
+            type: storedAudio.mimeType,
+          });
+          const shouldAutoUpload = typeof navigator === "undefined" || navigator.onLine;
+          restoredAudio = {
+            localId: storedAudio.localId,
+            file: restoredFile,
+            status: shouldAutoUpload ? "uploading" : "failed",
+            durationSec: storedAudio.durationSec ?? draft.pendingAudio.durationSec,
           };
-          setOutlets(data.outlets);
-          setCatalog(data.catalog);
-          setSelectedOutletId(draft.selectedOutletId);
-        })
-        .catch(() => undefined)
-        .finally(() => {
-          setCityLoading(false);
-          hydratedRef.current = true;
-        });
-    } else {
-      setSelectedOutletId(draft.selectedOutletId);
-      hydratedRef.current = true;
-    }
-  }, [cities, initialCityId]);
+        }
+      }
+
+      if (!active) return;
+
+      setStep(draft.step);
+      setSubmissionId(draft.submissionId);
+      setOutletMode(draft.outletMode);
+      setNewOutlet(draft.newOutlet);
+      setSelectedBrandSlugs(draft.selectedBrandSlugs);
+      setCustomBrandsText(draft.customBrandsText);
+      setIsMultibrand(draft.isMultibrand);
+      setMultibrandTouched(draft.multibrandTouched);
+      setSalesTotal(draft.salesTotal);
+      setSalesInstallment(draft.salesInstallment);
+      setSalesSource(draft.salesSource);
+      setSelectedProviderSlugs(draft.selectedProviderSlugs);
+      setCustomProvidersText(draft.customProvidersText);
+      setNotes(draft.notes);
+      setAudioLink(draft.audioLink);
+      const effectiveConsent = draft.audioConsent || Boolean(restoredAudio);
+      setAudioConsent(effectiveConsent);
+      setPhotos(restoredPhotos);
+      setAudio(restoredAudio);
+      setDraftRestored(true);
+
+      if (typeof navigator === "undefined" || navigator.onLine) {
+        for (const item of restoredPhotos) {
+          if (item.status === "uploading" && item.file) {
+            void uploadPhotoFile(item.localId, item.file);
+          }
+        }
+        if (
+          restoredAudio &&
+          restoredAudio.status === "uploading" &&
+          restoredAudio.localId &&
+          restoredAudio.file &&
+          effectiveConsent
+        ) {
+          void uploadAudioFile(
+            restoredAudio.localId,
+            restoredAudio.file,
+            restoredAudio.durationSec ?? null,
+            true,
+          );
+        }
+      }
+
+      if (draft.cityId !== initialCityId) {
+        setCityId(draft.cityId);
+        setCityLoading(true);
+        try {
+          const res = await fetch(`/api/outlets?city=${encodeURIComponent(draft.cityId)}`);
+          if (res.ok && active) {
+            const data = (await res.json()) as {
+              outlets: OutletListItem[];
+              catalog: CountryCatalog;
+            };
+            setOutlets(data.outlets);
+            setCatalog(data.catalog);
+            setSelectedOutletId(draft.selectedOutletId);
+          }
+        } catch {
+          // Keep current outlets list if offline on restore.
+          if (active) setSelectedOutletId(draft.selectedOutletId);
+        } finally {
+          if (active) {
+            setCityLoading(false);
+            hydratedRef.current = true;
+          }
+        }
+      } else {
+        setSelectedOutletId(draft.selectedOutletId);
+        hydratedRef.current = true;
+      }
+    };
+
+    void hydrate();
+
+    return () => {
+      active = false;
+    };
+  }, [cities, initialCityId, uploadAudioFile, uploadPhotoFile]);
 
   const handleCityChange = async (nextCityId: string) => {
     setCityId(nextCityId);
@@ -206,6 +358,18 @@ export function VisitWizard({
     }
   };
 
+  const customBrandsCount = useMemo(
+    () =>
+      customBrandsText
+        .split(",")
+        .map((part) => part.trim())
+        .filter(Boolean).length,
+    [customBrandsText],
+  );
+  const effectiveBrandCount = selectedBrandSlugs.length + customBrandsCount;
+  const multibrandLocked = effectiveBrandCount >= 2;
+  const effectiveMultibrand = multibrandLocked ? true : isMultibrand;
+
   const handleToggleBrand = (slug: string) => {
     setSelectedBrandSlugs((prev) => {
       const next = prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug];
@@ -222,51 +386,47 @@ export function VisitWizard({
     );
   };
 
-  const uploadPhotoFile = useCallback(async (localId: string, file: File) => {
-    try {
-      const prepared = await compressPhotoForUpload(file);
-      const body = new FormData();
-      body.append("kind", "photo");
-      body.append("file", prepared);
-
-      const res = await fetch("/api/media", { method: "POST", body });
-      const data = (await res.json().catch(() => null)) as { id?: string } | null;
-      if (!res.ok || !data?.id) {
-        setPhotos((prev) =>
-          prev.map((item) => (item.localId === localId ? { ...item, status: "failed" } : item)),
-        );
-        return;
-      }
-
-      setPhotos((prev) =>
-        prev.map((item) =>
-          item.localId === localId ? { ...item, status: "done", mediaId: data.id } : item,
-        ),
-      );
-    } catch {
-      setPhotos((prev) =>
-        prev.map((item) => (item.localId === localId ? { ...item, status: "failed" } : item)),
-      );
-    }
-  }, []);
-
   const handleAddPhotos = (fileList: FileList) => {
     const remainingSlots = Math.max(0, 10 - photos.length);
     const chosen = Array.from(fileList).slice(0, remainingSlots);
-    const nextItems: Array<PhotoUploadItem & { file: File }> = chosen.map((file) => {
-      const previewUrl = URL.createObjectURL(file);
-      objectUrlsRef.current.add(previewUrl);
-      return {
-        localId: crypto.randomUUID(),
-        file,
-        previewUrl,
-        status: "uploading",
-      };
-    });
 
-    setPhotos((prev) => [...prev, ...nextItems]);
-    for (const item of nextItems) {
-      void uploadPhotoFile(item.localId, item.file);
+    for (const rawFile of chosen) {
+      const localId = crypto.randomUUID();
+      const previewUrl = URL.createObjectURL(rawFile);
+      objectUrlsRef.current.add(previewUrl);
+
+      setPhotos((prev) => [
+        ...prev,
+        {
+          localId,
+          file: rawFile,
+          previewUrl,
+          status: "uploading",
+        },
+      ]);
+
+      void (async () => {
+        const prepared = await compressPhotoForUpload(rawFile);
+        await saveDraftMediaBlob({
+          localId,
+          kind: "photo",
+          blob: prepared,
+          fileName: prepared.name,
+          mimeType: prepared.type || "image/jpeg",
+          createdAt: Date.now(),
+        });
+        const isOnlineNow = typeof navigator === "undefined" || navigator.onLine;
+        setPhotos((prev) =>
+          prev.map((item) =>
+            item.localId === localId
+              ? { ...item, file: prepared, status: isOnlineNow ? "uploading" : "failed" }
+              : item,
+          ),
+        );
+        if (isOnlineNow) {
+          await uploadPhotoFile(localId, prepared);
+        }
+      })();
     }
   };
 
@@ -283,6 +443,7 @@ export function VisitWizard({
   );
 
   const handleRemovePhoto = (localId: string) => {
+    void deleteDraftMediaBlob(localId);
     setPhotos((prev) => {
       const found = prev.find((item) => item.localId === localId);
       if (found?.previewUrl.startsWith("blob:")) {
@@ -294,32 +455,55 @@ export function VisitWizard({
   };
 
   const handleAudioBlobReady = async (blob: Blob, durationSec: number | null, consent: boolean) => {
-    setAudio({ status: "uploading", durationSec: durationSec ?? undefined });
-
-    try {
-      const file =
-        blob instanceof File
-          ? blob
-          : new File([blob], "recording.webm", { type: blob.type || "audio/webm" });
-      const body = new FormData();
-      body.append("kind", "audio");
-      body.append("file", file);
-      if (durationSec !== null) body.append("durationSec", String(durationSec));
-      if (consent) body.append("consent", "on");
-
-      const res = await fetch("/api/media", { method: "POST", body });
-      const data = (await res.json().catch(() => null)) as { id?: string } | null;
-      if (!res.ok || !data?.id) {
-        setAudio((prev) => (prev ? { ...prev, status: "failed" } : null));
-        return;
-      }
-      setAudio((prev) => (prev ? { ...prev, status: "done", mediaId: data.id } : null));
-    } catch {
-      setAudio((prev) => (prev ? { ...prev, status: "failed" } : null));
+    if (audio?.localId) {
+      void deleteDraftMediaBlob(audio.localId);
     }
+
+    const localId = crypto.randomUUID();
+    const file =
+      blob instanceof File
+        ? blob
+        : new File([blob], "recording.webm", { type: blob.type || "audio/webm" });
+
+    setAudio({
+      localId,
+      file,
+      status: "uploading",
+      durationSec: durationSec ?? undefined,
+    });
+
+    await saveDraftMediaBlob({
+      localId,
+      kind: "audio",
+      blob: file,
+      fileName: file.name,
+      mimeType: file.type || "audio/webm",
+      durationSec: durationSec ?? undefined,
+      consentLogged: consent,
+      createdAt: Date.now(),
+    });
+
+    const isOnlineNow = typeof navigator === "undefined" || navigator.onLine;
+    if (!isOnlineNow) {
+      setAudio((prev) => (prev?.localId === localId ? { ...prev, status: "failed" } : prev));
+      return;
+    }
+    await uploadAudioFile(localId, file, durationSec, consent);
   };
 
+  const handleRetryAudio = useCallback(() => {
+    if (!audio?.file || !audio.localId || !audioConsent) return;
+    const localId = audio.localId;
+    const file = audio.file;
+    const durationSec = audio.durationSec ?? null;
+    setAudio((prev) => (prev ? { ...prev, status: "uploading" } : null));
+    void uploadAudioFile(localId, file, durationSec, true);
+  }, [audio, audioConsent, uploadAudioFile]);
+
   const handleRemoveAudio = () => {
+    if (audio?.localId) {
+      void deleteDraftMediaBlob(audio.localId);
+    }
     setAudio(null);
   };
 
@@ -327,7 +511,7 @@ export function VisitWizard({
   const parsedNewLng = newOutlet.lng.trim() === "" ? Number.NaN : Number(newOutlet.lng);
   const step1Valid =
     outletMode === "existing"
-      ? selectedOutletId !== ""
+      ? selectedOutletId !== "" && outlets.some((item) => item.id === selectedOutletId)
       : newOutlet.storeName.trim().length > 0 &&
         Number.isFinite(parsedNewLat) &&
         Number.isFinite(parsedNewLng) &&
@@ -336,31 +520,71 @@ export function VisitWizard({
         parsedNewLng >= -180 &&
         parsedNewLng <= 180;
 
-  const totalNum = salesTotal.trim() === "" ? Number.NaN : Number(salesTotal);
-  const installmentNum = salesInstallment.trim() === "" ? Number.NaN : Number(salesInstallment);
+  const parsedTotal = parseSalesInteger(salesTotal);
+  const parsedInstallment = parseSalesInteger(salesInstallment);
   const step2Valid =
-    (selectedBrandSlugs.length > 0 || customBrandsText.trim().length > 0) &&
-    Number.isInteger(totalNum) &&
-    totalNum >= 0 &&
-    Number.isInteger(installmentNum) &&
-    installmentNum >= 0 &&
-    installmentNum <= totalNum;
+    effectiveBrandCount > 0 &&
+    parsedTotal !== null &&
+    parsedInstallment !== null &&
+    parsedInstallment <= parsedTotal;
 
-  const uploadedPhotoIds = photos
-    .filter((item) => item.status === "done" && item.mediaId)
-    .map((item) => item.mediaId as string);
+  const uploadedPhotoIds = useMemo(
+    () =>
+      photos
+        .filter((item) => item.status === "done" && item.mediaId)
+        .map((item) => item.mediaId as string),
+    [photos],
+  );
+  const pendingPhotoLocalIds = useMemo(
+    () =>
+      photos.filter((item) => item.status !== "done" && !item.mediaId).map((item) => item.localId),
+    [photos],
+  );
   const anyPhotoUploading = photos.some((item) => item.status === "uploading");
+  const anyPhotoPendingUpload = photos.some((item) => item.status !== "done");
   const audioUploading = audio?.status === "uploading";
-  const step3Valid =
+  const audioPendingUpload = audio !== null && audio.status !== "done";
+
+  const trimmedAudioLink = audioLink.trim();
+  const audioLinkUrlValid = validateAudioLinkUrl(trimmedAudioLink);
+  const audioRequiresConsent = (trimmedAudioLink !== "" || audio !== null) && !audioConsent;
+  const audioLinkError =
+    trimmedAudioLink !== "" && !audioLinkUrlValid
+      ? t("step3.audioLinkInvalid")
+      : trimmedAudioLink !== "" && !audioConsent
+        ? t("step3.audioConsentRequired")
+        : undefined;
+
+  const canQueueOfflineSubmit =
+    photos.length >= 1 &&
+    photos.length <= 10 &&
+    !anyPhotoUploading &&
+    !audioUploading &&
+    audioLinkUrlValid &&
+    !audioRequiresConsent;
+
+  const step3ReadyForServer =
     uploadedPhotoIds.length >= 1 &&
     uploadedPhotoIds.length <= 10 &&
-    !anyPhotoUploading &&
-    !audioUploading;
+    !anyPhotoPendingUpload &&
+    !audioPendingUpload &&
+    audioLinkUrlValid &&
+    !audioRequiresConsent;
+
+  const selectedStoreLabel = useMemo(() => {
+    if (outletMode === "existing") {
+      const found = outlets.find((item) => item.id === selectedOutletId);
+      if (!found) return "";
+      return [found.storeName, found.mallName].filter(Boolean).join(" · ");
+    }
+    return [newOutlet.storeName.trim(), newOutlet.mallName.trim()].filter(Boolean).join(" · ");
+  }, [outletMode, outlets, selectedOutletId, newOutlet.storeName, newOutlet.mallName]);
 
   const handleSubmit = async () => {
-    if (!step1Valid || !step2Valid || !step3Valid || submitting) return;
+    if (!step1Valid || !step2Valid || !canQueueOfflineSubmit || submitting) return;
+    if (parsedTotal === null || parsedInstallment === null) return;
 
-    if (typeof navigator !== "undefined" && !navigator.onLine) {
+    if ((typeof navigator !== "undefined" && !navigator.onLine) || !step3ReadyForServer) {
       setPendingSubmit(true);
       setSubmitError(null);
       return;
@@ -369,6 +593,10 @@ export function VisitWizard({
     setSubmitting(true);
     setPendingSubmit(false);
     setSubmitError(null);
+
+    const isNewGpsOutlet = outletMode === "new" && newOutlet.locationSource === "agent_gps";
+    const hasAnyAudio =
+      Boolean(audio?.status === "done" && audio.mediaId) || trimmedAudioLink !== "";
 
     const payload = {
       clientSubmissionId: submissionId,
@@ -391,16 +619,17 @@ export function VisitWizard({
             },
       brandSlugs: selectedBrandSlugs,
       customBrandsText: customBrandsText.trim() || undefined,
-      isMultibrand,
-      salesTotal: totalNum,
-      salesInstallment: installmentNum,
+      isMultibrand: effectiveMultibrand,
+      salesTotal: parsedTotal,
+      salesInstallment: parsedInstallment,
       salesSource,
       providerSlugs: selectedProviderSlugs,
       customProvidersText: customProvidersText.trim() || undefined,
       notes: notes.trim() || undefined,
       photoMediaIds: uploadedPhotoIds,
       audioMediaId: audio?.status === "done" ? audio.mediaId : undefined,
-      audioLink: audioLink.trim() || undefined,
+      audioLink: trimmedAudioLink || undefined,
+      audioConsent: hasAnyAudio ? audioConsent : undefined,
       ...(gpsFix
         ? {
             agentLat: gpsFix.lat,
@@ -429,11 +658,14 @@ export function VisitWizard({
 
       pendingDraftRef.current = null;
       clearVisitDraft();
+      void clearAllDraftMediaBlobs();
       setDraftRestored(false);
+      setConfirmDiscard(false);
       setPendingSubmit(false);
       setSaved({
         gpsStatus: data.gpsStatus ?? "none",
         distanceM: data.distanceM ?? null,
+        isNewGpsOutlet,
       });
     } catch {
       setPendingSubmit(true);
@@ -444,22 +676,27 @@ export function VisitWizard({
   };
 
   submitRef.current = handleSubmit;
-  retryFailedPhotosRef.current = () => {
+  retryFailedMediaRef.current = () => {
     for (const item of photos) {
       if (item.status === "failed" && item.file) {
         handleRetryPhoto(item.localId);
       }
     }
+    if (audio?.status === "failed" && audio.file && audioConsent) {
+      handleRetryAudio();
+    }
   };
 
   useEffect(() => {
     if (!online) return;
-    retryFailedPhotosRef.current();
-    if (pendingSubmit) {
-      setPendingSubmit(false);
-      void submitRef.current();
-    }
-  }, [online, pendingSubmit]);
+    retryFailedMediaRef.current();
+  }, [online]);
+
+  useEffect(() => {
+    if (!online || !pendingSubmit || !step3ReadyForServer || submitting) return;
+    setPendingSubmit(false);
+    void submitRef.current();
+  }, [online, pendingSubmit, step3ReadyForServer, submitting]);
 
   const hasDraftContent =
     step > 1 ||
@@ -471,8 +708,8 @@ export function VisitWizard({
     salesInstallment !== "" ||
     selectedProviderSlugs.length > 0 ||
     customProvidersText.trim() !== "" ||
-    uploadedPhotoIds.length > 0 ||
-    audio?.status === "done" ||
+    photos.length > 0 ||
+    audio !== null ||
     audioLink.trim() !== "" ||
     notes.trim() !== "";
 
@@ -493,7 +730,7 @@ export function VisitWizard({
       newOutlet,
       selectedBrandSlugs,
       customBrandsText,
-      isMultibrand,
+      isMultibrand: effectiveMultibrand,
       multibrandTouched,
       salesTotal,
       salesInstallment,
@@ -502,10 +739,16 @@ export function VisitWizard({
       customProvidersText,
       notes,
       audioLink,
+      audioConsent,
       photos: uploadedPhotoIds.map((mediaId) => ({ mediaId })),
+      pendingPhotos: pendingPhotoLocalIds.map((localId) => ({ localId })),
       audio:
         audio?.status === "done" && audio.mediaId
           ? { mediaId: audio.mediaId, durationSec: audio.durationSec }
+          : null,
+      pendingAudio:
+        audio && audio.status !== "done" && audio.localId
+          ? { localId: audio.localId, durationSec: audio.durationSec }
           : null,
     };
 
@@ -526,7 +769,7 @@ export function VisitWizard({
     newOutlet,
     selectedBrandSlugs,
     customBrandsText,
-    isMultibrand,
+    effectiveMultibrand,
     multibrandTouched,
     salesTotal,
     salesInstallment,
@@ -535,13 +778,16 @@ export function VisitWizard({
     customProvidersText,
     notes,
     audioLink,
+    audioConsent,
     uploadedPhotoIds,
+    pendingPhotoLocalIds,
     audio,
   ]);
 
   const resetWizard = () => {
     pendingDraftRef.current = null;
     clearVisitDraft();
+    void clearAllDraftMediaBlobs();
     for (const url of objectUrlsRef.current) {
       URL.revokeObjectURL(url);
     }
@@ -549,6 +795,7 @@ export function VisitWizard({
     setStep(1);
     setSubmissionId(crypto.randomUUID());
     setDraftRestored(false);
+    setConfirmDiscard(false);
     setPendingSubmit(false);
     setSelectedOutletId("");
     setNewOutlet(EMPTY_NEW_OUTLET);
@@ -562,6 +809,7 @@ export function VisitWizard({
     setSelectedProviderSlugs([]);
     setCustomProvidersText("");
     setPhotos([]);
+    setAudioConsent(false);
     setAudio(null);
     setAudioLink("");
     setNotes("");
@@ -570,6 +818,7 @@ export function VisitWizard({
   };
 
   const gpsSummaryText = (result: SavedResult) => {
+    if (result.isNewGpsOutlet) return t("gps.newOutletGps");
     if (result.gpsStatus === "near") return t("gps.near");
     if (result.gpsStatus === "far") {
       return result.distanceM !== null
@@ -579,6 +828,21 @@ export function VisitWizard({
     if (result.gpsStatus === "weak") return t("gps.weak");
     return t("gps.none");
   };
+
+  const readinessSummary = useMemo(() => {
+    const storePart = selectedStoreLabel || "—";
+    const salesPart =
+      parsedTotal !== null && parsedInstallment !== null
+        ? `${parsedTotal} / ${parsedInstallment} ${t("step2.pcsUnit")}`
+        : "—";
+    const gpsPart = gpsFix ? t("step3.gpsCapturedShort") : t("step3.gpsPendingShort");
+    return t("step3.readinessSummary", {
+      store: storePart,
+      sales: salesPart,
+      photos: photos.length,
+      gps: gpsPart,
+    });
+  }, [selectedStoreLabel, parsedTotal, parsedInstallment, photos.length, gpsFix, t]);
 
   if (saved) {
     return (
@@ -612,7 +876,7 @@ export function VisitWizard({
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[440px] flex-col px-5 pt-5">
-      <header className="flex flex-col gap-3 pb-5">
+      <header className="flex flex-col gap-3 pb-4">
         <div className="flex items-center justify-between gap-2">
           <ButtonLink
             href={`/${locale}/app`}
@@ -639,23 +903,58 @@ export function VisitWizard({
           ))}
         </div>
 
-        <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.02em] text-ink">
-          {stepTitles[step]}
-        </h1>
+        <div className="flex flex-col gap-1">
+          <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.02em] text-ink">
+            {stepTitles[step]}
+          </h1>
+          {step > 1 && selectedStoreLabel ? (
+            <p className="truncate text-[13px] leading-[18px] font-medium text-ink-secondary">
+              {selectedStoreLabel}
+            </p>
+          ) : null}
+        </div>
       </header>
 
       <main className="flex-1 pb-28">
         {draftRestored ? (
           <div
             role="status"
-            className="mb-4 flex items-center justify-between gap-2 rounded-[var(--radius-mobile-input)] border border-hairline bg-bg-grouped px-3.5 py-2"
+            className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-[var(--radius-mobile-input)] border border-hairline bg-bg-grouped px-3.5 py-2"
           >
-            <span className="text-[13px] font-medium text-ink-secondary">
-              {t("draft.restored")}
-            </span>
-            <Button type="button" variant="ghost" size="desktop" onClick={resetWizard}>
-              {t("draft.discard")}
-            </Button>
+            {confirmDiscard ? (
+              <>
+                <span className="text-[13px] font-medium text-ink">
+                  {t("draft.confirmDiscard")}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Button type="button" variant="destructive" size="desktop" onClick={resetWizard}>
+                    {t("draft.confirmYes")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="desktop"
+                    onClick={() => setConfirmDiscard(false)}
+                  >
+                    {t("draft.confirmCancel")}
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <span className="text-[13px] font-medium text-ink-secondary">
+                  {t("draft.restored")}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="desktop"
+                  onClick={() => setConfirmDiscard(true)}
+                >
+                  {t("draft.discard")}
+                </Button>
+              </>
+            )}
           </div>
         ) : null}
 
@@ -673,7 +972,7 @@ export function VisitWizard({
             onSelectOutlet={setSelectedOutletId}
             newOutlet={newOutlet}
             onNewOutletChange={setNewOutlet}
-            gpsFix={gpsFix}
+            gpsState={gpsState}
           />
         ) : null}
 
@@ -685,7 +984,8 @@ export function VisitWizard({
             onToggleBrand={handleToggleBrand}
             customBrandsText={customBrandsText}
             onCustomBrandsChange={setCustomBrandsText}
-            isMultibrand={isMultibrand}
+            isMultibrand={effectiveMultibrand}
+            multibrandLocked={multibrandLocked}
             onMultibrandChange={(checked) => {
               setMultibrandTouched(true);
               setIsMultibrand(checked);
@@ -709,30 +1009,27 @@ export function VisitWizard({
             onAddPhotos={handleAddPhotos}
             onRetryPhoto={handleRetryPhoto}
             onRemovePhoto={handleRemovePhoto}
+            audioConsent={audioConsent}
+            onAudioConsentChange={setAudioConsent}
             audio={audio}
             onAudioBlobReady={(blob, dur, consent) => void handleAudioBlobReady(blob, dur, consent)}
+            onRetryAudio={handleRetryAudio}
             onRemoveAudio={handleRemoveAudio}
             audioLink={audioLink}
             onAudioLinkChange={setAudioLink}
+            audioLinkError={audioLinkError}
             notes={notes}
             onNotesChange={setNotes}
+            readinessSummary={readinessSummary}
           />
         ) : null}
 
         {submitError ? (
           <div
             role="alert"
-            className="mt-4 flex flex-col gap-2 rounded-[var(--radius-mobile-input)] border border-danger/30 bg-bg p-4"
+            className="mt-4 rounded-[var(--radius-mobile-input)] border border-danger/30 bg-bg p-4"
           >
             <p className="text-sm text-danger">{submitError}</p>
-            <Button
-              type="button"
-              variant="secondary"
-              size="desktop"
-              onClick={() => void handleSubmit()}
-            >
-              {t("errors.retry")}
-            </Button>
           </div>
         ) : null}
       </main>
@@ -799,7 +1096,7 @@ export function VisitWizard({
               variant="primary"
               size="mobile"
               fullWidth
-              disabled={!step1Valid || !step2Valid || !step3Valid}
+              disabled={!step1Valid || !step2Valid || !canQueueOfflineSubmit}
               loading={submitting}
               onClick={() => void handleSubmit()}
             >

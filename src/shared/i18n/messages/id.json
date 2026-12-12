@@ -12,8 +12,10 @@
   },
   "authCallback": {
     "verifying": "Memverifikasi akun Telegram...",
+    "missing": "Halaman ini digunakan untuk menyelesaikan login Telegram.",
     "failed": "Gagal memverifikasi login Telegram.",
     "expired": "Tautan login Telegram sudah kedaluwarsa.",
+    "helpHint": "Kembali ke halaman masuk lalu tekan Masuk dengan Telegram.",
     "retry": "Coba lagi"
   },
   "home": {
@@ -25,11 +27,17 @@
     "openAdminGeo": "Negara & kota",
     "recentVisitsHeading": "Kunjungan terakhir",
     "recentVisitsEmpty": "Belum ada kunjungan yang tercatat.",
+    "recentVisitsHint": "Tekan Kunjungan baru untuk mencatat toko, penjualan bulanan, dan minimal 1 foto toko.",
     "photoCount": "{count, plural, other {# foto}}",
     "gpsNear": "Dekat toko",
     "gpsFar": "Jauh dari toko",
     "gpsWeak": "GPS lemah",
     "gpsNone": "Tanpa GPS",
+    "review": {
+      "new": "Baru",
+      "verified": "Terverifikasi",
+      "flagged": "Perlu cek"
+    },
     "signOut": "Keluar"
   },
   "visit": {
@@ -43,8 +51,13 @@
       "title": "Toko",
       "cityLabel": "Kota",
       "chooseOutlet": "Pilih toko atau tambah toko baru",
+      "modeExisting": "Dari daftar",
+      "modeNew": "Toko baru",
       "searchLabel": "Cari toko",
       "searchPlaceholder": "Nama toko atau mal / ITC",
+      "noSearchMatches": "Tidak ada toko di daftar yang cocok dengan pencarian.",
+      "createFromQuery": "Tambah \"{name}\" sebagai toko baru",
+      "selectedPinnedHint": "Toko terpilih",
       "distanceMeters": "~{meters} m",
       "distanceKm": "~{km} km",
       "addNewOutlet": "Tambah toko baru",
@@ -59,6 +72,9 @@
       "mapsParseFailed": "Koordinat tidak ditemukan pada tautan ini",
       "useMyLocation": "Gunakan lokasi saya",
       "gpsUnavailable": "Menunggu GPS...",
+      "gpsDeniedHint": "Izin lokasi diblokir. Tempel tautan Google Maps atau izinkan akses lokasi di pengaturan browser.",
+      "gpsTimeoutHint": "Sinyal GPS belum tersedia. Tempel tautan Google Maps atau coba lagi.",
+      "retryGps": "Coba GPS lagi",
       "openInMaps": "Buka di Google Maps"
     },
     "step2": {
@@ -67,12 +83,15 @@
       "otherBrandLabel": "Merek lainnya",
       "otherBrandPlaceholder": "Opsional",
       "multibrandLabel": "Toko multibrand",
+      "multibrandLockedHint": "Aktif otomatis saat 2 merek atau lebih dipilih",
       "salesHeading": "Penjualan per bulan",
       "salesTotalLabel": "Total per bulan",
       "salesInstallmentLabel": "Cicilan",
       "pcsUnit": "unit",
+      "invalidInteger": "Masukkan angka bulat antara 0 hingga 100.000",
       "installmentExceedsTotal": "Jumlah cicilan tidak boleh melebihi total penjualan",
       "installmentShare": "{percent}% melalui cicilan",
+      "zeroSalesNote": "0 unit terjual per bulan",
       "sourceLabel": "Sumber angka",
       "source": {
         "pos": "POS",
@@ -99,6 +118,7 @@
       "photoPreviewAlt": "Pratinjau foto toko",
       "uploading": "Mengunggah...",
       "uploaded": "Tersimpan",
+      "savedLocally": "Tersimpan di ponsel",
       "uploadFailed": "Gagal",
       "retryUpload": "Coba unggah lagi",
       "removePhoto": "Hapus foto",
@@ -112,11 +132,17 @@
       "removeAudio": "Hapus audio",
       "uploadAudioFile": "Unggah file audio",
       "audioLinkLabel": "Tautan rekaman",
+      "audioLinkInvalid": "Masukkan tautan http:// atau https:// yang valid",
+      "audioConsentRequired": "Centang persetujuan penjual sebelum menempel tautan rekaman",
       "notesLabel": "Catatan",
-      "notesPlaceholder": "Catatan tambahan tentang toko (opsional)"
+      "notesPlaceholder": "Catatan tambahan tentang toko (opsional)",
+      "gpsCapturedShort": "GPS siap",
+      "gpsPendingShort": "Tanpa GPS",
+      "readinessSummary": "{store} · {sales} · {photos, plural, other {# foto}} · {gps}"
     },
     "gps": {
       "near": "GPS terkonfirmasi dekat toko",
+      "newOutletGps": "Koordinat toko baru disimpan dari GPS perangkat Anda",
       "far": "GPS jauh dari toko",
       "farDistance": "GPS tercatat {meters} m dari toko",
       "weak": "Akurasi GPS terlalu rendah untuk verifikasi jarak",
@@ -127,87 +153,16 @@
       "newVisit": "Kunjungan baru",
       "home": "Beranda"
     },
-    "visits": {
-      "title": "Kunjungan & peta",
-      "count": "{count, plural, other {# kunjungan}}",
-      "filters": {
-        "city": "Kota",
-        "brand": "Merek",
-        "provider": "Layanan cicilan",
-        "noProvider": "Tanpa layanan",
-        "gps": "GPS",
-        "review": "Status tinjauan",
-        "search": "Cari toko atau mal",
-        "searchPlaceholder": "Nama toko atau mal / ITC",
-        "all": "Semua",
-        "apply": "Terapkan",
-        "reset": "Reset"
-      },
-      "empty": "Belum ada kunjungan yang sesuai filter.",
-      "salesSummary": "{total} / {installment} {unit} ({percent}%)",
-      "photoCount": "{count, plural, other {# foto}}",
-      "hasAudio": "Audio",
-      "mapLabel": "Peta kunjungan",
-      "mapPlaceholder": "Peta interaktif akan tampil di sini.",
-      "mapUnavailable": "Peta tidak tersedia di browser ini. Gunakan daftar kunjungan untuk melihat detail.",
-      "viewToggleLabel": "Mode tampilan",
-      "viewList": "Daftar",
-      "viewMap": "Peta",
-      "gps": {
-        "near": "Dekat toko",
-        "far": "Jauh dari toko",
-        "farDistance": "Jauh ({meters} m)",
-        "weak": "GPS lemah",
-        "none": "Tanpa GPS"
-      },
-      "review": {
-        "new": "Baru",
-        "verified": "Terverifikasi",
-        "flagged": "Perlu cek"
-      },
-      "drawer": {
-        "close": "Tutup detail kunjungan",
-        "openInMaps": "Buka di Google Maps",
-        "salesHeading": "Penjualan per bulan",
-        "salesTotal": "Total per bulan",
-        "salesInstallment": "Cicilan",
-        "salesShare": "Porsi cicilan",
-        "salesSource": "Sumber angka",
-        "brandsHeading": "Merek & layanan cicilan",
-        "brands": "Merek",
-        "customBrands": "Merek lainnya",
-        "multibrand": "Multibrand",
-        "yes": "Ya",
-        "no": "Tidak",
-        "providers": "Layanan cicilan",
-        "customProviders": "Layanan lainnya",
-        "none": "Tidak ada",
-        "photosHeading": "Foto",
-        "photoAlt": "Foto toko {index}",
-        "openPhoto": "Buka foto penuh {index}",
-        "audioHeading": "Rekaman suara",
-        "audioDuration": "{seconds} dtk",
-        "audioConsentYes": "Persetujuan penjual tercatat",
-        "audioConsentNo": "Persetujuan tidak tercatat",
-        "audioExternalLink": "Tautan rekaman eksternal",
-        "notesHeading": "Catatan",
-        "gpsHeading": "Verifikasi GPS",
-        "gpsStatus": "Status",
-        "gpsDistance": "Jarak ke toko",
-        "gpsAccuracy": "Akurasi",
-        "gpsCapturedAt": "Waktu GPS",
-        "gpsAgentLocation": "Koordinat agen",
-        "metersValue": "{meters} m",
-        "metaHeading": "Pengiriman",
-        "agent": "Agen",
-        "submittedAt": "Diterima server",
-        "recordedAt": "Waktu di perangkat",
-        "reviewHeading": "Status tinjauan"
-      }
+    "detail": {
+      "openInAdmin": "Buka di admin",
+      "openExternalRecording": "Buka rekaman eksternal"
     },
     "draft": {
       "restored": "Draf dipulihkan",
-      "discard": "Mulai ulang"
+      "discard": "Mulai ulang",
+      "confirmDiscard": "Hapus draf ini?",
+      "confirmYes": "Hapus",
+      "confirmCancel": "Simpan"
     },
     "network": {
       "offline": "Tidak ada koneksi — data tersimpan di ponsel ini",

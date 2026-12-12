@@ -25,6 +25,8 @@ export interface PhotoUploadItem {
 }
 
 export interface AudioUploadItem {
+  localId?: string;
+  file?: File;
   status: "uploading" | "done" | "failed";
   mediaId?: string;
   durationSec?: number;
@@ -32,18 +34,35 @@ export interface AudioUploadItem {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+export function validateAudioLinkUrl(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed) return true;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    return parsed.hostname.includes(".") || parsed.hostname === "localhost";
+  } catch {
+    return false;
+  }
+}
+
 interface MediaStepProps {
   photos: PhotoUploadItem[];
   onAddPhotos: (files: FileList) => void;
   onRetryPhoto: (localId: string) => void;
   onRemovePhoto: (localId: string) => void;
+  audioConsent: boolean;
+  onAudioConsentChange: (checked: boolean) => void;
   audio: AudioUploadItem | null;
   onAudioBlobReady: (blob: Blob, durationSec: number | null, consent: boolean) => void;
+  onRetryAudio: () => void;
   onRemoveAudio: () => void;
   audioLink: string;
   onAudioLinkChange: (value: string) => void;
+  audioLinkError?: string;
   notes: string;
   onNotesChange: (value: string) => void;
+  readinessSummary: string;
 }
 
 const PREFERRED_AUDIO_MIMES = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"] as const;
@@ -66,17 +85,21 @@ export function MediaStep({
   onAddPhotos,
   onRetryPhoto,
   onRemovePhoto,
+  audioConsent,
+  onAudioConsentChange,
   audio,
   onAudioBlobReady,
+  onRetryAudio,
   onRemoveAudio,
   audioLink,
   onAudioLinkChange,
+  audioLinkError,
   notes,
   onNotesChange,
+  readinessSummary,
 }: MediaStepProps) {
   const t = useTranslations("visit");
   const [recorderSupported, setRecorderSupported] = useState(false);
-  const [consentChecked, setConsentChecked] = useState(false);
   const [recording, setRecording] = useState(false);
   const [elapsedSec, setElapsedSec] = useState(0);
   const [recordError, setRecordError] = useState<string | null>(null);
@@ -112,7 +135,7 @@ export function MediaStep({
   }, []);
 
   const startRecording = async () => {
-    if (!consentChecked || !navigator.mediaDevices?.getUserMedia) return;
+    if (!audioConsent || !navigator.mediaDevices?.getUserMedia) return;
     setRecordError(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -234,7 +257,7 @@ export function MediaStep({
                 key={item.localId}
                 className="flex flex-col overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg"
               >
-                <div className="relative aspect-square w-full bg-fill">
+                <div className="relative aspect-[4/3] w-full bg-fill">
                   {/* biome-ignore lint/performance/noImgElement: local object URL preview before submission */}
                   <img
                     src={item.previewUrl}
@@ -248,7 +271,7 @@ export function MediaStep({
                       ? t("step3.uploading")
                       : item.status === "done"
                         ? t("step3.uploaded")
-                        : t("step3.uploadFailed")}
+                        : t("step3.savedLocally")}
                   </span>
                   <div className="flex items-center">
                     {item.status === "failed" && item.file ? (
@@ -284,9 +307,9 @@ export function MediaStep({
 
         <Checkbox
           label={t("step3.audioConsent")}
-          checked={consentChecked}
+          checked={audioConsent}
           disabled={recording}
-          onChange={(event) => setConsentChecked(event.target.checked)}
+          onChange={(event) => onAudioConsentChange(event.target.checked)}
         />
 
         {recorderSupported ? (
@@ -308,7 +331,7 @@ export function MediaStep({
                 variant="secondary"
                 size="mobile"
                 fullWidth
-                disabled={!consentChecked}
+                disabled={!audioConsent}
                 icon={<Mic className="size-5 shrink-0" aria-hidden="true" />}
                 onClick={() => void startRecording()}
               >
@@ -331,16 +354,28 @@ export function MediaStep({
                   ? t("step3.uploading")
                   : audio.status === "done"
                     ? t("step3.audioReady")
-                    : t("step3.uploadFailed")}
+                    : t("step3.savedLocally")}
               </span>
-              <button
-                type="button"
-                onClick={onRemoveAudio}
-                aria-label={t("step3.removeAudio")}
-                className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink-secondary hover:bg-fill hover:text-danger"
-              >
-                <Trash2 className="size-4" aria-hidden="true" />
-              </button>
+              <div className="flex items-center">
+                {audio.status === "failed" && audio.file ? (
+                  <button
+                    type="button"
+                    onClick={onRetryAudio}
+                    aria-label={t("step3.retryUpload")}
+                    className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-accent hover:bg-fill"
+                  >
+                    <RefreshCw className="size-4" aria-hidden="true" />
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={onRemoveAudio}
+                  aria-label={t("step3.removeAudio")}
+                  className="inline-flex size-11 cursor-pointer items-center justify-center rounded-lg text-ink-secondary hover:bg-fill hover:text-danger"
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </button>
+              </div>
             </div>
             {audioSrc ? (
               // biome-ignore lint/a11y/useMediaCaption: field voice note preview recorded by the agent
@@ -349,10 +384,12 @@ export function MediaStep({
           </div>
         ) : (
           <label
+            aria-disabled={!audioConsent}
             className={buttonClasses({
               variant: "ghost",
               size: "desktop",
               fullWidth: true,
+              className: !audioConsent ? "pointer-events-none opacity-50" : undefined,
             })}
           >
             <Upload className="size-4 shrink-0" aria-hidden="true" />
@@ -360,11 +397,12 @@ export function MediaStep({
             <input
               type="file"
               accept="audio/*"
+              disabled={!audioConsent}
               className="sr-only"
               onChange={(event) => {
                 const file = event.target.files?.[0];
-                if (file) {
-                  onAudioBlobReady(file, null, consentChecked);
+                if (file && audioConsent) {
+                  onAudioBlobReady(file, null, true);
                   event.target.value = "";
                 }
               }}
@@ -377,6 +415,7 @@ export function MediaStep({
           value={audioLink}
           onChange={(event) => onAudioLinkChange(event.target.value)}
           placeholder="https://..."
+          error={audioLinkError}
         />
       </section>
 
@@ -389,6 +428,10 @@ export function MediaStep({
           maxLength={1000}
         />
       </section>
+
+      <div className="rounded-[var(--radius-mobile-input)] border border-hairline bg-bg-grouped px-3.5 py-2.5 text-[13px] leading-[18px] text-ink-secondary">
+        {readinessSummary}
+      </div>
     </div>
   );
 }

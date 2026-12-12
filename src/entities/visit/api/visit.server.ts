@@ -177,7 +177,7 @@ export async function submitVisit(
       ? [...uniquePhotoIds, input.audioMediaId]
       : uniquePhotoIds;
     const pendingMedia = await tx
-      .select({ id: media.id, kind: media.kind })
+      .select({ id: media.id, kind: media.kind, consentLogged: media.consentLogged })
       .from(media)
       .where(
         and(
@@ -191,14 +191,20 @@ export async function submitVisit(
       return { ok: false, status: 400, error: "invalid_media" };
     }
 
-    const mediaById = new Map(pendingMedia.map((item) => [item.id, item.kind]));
+    const mediaById = new Map(pendingMedia.map((item) => [item.id, item]));
     for (const photoId of uniquePhotoIds) {
-      if (mediaById.get(photoId) !== "photo") {
+      if (mediaById.get(photoId)?.kind !== "photo") {
         return { ok: false, status: 400, error: "invalid_media" };
       }
     }
-    if (input.audioMediaId && mediaById.get(input.audioMediaId) !== "audio") {
-      return { ok: false, status: 400, error: "invalid_media" };
+    if (input.audioMediaId) {
+      const audioItem = mediaById.get(input.audioMediaId);
+      if (audioItem?.kind !== "audio") {
+        return { ok: false, status: 400, error: "invalid_media" };
+      }
+      if (!audioItem.consentLogged) {
+        return { ok: false, status: 400, error: "audio_consent_required" };
+      }
     }
 
     let distanceM: number | null = null;
@@ -293,7 +299,7 @@ export async function submitVisit(
   });
 }
 
-export async function listMyRecentVisits(userId: string, limit = 5): Promise<RecentVisitItem[]> {
+export async function listMyRecentVisits(userId: string, limit = 10): Promise<RecentVisitItem[]> {
   const db = getDb();
   const rows = await db
     .select({
@@ -303,6 +309,9 @@ export async function listMyRecentVisits(userId: string, limit = 5): Promise<Rec
       createdAt: visits.createdAt,
       gpsStatus: visits.gpsStatus,
       distanceM: visits.distanceM,
+      salesTotal: visits.salesTotal,
+      salesInstallment: visits.salesInstallment,
+      reviewStatus: visits.reviewStatus,
       photoCount: sql<number>`count(${media.id}) filter (where ${media.kind} = 'photo')::int`,
     })
     .from(visits)
@@ -317,6 +326,29 @@ export async function listMyRecentVisits(userId: string, limit = 5): Promise<Rec
     ...row,
     createdAt: row.createdAt.toISOString(),
   }));
+}
+
+export async function getAgentVisitDetail(
+  viewerId: string,
+  viewerRole: "agent" | "admin",
+  visitId: string,
+): Promise<AdminVisitDetail | null> {
+  if (!uuidSchema.safeParse(visitId).success) {
+    return null;
+  }
+
+  if (viewerRole !== "admin") {
+    const [owned] = await getDb()
+      .select({ id: visits.id })
+      .from(visits)
+      .where(and(eq(visits.id, visitId), eq(visits.agentId, viewerId)))
+      .limit(1);
+    if (!owned) {
+      return null;
+    }
+  }
+
+  return getAdminVisitDetail(visitId);
 }
 
 const uuidSchema = z.string().uuid();

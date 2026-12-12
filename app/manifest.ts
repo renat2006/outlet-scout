@@ -5,11 +5,21 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Outlet Scout",
     short_name: "Outlet Scout",
     description: "Field retail audit app for smartphone stores.",
-    start_url: "/en",
+    start_url: "/",
     display: "standalone",
     background_color: "#FFFFFF",
-    theme_color: "#2453FF",
+    theme_color: "#FFFFFF",
     icons: [
+      {
+        src: "/icons/192",
+        sizes: "192x192",
+        type: "image/png",
+      },
+      {
+        src: "/icons/512",
+        sizes: "512x512",
+        type: "image/png",
+      },
       {
         src: "/icon.svg",
         sizes: "any",
