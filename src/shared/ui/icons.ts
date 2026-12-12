@@ -33,6 +33,7 @@ import {
   Table,
   Trash2,
   TriangleAlert,
+  Upload,
   Users,
   X,
 } from "lucide-react";
@@ -72,6 +73,7 @@ export {
   Table,
   Trash2,
   TriangleAlert,
+  Upload,
   Users,
   X,
 };
