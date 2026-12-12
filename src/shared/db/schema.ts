@@ -1,6 +1,8 @@
+import { sql } from "drizzle-orm";
 import {
   bigint,
   boolean,
+  check,
   doublePrecision,
   geometry,
   index,
@@ -8,6 +10,8 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
+  real,
   smallint,
   text,
   timestamp,
@@ -30,6 +34,12 @@ export const installmentProviderTypeEnum = pgEnum("installment_provider_type", [
   "bank_card",
   "other",
 ]);
+export const installmentStatusEnum = pgEnum("installment_status", ["yes", "no", "unknown"]);
+export const salesSourceEnum = pgEnum("sales_source", ["pos", "owner", "staff", "estimate"]);
+export const gpsStatusEnum = pgEnum("gps_status", ["near", "far", "weak", "none"]);
+export const reviewStatusEnum = pgEnum("review_status", ["new", "verified", "flagged"]);
+export const mediaKindEnum = pgEnum("media_kind", ["photo", "audio"]);
+export const mediaStatusEnum = pgEnum("media_status", ["pending", "attached"]);
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -148,11 +158,107 @@ export const outlets = pgTable(
     location: geometry("location", { type: "point", mode: "xy", srid: 4326 }).notNull(),
     gmapsUrl: text("gmaps_url"),
     locationSource: text("location_source").notNull().default("seed"),
+    createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
     index("outlets_city_id_idx").on(table.cityId),
     index("outlets_location_gix").using("gist", table.location),
+  ],
+);
+
+export const visits = pgTable(
+  "visits",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    clientSubmissionId: uuid("client_submission_id").notNull().unique(),
+    outletId: uuid("outlet_id")
+      .notNull()
+      .references(() => outlets.id, { onDelete: "restrict" }),
+    cityId: uuid("city_id")
+      .notNull()
+      .references(() => cities.id, { onDelete: "restrict" }),
+    agentId: uuid("agent_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    isMultibrand: boolean("is_multibrand").notNull().default(false),
+    customBrandsText: text("custom_brands_text"),
+    salesTotal: integer("sales_total").notNull(),
+    salesInstallment: integer("sales_installment").notNull(),
+    installmentStatus: installmentStatusEnum("installment_status").notNull(),
+    salesSource: salesSourceEnum("sales_source").notNull().default("estimate"),
+    customProvidersText: text("custom_providers_text"),
+    notes: text("notes"),
+    audioLink: text("audio_link"),
+    agentLocation: geometry("agent_location", { type: "point", mode: "xy", srid: 4326 }),
+    agentAccuracyM: real("agent_accuracy_m"),
+    gpsCapturedAt: timestamp("gps_captured_at", { withTimezone: true }),
+    distanceM: integer("distance_m"),
+    gpsStatus: gpsStatusEnum("gps_status").notNull().default("none"),
+    reviewStatus: reviewStatusEnum("review_status").notNull().default("new"),
+    clientCreatedAt: timestamp("client_created_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("visits_outlet_id_idx").on(table.outletId),
+    index("visits_city_id_idx").on(table.cityId),
+    index("visits_agent_id_idx").on(table.agentId),
+    index("visits_created_at_idx").on(table.createdAt.desc()),
+    check("visits_sales_total_nonneg", sql`${table.salesTotal} >= 0`),
+    check("visits_sales_installment_nonneg", sql`${table.salesInstallment} >= 0`),
+    check(
+      "visits_sales_installment_lte_total",
+      sql`${table.salesInstallment} <= ${table.salesTotal}`,
+    ),
+  ],
+);
+
+export const visitBrands = pgTable(
+  "visit_brands",
+  {
+    visitId: uuid("visit_id")
+      .notNull()
+      .references(() => visits.id, { onDelete: "cascade" }),
+    brandId: uuid("brand_id")
+      .notNull()
+      .references(() => brands.id, { onDelete: "restrict" }),
+  },
+  (table) => [primaryKey({ columns: [table.visitId, table.brandId] })],
+);
+
+export const visitProviders = pgTable(
+  "visit_providers",
+  {
+    visitId: uuid("visit_id")
+      .notNull()
+      .references(() => visits.id, { onDelete: "cascade" }),
+    providerId: uuid("provider_id")
+      .notNull()
+      .references(() => installmentProviders.id, { onDelete: "restrict" }),
+  },
+  (table) => [primaryKey({ columns: [table.visitId, table.providerId] })],
+);
+
+export const media = pgTable(
+  "media",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    kind: mediaKindEnum("kind").notNull(),
+    status: mediaStatusEnum("status").notNull().default("pending"),
+    storagePath: text("storage_path").notNull(),
+    mimeType: text("mime_type").notNull(),
+    sizeBytes: integer("size_bytes").notNull(),
+    durationSec: real("duration_sec"),
+    visitId: uuid("visit_id").references(() => visits.id, { onDelete: "cascade" }),
+    uploadedBy: uuid("uploaded_by")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    consentLogged: boolean("consent_logged").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("media_visit_id_idx").on(table.visitId),
+    index("media_uploaded_by_idx").on(table.uploadedBy),
   ],
 );

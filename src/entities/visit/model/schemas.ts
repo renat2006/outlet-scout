@@ -1,0 +1,90 @@
+import { z } from "zod";
+
+const optionalTrimmed = (max: number) =>
+  z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().max(max).optional(),
+  );
+
+const optionalHttpUrl = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+  z
+    .string()
+    .trim()
+    .max(500)
+    .url()
+    .refine((value) => value.startsWith("https://") || value.startsWith("http://"), {
+      message: "URL must use http or https",
+    })
+    .optional(),
+);
+
+const existingOutletSchema = z.object({
+  existingOutletId: z.string().uuid(),
+});
+
+const newOutletSchema = z.object({
+  new: z.object({
+    cityId: z.string().uuid(),
+    storeName: z.string().trim().min(1).max(120),
+    mallName: optionalTrimmed(120),
+    floor: optionalTrimmed(40),
+    unitNo: optionalTrimmed(40),
+    lat: z.number().finite().min(-90).max(90),
+    lng: z.number().finite().min(-180).max(180),
+    gmapsUrl: optionalHttpUrl,
+    locationSource: z.enum(["agent_gmaps", "agent_gps", "agent_manual"]),
+  }),
+});
+
+export const visitSubmissionSchema = z
+  .object({
+    clientSubmissionId: z.string().uuid(),
+    clientCreatedAt: z.string().datetime(),
+    outlet: z.union([existingOutletSchema, newOutletSchema]),
+    brandSlugs: z.array(z.string().trim().min(1).max(60)).max(50),
+    customBrandsText: optionalTrimmed(200),
+    isMultibrand: z.boolean(),
+    salesTotal: z.number().int().min(0).max(1_000_000),
+    salesInstallment: z.number().int().min(0).max(1_000_000),
+    salesSource: z.enum(["pos", "owner", "staff", "estimate"]),
+    providerSlugs: z.array(z.string().trim().min(1).max(60)).max(50).default([]),
+    customProvidersText: optionalTrimmed(200),
+    notes: optionalTrimmed(1000),
+    photoMediaIds: z.array(z.string().uuid()).min(1).max(10),
+    audioMediaId: z.string().uuid().optional(),
+    audioLink: optionalHttpUrl,
+    agentLat: z.number().finite().min(-90).max(90).optional(),
+    agentLng: z.number().finite().min(-180).max(180).optional(),
+    agentAccuracyM: z.number().finite().min(0).max(100_000).optional(),
+    gpsCapturedAt: z.string().datetime().optional(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.salesInstallment > data.salesTotal) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Installment sales cannot exceed total sales",
+        path: ["salesInstallment"],
+      });
+    }
+
+    if (data.brandSlugs.length === 0 && !data.customBrandsText) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Select at least one brand or enter a custom brand",
+        path: ["brandSlugs"],
+      });
+    }
+
+    const hasLat = data.agentLat !== undefined;
+    const hasLng = data.agentLng !== undefined;
+    if (hasLat !== hasLng) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Both GPS coordinates must be provided together",
+        path: ["agentLat"],
+      });
+    }
+  });
+
+export type VisitSubmissionInput = z.infer<typeof visitSubmissionSchema>;

@@ -1,7 +1,7 @@
 import "server-only";
-import { asc, desc, eq, sql } from "drizzle-orm";
-import { cities, countries, getDb, outlets } from "@/shared/db";
-import type { CitySummary, CountrySummary } from "../model/types";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
+import { brands, cities, countries, getDb, installmentProviders, outlets } from "@/shared/db";
+import type { AgentCityOption, CitySummary, CountryCatalog, CountrySummary } from "../model/types";
 
 export async function listCountriesWithCityCounts(): Promise<CountrySummary[]> {
   const db = getDb();
@@ -59,4 +59,59 @@ export async function listCitiesWithOutletCounts(countryId: string): Promise<Cit
     ...row,
     archivedAt: row.archivedAt ? row.archivedAt.toISOString() : null,
   }));
+}
+
+export async function listAgentCities(): Promise<AgentCityOption[]> {
+  const db = getDb();
+  return db
+    .select({
+      id: cities.id,
+      slug: cities.slug,
+      nameI18n: cities.nameI18n,
+      countryId: countries.id,
+      countryIso: countries.isoCode,
+      countryNameI18n: countries.nameI18n,
+      centerLat: cities.centerLat,
+      centerLng: cities.centerLng,
+      defaultZoom: cities.defaultZoom,
+    })
+    .from(cities)
+    .innerJoin(countries, eq(cities.countryId, countries.id))
+    .where(
+      and(
+        eq(cities.isActive, true),
+        isNull(cities.archivedAt),
+        eq(countries.isActive, true),
+        isNull(countries.archivedAt),
+      ),
+    )
+    .orderBy(asc(countries.isoCode), asc(cities.slug));
+}
+
+export async function listCatalogForCountry(countryId: string): Promise<CountryCatalog> {
+  const db = getDb();
+  const [brandRows, providerRows] = await Promise.all([
+    db
+      .select({ id: brands.id, slug: brands.slug, name: brands.name })
+      .from(brands)
+      .where(eq(brands.isActive, true))
+      .orderBy(asc(brands.sortOrder), asc(brands.name)),
+    db
+      .select({
+        id: installmentProviders.id,
+        slug: installmentProviders.slug,
+        name: installmentProviders.name,
+        type: installmentProviders.type,
+      })
+      .from(installmentProviders)
+      .where(
+        and(eq(installmentProviders.countryId, countryId), eq(installmentProviders.isActive, true)),
+      )
+      .orderBy(asc(installmentProviders.sortOrder), asc(installmentProviders.name)),
+  ]);
+
+  return {
+    brands: brandRows,
+    providers: providerRows,
+  };
 }

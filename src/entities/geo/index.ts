@@ -1,4 +1,9 @@
-export { listCitiesWithOutletCounts, listCountriesWithCityCounts } from "./api/geo.server";
+export {
+  listAgentCities,
+  listCatalogForCountry,
+  listCitiesWithOutletCounts,
+  listCountriesWithCityCounts,
+} from "./api/geo.server";
 export {
   buildNameI18n,
   type CityInput,
@@ -8,4 +13,12 @@ export {
   localizedName,
   slugifyCityName,
 } from "./model/schemas";
-export type { CitySummary, CountrySummary } from "./model/types";
+export type {
+  AgentCityOption,
+  BrandOption,
+  CitySummary,
+  CountryCatalog,
+  CountrySummary,
+  ProviderCategory,
+  ProviderOption,
+} from "./model/types";

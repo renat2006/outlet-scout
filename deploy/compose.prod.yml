@@ -37,6 +37,8 @@ services:
         condition: service_healthy
     ports:
       - "127.0.0.1:${APP_PORT:?APP_PORT must be set}:3000"
+    volumes:
+      - media:/app/data/media
     env_file:
       - ./shared/.env
     healthcheck:
@@ -60,3 +62,4 @@ services:
 
 volumes:
   pgdata: {}
+  media: {}

@@ -9,6 +9,7 @@ const optionalNonEmpty = z.preprocess(
 
 const serverEnvSchema = z.object({
   DATABASE_URL: optionalNonEmpty,
+  MEDIA_DIR: optionalNonEmpty,
   TELEGRAM_BOT_TOKEN: optionalNonEmpty,
   TELEGRAM_BOT_USERNAME: optionalNonEmpty,
   ADMIN_TELEGRAM_IDS: z.string().optional(),
@@ -20,6 +21,7 @@ const serverEnvSchema = z.object({
 
 export interface ServerEnv {
   DATABASE_URL?: string;
+  MEDIA_DIR?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_BOT_USERNAME?: string;
   ADMIN_TELEGRAM_IDS: Set<string>;
@@ -33,6 +35,7 @@ export function getServerEnv(): ServerEnv {
 
   const parsed = serverEnvSchema.parse({
     DATABASE_URL: process.env.DATABASE_URL,
+    MEDIA_DIR: process.env.MEDIA_DIR,
     TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN,
     TELEGRAM_BOT_USERNAME: process.env.TELEGRAM_BOT_USERNAME,
     ADMIN_TELEGRAM_IDS: process.env.ADMIN_TELEGRAM_IDS,
@@ -41,6 +44,7 @@ export function getServerEnv(): ServerEnv {
 
   cachedEnv = {
     DATABASE_URL: parsed.DATABASE_URL,
+    MEDIA_DIR: parsed.MEDIA_DIR,
     TELEGRAM_BOT_TOKEN: parsed.TELEGRAM_BOT_TOKEN,
     TELEGRAM_BOT_USERNAME: parsed.TELEGRAM_BOT_USERNAME,
     ADMIN_TELEGRAM_IDS: parseAdminTelegramIds(parsed.ADMIN_TELEGRAM_IDS),
