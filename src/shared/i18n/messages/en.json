@@ -15,6 +15,7 @@
     "missing": "This page completes Telegram sign-in.",
     "failed": "Could not verify Telegram sign-in.",
     "expired": "This Telegram sign-in link has expired.",
+    "blocked": "Access for this account has been disabled by an administrator.",
     "helpHint": "Return to the sign-in screen and tap Continue with Telegram.",
     "retry": "Try again"
   },
@@ -25,6 +26,7 @@
     "newVisit": "New visit",
     "openAdminVisits": "Visits & map",
     "openAdminGeo": "Countries & cities",
+    "openAdminTeam": "Team",
     "recentVisitsHeading": "Recent visits",
     "recentVisitsEmpty": "You have not logged any visits yet.",
     "recentVisitsHint": "Tap New visit to record a store, monthly sales, and at least one storefront photo.",
@@ -179,8 +181,45 @@
       "label": "Admin navigation",
       "visits": "Visits",
       "geo": "Countries & cities",
-      "team": "Team",
-      "soon": "soon"
+      "team": "Team"
+    },
+    "team": {
+      "title": "Team",
+      "subtitle": "Manage field agents and administrators signed in with Telegram.",
+      "empty": "No team members match the selected filters.",
+      "visitCount": "{count, plural, one {# visit} other {# visits}}",
+      "lastVisit": "Last visit {date}",
+      "lastLogin": "Signed in {date}",
+      "stats": {
+        "total": "Members",
+        "admins": "Active admins",
+        "agents": "Active agents",
+        "blocked": "Blocked"
+      },
+      "status": {
+        "active": "Active",
+        "blocked": "Blocked"
+      },
+      "filters": {
+        "search": "Search member",
+        "searchPlaceholder": "Name, @username, or Telegram ID",
+        "role": "Role",
+        "status": "Status",
+        "all": "All",
+        "apply": "Apply",
+        "reset": "Reset"
+      },
+      "actions": {
+        "you": "You",
+        "owner": "Owner",
+        "makeAdmin": "Make admin",
+        "makeAgent": "Make agent",
+        "block": "Block",
+        "confirmBlock": "Confirm",
+        "cancel": "Cancel",
+        "unblock": "Unblock",
+        "failed": "Could not update member"
+      }
     },
     "status": {
       "active": "Active",
@@ -235,6 +274,7 @@
       "count": "{count, plural, one {# visit} other {# visits}}",
       "filters": {
         "city": "City",
+        "agent": "Agent",
         "brand": "Brand",
         "provider": "Installment service",
         "withoutAnyInstallments": "No installments",

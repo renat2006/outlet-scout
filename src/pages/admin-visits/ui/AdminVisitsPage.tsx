@@ -27,6 +27,7 @@ interface AdminVisitsPageProps {
 function buildFilterQuery(filters: AdminVisitFilters): string {
   const params = new URLSearchParams();
   if (filters.city) params.set("city", filters.city);
+  if (filters.agent) params.set("agent", filters.agent);
   if (filters.brand) params.set("brand", filters.brand);
   if (filters.provider) params.set("provider", filters.provider);
   if (filters.noProvider) params.set("noProvider", filters.noProvider);
@@ -61,6 +62,14 @@ export function AdminVisitsPage({
     ...filterOptions.cities.map((city) => ({
       value: city.id,
       label: localizedName(city.nameI18n, locale),
+    })),
+  ];
+
+  const agentOptions = [
+    allOption,
+    ...filterOptions.agents.map((agent) => ({
+      value: agent.id,
+      label: agent.username ? `${agent.name} (@${agent.username})` : agent.name,
     })),
   ];
 
@@ -145,6 +154,7 @@ export function AdminVisitsPage({
 
   const activeDropdownCount = [
     filters.city,
+    filters.agent,
     filters.brand,
     filters.provider,
     filters.noProvider,
@@ -247,6 +257,7 @@ export function AdminVisitsPage({
           basePath={basePath}
           filters={filters}
           cityOptions={cityOptions}
+          agentOptions={agentOptions}
           brandOptions={brandOptions}
           providerOptions={providerOptions}
           excludeProviderOptions={excludeProviderOptions}
@@ -256,6 +267,7 @@ export function AdminVisitsPage({
             search: t("filters.search"),
             searchPlaceholder: t("filters.searchPlaceholder"),
             city: t("filters.city"),
+            agent: t("filters.agent"),
             brand: t("filters.brand"),
             provider: t("filters.provider"),
             noProvider: t("filters.noProvider"),

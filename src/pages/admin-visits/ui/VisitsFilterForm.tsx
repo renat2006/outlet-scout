@@ -8,6 +8,7 @@ interface VisitsFilterFormProps {
   basePath: string;
   filters: AdminVisitFilters;
   cityOptions: readonly SelectOption[];
+  agentOptions: readonly SelectOption[];
   brandOptions: readonly SelectOption[];
   providerOptions: readonly SelectOption[];
   excludeProviderOptions: readonly SelectOption[];
@@ -17,6 +18,7 @@ interface VisitsFilterFormProps {
     search: string;
     searchPlaceholder: string;
     city: string;
+    agent: string;
     brand: string;
     provider: string;
     noProvider: string;
@@ -34,6 +36,7 @@ export function VisitsFilterForm({
   basePath,
   filters,
   cityOptions,
+  agentOptions,
   brandOptions,
   providerOptions,
   excludeProviderOptions,
@@ -43,6 +46,7 @@ export function VisitsFilterForm({
 }: VisitsFilterFormProps) {
   const activeDropdownCount = [
     filters.city,
+    filters.agent,
     filters.brand,
     filters.provider,
     filters.noProvider,
@@ -96,13 +100,19 @@ export function VisitsFilterForm({
       <div
         className={`${
           mobileOpen ? "grid" : "hidden"
-        } grid-cols-1 gap-3 border-t border-hairline pt-3 sm:grid sm:grid-cols-2 lg:grid-cols-6`}
+        } grid-cols-1 gap-3 border-t border-hairline pt-3 sm:grid sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7`}
       >
         <Select
           name="city"
           label={labels.city}
           defaultValue={filters.city ?? ""}
           options={cityOptions}
+        />
+        <Select
+          name="agent"
+          label={labels.agent}
+          defaultValue={filters.agent ?? ""}
+          options={agentOptions}
         />
         <Select
           name="brand"

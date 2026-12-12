@@ -93,6 +93,14 @@ export function HomePage({ user, locale, recentVisits }: HomePageProps) {
                 >
                   {t("openAdminGeo")}
                 </ButtonLink>
+                <ButtonLink
+                  href={`/${locale}/admin/team`}
+                  variant="secondary"
+                  size="mobile"
+                  fullWidth
+                >
+                  {t("openAdminTeam")}
+                </ButtonLink>
               </>
             ) : null}
           </div>

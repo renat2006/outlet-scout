@@ -8,7 +8,7 @@ import { ChevronDown, Globe, MapIcon, Store, Users } from "@/shared/ui";
 
 interface AdminSidebarProps {
   locale: string;
-  active: "visits" | "geo";
+  active: "visits" | "geo" | "team";
   fullName: string;
   roleLabel: string;
   languageLabel: string;
@@ -18,7 +18,6 @@ interface AdminSidebarProps {
     visits: string;
     geo: string;
     team: string;
-    soon: string;
   };
 }
 
@@ -93,16 +92,18 @@ export function AdminSidebar({
             {navLabels.geo}
           </Link>
 
-          <span
-            aria-disabled="true"
-            className="hidden min-h-[44px] items-center justify-between gap-2 rounded-[var(--radius-desktop-control)] px-3 text-sm text-ink-secondary opacity-70 sm:inline-flex"
+          <Link
+            href={`/${locale}/admin/team`}
+            aria-current={active === "team" ? "page" : undefined}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-desktop-control)] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${
+              active === "team"
+                ? "bg-accent-soft text-accent"
+                : "text-ink-secondary hover:bg-fill hover:text-ink"
+            }`}
           >
-            <span className="inline-flex items-center gap-2">
-              <Users className="size-4 shrink-0" aria-hidden="true" />
-              {navLabels.team}
-            </span>
-            <span className="text-xs text-ink-secondary">{navLabels.soon}</span>
-          </span>
+            <Users className="size-4 shrink-0" aria-hidden="true" />
+            {navLabels.team}
+          </Link>
         </nav>
       </div>
 

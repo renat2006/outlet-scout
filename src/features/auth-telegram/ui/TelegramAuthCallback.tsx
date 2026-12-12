@@ -7,7 +7,7 @@ import { ButtonLink, RefreshCw, TriangleAlert } from "@/shared/ui";
 import { decodeTelegramAuthResult } from "../lib/decode-auth-result";
 import { sanitizeNextPath } from "../lib/safe-next-path";
 
-type CallbackState = "verifying" | "missing" | "failed" | "expired";
+type CallbackState = "verifying" | "missing" | "failed" | "expired" | "blocked";
 
 export function TelegramAuthCallback() {
   const t = useTranslations("authCallback");
@@ -60,7 +60,9 @@ export function TelegramAuthCallback() {
           return;
         }
         const data = (await response.json().catch(() => null)) as { error?: string } | null;
-        setState(data?.error === "expired" ? "expired" : "failed");
+        setState(
+          data?.error === "blocked" ? "blocked" : data?.error === "expired" ? "expired" : "failed",
+        );
       })
       .catch(() => {
         if (!cancelled) {
@@ -85,11 +87,13 @@ export function TelegramAuthCallback() {
           <TriangleAlert className="size-8 text-danger" aria-hidden="true" />
           <div className="flex flex-col gap-1.5">
             <h1 className="text-[20px] leading-7 font-semibold text-ink">
-              {state === "expired"
-                ? t("expired")
-                : state === "missing"
-                  ? t("missing")
-                  : t("failed")}
+              {state === "blocked"
+                ? t("blocked")
+                : state === "expired"
+                  ? t("expired")
+                  : state === "missing"
+                    ? t("missing")
+                    : t("failed")}
             </h1>
             <p className="text-sm leading-5 text-ink-secondary">{t("helpHint")}</p>
           </div>
