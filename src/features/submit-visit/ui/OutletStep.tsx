@@ -5,9 +5,19 @@ import { useMemo, useState } from "react";
 import type { AgentCityOption } from "@/entities/geo";
 import type { OutletListItem } from "@/entities/outlet";
 import { parseGoogleMapsCoordinates } from "@/shared/lib";
-import { Button, ExternalLink, LocateFixed, Search, Select, TextField } from "@/shared/ui";
+import {
+  Button,
+  ExternalLink,
+  LocateFixed,
+  Plus,
+  RefreshCw,
+  Search,
+  Segmented,
+  Select,
+  TextField,
+} from "@/shared/ui";
 import { haversineMeters } from "../lib/haversine";
-import type { GpsFix } from "../lib/use-gps-warmup";
+import type { GpsWarmupState } from "../lib/use-gps-warmup";
 
 export interface NewOutletDraft {
   storeName: string;
@@ -33,7 +43,7 @@ interface OutletStepProps {
   onSelectOutlet: (id: string) => void;
   newOutlet: NewOutletDraft;
   onNewOutletChange: (next: NewOutletDraft) => void;
-  gpsFix: GpsFix | null;
+  gpsState: GpsWarmupState;
 }
 
 function resolveLocalizedCityName(city: AgentCityOption, locale: string): string {
@@ -55,13 +65,15 @@ export function OutletStep({
   onSelectOutlet,
   newOutlet,
   onNewOutletChange,
-  gpsFix,
+  gpsState,
 }: OutletStepProps) {
   const t = useTranslations("visit");
   const [query, setQuery] = useState("");
   const [mapsInput, setMapsInput] = useState(newOutlet.gmapsUrl);
   const [mapsError, setMapsError] = useState<string | undefined>(undefined);
   const [resolvingLink, setResolvingLink] = useState(false);
+
+  const gpsFix = gpsState.fix;
 
   const cityOptions = useMemo(
     () =>
@@ -72,9 +84,18 @@ export function OutletStep({
     [cities, locale],
   );
 
-  const sortedOutlets = useMemo(() => {
+  const modeOptions = useMemo(
+    () =>
+      [
+        { value: "existing", label: t("step1.modeExisting") },
+        { value: "new", label: t("step1.modeNew") },
+      ] as const,
+    [t],
+  );
+
+  const { visibleOutlets, hasDirectSearchMatch } = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const filtered = q
+    const matched = q
       ? outlets.filter(
           (item) =>
             item.storeName.toLowerCase().includes(q) ||
@@ -82,20 +103,43 @@ export function OutletStep({
         )
       : outlets;
 
-    return filtered
+    // Keep any already-selected store visible at the top even if the search query changes,
+    // so an agent never proceeds with a hidden selection.
+    const selectedOutsideSearch =
+      q && selectedOutletId && !matched.some((item) => item.id === selectedOutletId)
+        ? outlets.find((item) => item.id === selectedOutletId)
+        : undefined;
+
+    const combined = selectedOutsideSearch ? [selectedOutsideSearch, ...matched] : matched;
+
+    const sorted = combined
       .map((item) => ({
         outlet: item,
+        pinned: selectedOutsideSearch?.id === item.id,
         distanceM: gpsFix ? haversineMeters(gpsFix, { lat: item.lat, lng: item.lng }) : null,
       }))
       .sort((a, b) => {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
         if (a.distanceM !== null && b.distanceM !== null) return a.distanceM - b.distanceM;
         return a.outlet.storeName.localeCompare(b.outlet.storeName);
       });
-  }, [outlets, query, gpsFix]);
+
+    return { visibleOutlets: sorted, hasDirectSearchMatch: matched.length > 0 };
+  }, [outlets, query, gpsFix, selectedOutletId]);
 
   const formatDistance = (meters: number): string => {
     if (meters < 1000) return t("step1.distanceMeters", { meters });
     return t("step1.distanceKm", { km: (meters / 1000).toFixed(1) });
+  };
+
+  const clearMapsCoordinates = () => {
+    onNewOutletChange({
+      ...newOutlet,
+      lat: "",
+      lng: "",
+      gmapsUrl: "",
+      locationSource: "agent_manual",
+    });
   };
 
   const applyMapsInput = async (rawValue: string) => {
@@ -103,6 +147,9 @@ export function OutletStep({
     const trimmed = rawValue.trim();
     if (!trimmed) {
       setMapsError(undefined);
+      if (newOutlet.locationSource === "agent_gmaps") {
+        clearMapsCoordinates();
+      }
       return;
     }
 
@@ -113,11 +160,14 @@ export function OutletStep({
         ...newOutlet,
         lat: String(local.lat),
         lng: String(local.lng),
-        gmapsUrl: trimmed.startsWith("http") ? trimmed : newOutlet.gmapsUrl,
+        gmapsUrl: trimmed.startsWith("http") ? trimmed : "",
         locationSource: "agent_gmaps",
       });
       return;
     }
+
+    // Invalidate any stale coordinates immediately while resolving or when invalid.
+    clearMapsCoordinates();
 
     if (trimmed.startsWith("https://")) {
       setResolvingLink(true);
@@ -157,17 +207,31 @@ export function OutletStep({
   const handleUseMyLocation = () => {
     if (!gpsFix) return;
     setMapsError(undefined);
+    setMapsInput("");
     onNewOutletChange({
       ...newOutlet,
       lat: gpsFix.lat.toFixed(6),
       lng: gpsFix.lng.toFixed(6),
+      gmapsUrl: "",
       locationSource: "agent_gps",
     });
+  };
+
+  const switchToNewWithPrefill = (prefillName?: string) => {
+    onModeChange("new");
+    if (prefillName && !newOutlet.storeName.trim()) {
+      onNewOutletChange({
+        ...newOutlet,
+        storeName: prefillName.trim(),
+      });
+    }
   };
 
   const parsedLat = newOutlet.lat.trim() === "" ? Number.NaN : Number(newOutlet.lat);
   const parsedLng = newOutlet.lng.trim() === "" ? Number.NaN : Number(newOutlet.lng);
   const mapPreviewHref =
+    !mapsError &&
+    !resolvingLink &&
     Number.isFinite(parsedLat) &&
     Number.isFinite(parsedLng) &&
     parsedLat >= -90 &&
@@ -178,7 +242,7 @@ export function OutletStep({
       : null;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       {cities.length > 1 ? (
         <Select
           label={t("step1.cityLabel")}
@@ -189,95 +253,106 @@ export function OutletStep({
         />
       ) : null}
 
-      <fieldset className="flex flex-col gap-3 border-0 p-0">
-        <legend className="mb-1 text-[13px] leading-[18px] font-medium text-ink-secondary">
-          {t("step1.chooseOutlet")}
-        </legend>
+      {outlets.length > 0 ? (
+        <Segmented
+          legend={t("step1.chooseOutlet")}
+          options={modeOptions}
+          value={mode}
+          onChange={onModeChange}
+        />
+      ) : null}
 
-        <div className="relative">
-          <TextField
-            label={t("step1.searchLabel")}
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t("step1.searchPlaceholder")}
-            className="pl-10"
-          />
-          <Search
-            className="pointer-events-none absolute bottom-4 left-3.5 size-4 text-ink-secondary"
-            aria-hidden="true"
-          />
-        </div>
+      {mode === "existing" ? (
+        <fieldset className="flex flex-col gap-3 border-0 p-0">
+          <legend className="sr-only">{t("step1.chooseOutlet")}</legend>
 
-        <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-[var(--radius-mobile-card)] border border-hairline bg-bg">
-          {sortedOutlets.map(({ outlet, distanceM }) => {
-            const checked = mode === "existing" && selectedOutletId === outlet.id;
-            const subtitle = [
-              outlet.mallName,
-              [outlet.floor, outlet.unitNo].filter(Boolean).join(" · ") || null,
-            ]
-              .filter(Boolean)
-              .join(" · ");
+          <div className="relative">
+            <TextField
+              label={t("step1.searchLabel")}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("step1.searchPlaceholder")}
+              className="pl-10"
+            />
+            <Search
+              className="pointer-events-none absolute bottom-4 left-3.5 size-4 text-ink-secondary"
+              aria-hidden="true"
+            />
+          </div>
 
-            return (
-              <label
-                key={outlet.id}
-                className={`flex min-h-[60px] cursor-pointer items-center justify-between gap-3 px-4 py-3 transition-colors ${
-                  checked ? "bg-accent-soft" : "hover:bg-fill"
-                }`}
+          {!hasDirectSearchMatch && query.trim().length > 0 ? (
+            <div className="flex flex-col gap-3 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg-grouped p-4">
+              <p className="text-sm text-ink-secondary">{t("step1.noSearchMatches")}</p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="desktop"
+                icon={<Plus className="size-4 shrink-0" aria-hidden="true" />}
+                onClick={() => switchToNewWithPrefill(query)}
               >
-                <span className="flex min-w-0 items-start gap-3">
-                  <input
-                    type="radio"
-                    name="outlet-selection"
-                    value={outlet.id}
-                    checked={checked}
-                    onChange={() => {
-                      onModeChange("existing");
-                      onSelectOutlet(outlet.id);
-                    }}
-                    className="mt-1 size-4 shrink-0 accent-accent"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-[15px] leading-5 font-medium text-ink">
-                      {outlet.storeName}
+                {t("step1.createFromQuery", { name: query.trim() })}
+              </Button>
+            </div>
+          ) : null}
+
+          {visibleOutlets.length > 0 ? (
+            <div className="flex flex-col divide-y divide-hairline overflow-hidden rounded-[var(--radius-mobile-card)] border border-hairline bg-bg">
+              {visibleOutlets.map(({ outlet, distanceM, pinned }) => {
+                const checked = selectedOutletId === outlet.id;
+                const subtitle = [
+                  outlet.mallName,
+                  [outlet.floor, outlet.unitNo].filter(Boolean).join(" · ") || null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+
+                return (
+                  <label
+                    key={outlet.id}
+                    className={`flex min-h-[60px] cursor-pointer items-center justify-between gap-3 px-4 py-3 transition-colors ${
+                      checked ? "bg-accent-soft" : "hover:bg-fill"
+                    }`}
+                  >
+                    <span className="flex min-w-0 items-start gap-3">
+                      <input
+                        type="radio"
+                        name="outlet-selection"
+                        value={outlet.id}
+                        checked={checked}
+                        onChange={() => {
+                          onModeChange("existing");
+                          onSelectOutlet(outlet.id);
+                        }}
+                        className="mt-1 size-4 shrink-0 accent-accent"
+                      />
+                      <span className="min-w-0">
+                        <span className="block text-[15px] leading-5 font-medium text-ink">
+                          {outlet.storeName}
+                        </span>
+                        {subtitle ? (
+                          <span className="block text-[13px] leading-[18px] text-ink-secondary">
+                            {subtitle}
+                          </span>
+                        ) : null}
+                        {pinned ? (
+                          <span className="block text-xs font-medium text-accent">
+                            {t("step1.selectedPinnedHint")}
+                          </span>
+                        ) : null}
+                      </span>
                     </span>
-                    {subtitle ? (
-                      <span className="block text-[13px] leading-[18px] text-ink-secondary">
-                        {subtitle}
+                    {distanceM !== null ? (
+                      <span className="shrink-0 text-[13px] font-medium text-ink-secondary">
+                        {formatDistance(distanceM)}
                       </span>
                     ) : null}
-                  </span>
-                </span>
-                {distanceM !== null ? (
-                  <span className="shrink-0 text-[13px] font-medium text-ink-secondary">
-                    {formatDistance(distanceM)}
-                  </span>
-                ) : null}
-              </label>
-            );
-          })}
-
-          <label
-            className={`flex min-h-[56px] cursor-pointer items-center gap-3 px-4 py-3 transition-colors ${
-              mode === "new" ? "bg-accent-soft" : "hover:bg-fill"
-            }`}
-          >
-            <input
-              type="radio"
-              name="outlet-selection"
-              value="__new__"
-              checked={mode === "new"}
-              onChange={() => onModeChange("new")}
-              className="size-4 shrink-0 accent-accent"
-            />
-            <span className="text-[15px] leading-5 font-medium text-accent">
-              {t("step1.addNewOutlet")}
-            </span>
-          </label>
-        </div>
-      </fieldset>
-
-      {mode === "new" ? (
+                  </label>
+                );
+              })}
+            </div>
+          ) : null}
+        </fieldset>
+      ) : (
         <div className="flex flex-col gap-4 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4">
           <TextField
             label={t("step1.storeNameLabel")}
@@ -316,17 +391,46 @@ export function OutletStep({
             error={mapsError}
           />
 
-          <Button
-            type="button"
-            variant="secondary"
-            size="mobile"
-            fullWidth
-            disabled={!gpsFix}
-            icon={<LocateFixed className="size-5 shrink-0" aria-hidden="true" />}
-            onClick={handleUseMyLocation}
-          >
-            {gpsFix ? t("step1.useMyLocation") : t("step1.gpsUnavailable")}
-          </Button>
+          {gpsFix ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="mobile"
+              fullWidth
+              icon={<LocateFixed className="size-5 shrink-0" aria-hidden="true" />}
+              onClick={handleUseMyLocation}
+            >
+              {t("step1.useMyLocation")}
+            </Button>
+          ) : gpsState.status === "loading" ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="mobile"
+              fullWidth
+              disabled
+              icon={<LocateFixed className="size-5 shrink-0" aria-hidden="true" />}
+            >
+              {t("step1.gpsUnavailable")}
+            </Button>
+          ) : (
+            <div className="flex flex-col gap-2 rounded-[var(--radius-mobile-input)] border border-hairline bg-bg-grouped p-3">
+              <p className="text-[13px] leading-[18px] text-ink-secondary">
+                {gpsState.status === "denied"
+                  ? t("step1.gpsDeniedHint")
+                  : t("step1.gpsTimeoutHint")}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="desktop"
+                icon={<RefreshCw className="size-4 shrink-0" aria-hidden="true" />}
+                onClick={gpsState.retry}
+              >
+                {t("step1.retryGps")}
+              </Button>
+            </div>
+          )}
 
           {mapPreviewHref ? (
             <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -345,7 +449,7 @@ export function OutletStep({
             </div>
           ) : null}
         </div>
-      ) : null}
+      )}
     </div>
   );
 }

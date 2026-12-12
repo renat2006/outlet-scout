@@ -7,6 +7,17 @@ import { Chip, NumberField, Segmented, Switch, TextField } from "@/shared/ui";
 
 export type SalesSource = "pos" | "owner" | "staff" | "estimate";
 
+const MAX_MONTHLY_SALES = 100_000;
+const NON_NEGATIVE_INT_RE = /^\d+$/;
+
+export function parseSalesInteger(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed || !NON_NEGATIVE_INT_RE.test(trimmed)) return null;
+  const num = Number(trimmed);
+  if (!Number.isSafeInteger(num) || num < 0 || num > MAX_MONTHLY_SALES) return null;
+  return num;
+}
+
 interface SalesStepProps {
   brands: BrandOption[];
   providers: ProviderOption[];
@@ -15,6 +26,7 @@ interface SalesStepProps {
   customBrandsText: string;
   onCustomBrandsChange: (value: string) => void;
   isMultibrand: boolean;
+  multibrandLocked: boolean;
   onMultibrandChange: (checked: boolean) => void;
   salesTotal: string;
   onSalesTotalChange: (value: string) => void;
@@ -36,10 +48,6 @@ const PROVIDER_ORDER: readonly ProviderCategory[] = [
   "other",
 ];
 
-function digitsOnly(value: string): string {
-  return value.replace(/[^0-9]/g, "");
-}
-
 export function SalesStep({
   brands,
   providers,
@@ -48,6 +56,7 @@ export function SalesStep({
   customBrandsText,
   onCustomBrandsChange,
   isMultibrand,
+  multibrandLocked,
   onMultibrandChange,
   salesTotal,
   onSalesTotalChange,
@@ -62,19 +71,23 @@ export function SalesStep({
 }: SalesStepProps) {
   const t = useTranslations("visit");
 
-  const totalNum = salesTotal.trim() === "" ? Number.NaN : Number(salesTotal);
-  const installmentNum = salesInstallment.trim() === "" ? Number.NaN : Number(salesInstallment);
+  const parsedTotal = parseSalesInteger(salesTotal);
+  const parsedInstallment = parseSalesInteger(salesInstallment);
+
+  const totalFormatInvalid = salesTotal.trim() !== "" && parsedTotal === null;
+  const installmentFormatInvalid = salesInstallment.trim() !== "" && parsedInstallment === null;
   const installmentExceedsTotal =
-    Number.isFinite(totalNum) && Number.isFinite(installmentNum) && installmentNum > totalNum;
+    parsedTotal !== null && parsedInstallment !== null && parsedInstallment > parsedTotal;
 
   const sharePercent =
-    Number.isFinite(totalNum) &&
-    Number.isFinite(installmentNum) &&
-    totalNum > 0 &&
-    installmentNum >= 0 &&
-    installmentNum <= totalNum
-      ? Math.round((installmentNum / totalNum) * 100)
+    parsedTotal !== null &&
+    parsedInstallment !== null &&
+    parsedTotal > 0 &&
+    parsedInstallment <= parsedTotal
+      ? Math.round((parsedInstallment / parsedTotal) * 100)
       : null;
+
+  const zeroSales = parsedTotal === 0 && parsedInstallment === 0;
 
   const groupedProviders = useMemo(() => {
     const map = new Map<ProviderCategory, ProviderOption[]>();
@@ -122,7 +135,9 @@ export function SalesStep({
         />
         <Switch
           label={t("step2.multibrandLabel")}
-          checked={isMultibrand}
+          description={multibrandLocked ? t("step2.multibrandLockedHint") : undefined}
+          checked={multibrandLocked ? true : isMultibrand}
+          disabled={multibrandLocked}
           onChange={(event) => onMultibrandChange(event.target.checked)}
         />
       </section>
@@ -134,17 +149,26 @@ export function SalesStep({
             label={t("step2.salesTotalLabel")}
             unit={t("step2.pcsUnit")}
             value={salesTotal}
-            onChange={(event) => onSalesTotalChange(digitsOnly(event.target.value))}
+            maxLength={8}
+            onChange={(event) => onSalesTotalChange(event.target.value)}
             placeholder="120"
+            error={totalFormatInvalid ? t("step2.invalidInteger") : undefined}
             required
           />
           <NumberField
             label={t("step2.salesInstallmentLabel")}
             unit={t("step2.pcsUnit")}
             value={salesInstallment}
-            onChange={(event) => onSalesInstallmentChange(digitsOnly(event.target.value))}
+            maxLength={8}
+            onChange={(event) => onSalesInstallmentChange(event.target.value)}
             placeholder="50"
-            error={installmentExceedsTotal ? t("step2.installmentExceedsTotal") : undefined}
+            error={
+              installmentFormatInvalid
+                ? t("step2.invalidInteger")
+                : installmentExceedsTotal
+                  ? t("step2.installmentExceedsTotal")
+                  : undefined
+            }
             required
           />
         </div>
@@ -153,6 +177,8 @@ export function SalesStep({
           <p className="text-sm font-medium text-ink-secondary">
             {t("step2.installmentShare", { percent: sharePercent })}
           </p>
+        ) : zeroSales ? (
+          <p className="text-sm font-medium text-ink-secondary">{t("step2.zeroSalesNote")}</p>
         ) : null}
 
         <Segmented

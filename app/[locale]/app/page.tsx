@@ -15,7 +15,7 @@ export default async function AppHomeRoute({ params }: { params: Promise<{ local
     redirect(`/${locale}`);
   }
 
-  const recentVisits = await listMyRecentVisits(session.user.id, 5);
+  const recentVisits = await listMyRecentVisits(session.user.id, 10);
 
   return <HomePage user={session.user} locale={locale} recentVisits={recentVisits} />;
 }

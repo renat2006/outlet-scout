@@ -54,7 +54,7 @@ test("unauthenticated /ru/visit/new redirects to /ru", async ({ page }) => {
   await expect(page).toHaveURL(/\/ru$/);
 });
 
-test("agent completes 3-step visit wizard with GPS near Sumber Roxy and sees it on Home", async ({
+test("agent completes 3-step visit wizard, validates integer sales, and opens own visit detail from Home", async ({
   context,
   page,
   isMobile,
@@ -84,6 +84,12 @@ test("agent completes 3-step visit wizard with GPS near Sumber Roxy and sees it 
   await page.getByText("Samsung", { exact: true }).click();
   await page.getByText("Xiaomi", { exact: true }).click();
   await expect(page.getByRole("switch", { name: "Мультибренд" })).toBeChecked();
+  await expect(page.getByRole("switch", { name: "Мультибренд" })).toBeDisabled();
+
+  await page.getByLabel("Всего в месяц").fill("12.5");
+  await page.getByLabel("В рассрочку").fill("5");
+  await expect(page.getByText("Введите целое число от 0 до 100 000")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Далее" })).toBeDisabled();
 
   await page.getByLabel("Всего в месяц").fill("120");
   await page.getByLabel("В рассрочку").fill("50");
@@ -112,10 +118,18 @@ test("agent completes 3-step visit wizard with GPS near Sumber Roxy and sees it 
 
   await page.getByRole("link", { name: "На главную" }).click();
   await expect(page).toHaveURL(/\/ru\/app$/);
-  await expect(page.getByText("Sumber Roxy").first()).toBeVisible();
+
+  const recentLink = page.getByRole("link", { name: /Sumber Roxy/ }).first();
+  await expect(recentLink).toBeVisible();
+  await recentLink.click();
+
+  await expect(page).toHaveURL(/\/ru\/visit\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: "Sumber Roxy" })).toBeVisible();
+  await expect(page.getByText("120 шт")).toBeVisible();
+  await assertResponsiveAndA11y(page, isMobile);
 });
 
-test("draft survives reload and visit auto-sends after going back online", async ({
+test("unuploaded offline photo survives reload via IndexedDB and visit auto-sends back online", async ({
   context,
   page,
 }, testInfo) => {
@@ -133,23 +147,30 @@ test("draft survives reload and visit auto-sends after going back online", async
   await page.getByText("Samsung", { exact: true }).click();
   await page.getByLabel("Всего в месяц").fill("120");
   await page.getByLabel("В рассрочку").fill("50");
-
-  await page.reload();
-  await expect(page.getByText("Черновик восстановлен")).toBeVisible();
-  await expect(page.getByText("Шаг 2 из 3")).toBeVisible();
-  await expect(page.getByLabel("Всего в месяц")).toHaveValue("120");
-  await expect(page.getByLabel("В рассрочку")).toHaveValue("50");
-
   await page.getByRole("button", { name: "Далее" }).click();
   await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
+
+  await page.route("**/api/media", (route) => {
+    if (route.request().method() === "POST") {
+      return route.abort("internetdisconnected");
+    }
+    return route.continue();
+  });
 
   await page.getByTestId("photo-gallery-input").setInputFiles({
     name: `draft-offline-${testInfo.project.name}.jpg`,
     mimeType: "image/jpeg",
     buffer: createSampleJpegBuffer(),
   });
-  await expect(page.getByText("Загружено")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Сохранено на телефоне")).toBeVisible({ timeout: 15_000 });
 
+  await page.reload();
+  await expect(page.getByText("Черновик восстановлен")).toBeVisible();
+  await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
+  await expect(page.getByText("1 / 10")).toBeVisible();
+  await expect(page.getByText("Сохранено на телефоне")).toBeVisible({ timeout: 15_000 });
+
+  await page.unroute("**/api/media");
   await context.setOffline(true);
   await expect(page.getByText("Нет сети — данные сохранены на телефоне")).toBeVisible();
 

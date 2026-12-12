@@ -12,8 +12,10 @@
   },
   "authCallback": {
     "verifying": "Signing you in with Telegram...",
+    "missing": "This page completes Telegram sign-in.",
     "failed": "Could not verify Telegram sign-in.",
     "expired": "This Telegram sign-in link has expired.",
+    "helpHint": "Return to the sign-in screen and tap Continue with Telegram.",
     "retry": "Try again"
   },
   "home": {
@@ -25,11 +27,17 @@
     "openAdminGeo": "Countries & cities",
     "recentVisitsHeading": "Recent visits",
     "recentVisitsEmpty": "You have not logged any visits yet.",
+    "recentVisitsHint": "Tap New visit to record a store, monthly sales, and at least one storefront photo.",
     "photoCount": "{count, plural, one {# photo} other {# photos}}",
     "gpsNear": "Near store",
     "gpsFar": "Far from store",
     "gpsWeak": "Weak GPS",
     "gpsNone": "No GPS",
+    "review": {
+      "new": "New",
+      "verified": "Verified",
+      "flagged": "Flagged"
+    },
     "signOut": "Sign out"
   },
   "visit": {
@@ -43,8 +51,13 @@
       "title": "Store",
       "cityLabel": "City",
       "chooseOutlet": "Select a store or add a new one",
+      "modeExisting": "From list",
+      "modeNew": "New store",
       "searchLabel": "Search stores",
       "searchPlaceholder": "Store or mall name",
+      "noSearchMatches": "No stores in the list match this search.",
+      "createFromQuery": "Add \"{name}\" as new store",
+      "selectedPinnedHint": "Selected store",
       "distanceMeters": "~{meters} m",
       "distanceKm": "~{km} km",
       "addNewOutlet": "Add new store",
@@ -59,6 +72,9 @@
       "mapsParseFailed": "Could not extract coordinates from this link",
       "useMyLocation": "Use my location",
       "gpsUnavailable": "Waiting for GPS...",
+      "gpsDeniedHint": "Location permission is blocked. Paste a Google Maps link or allow location access in browser settings.",
+      "gpsTimeoutHint": "Could not get a GPS fix yet. Paste a Google Maps link or try again.",
+      "retryGps": "Retry GPS",
       "openInMaps": "Open in Google Maps"
     },
     "step2": {
@@ -67,12 +83,15 @@
       "otherBrandLabel": "Other brand",
       "otherBrandPlaceholder": "Optional",
       "multibrandLabel": "Multibrand store",
+      "multibrandLockedHint": "Enabled automatically when 2 or more brands are selected",
       "salesHeading": "Monthly sales",
       "salesTotalLabel": "Total per month",
       "salesInstallmentLabel": "In installments",
       "pcsUnit": "pcs",
+      "invalidInteger": "Enter a whole number from 0 to 100,000",
       "installmentExceedsTotal": "Installment sales cannot exceed total sales",
       "installmentShare": "{percent}% in installments",
+      "zeroSalesNote": "0 pcs sold per month",
       "sourceLabel": "Source of numbers",
       "source": {
         "pos": "POS",
@@ -99,6 +118,7 @@
       "photoPreviewAlt": "Store photo preview",
       "uploading": "Uploading...",
       "uploaded": "Uploaded",
+      "savedLocally": "Saved on phone",
       "uploadFailed": "Failed",
       "retryUpload": "Retry upload",
       "removePhoto": "Remove photo",
@@ -112,11 +132,17 @@
       "removeAudio": "Remove audio",
       "uploadAudioFile": "Upload audio file",
       "audioLinkLabel": "Link to recording",
+      "audioLinkInvalid": "Enter a valid http:// or https:// link",
+      "audioConsentRequired": "Confirm seller consent before attaching a recording link",
       "notesLabel": "Notes",
-      "notesPlaceholder": "Optional comment about the store"
+      "notesPlaceholder": "Optional comment about the store",
+      "gpsCapturedShort": "GPS ready",
+      "gpsPendingShort": "No GPS",
+      "readinessSummary": "{store} · {sales} · {photos, plural, one {# photo} other {# photos}} · {gps}"
     },
     "gps": {
       "near": "GPS confirmed near the store",
+      "newOutletGps": "New store coordinates saved from your current GPS",
       "far": "GPS far from the store",
       "farDistance": "GPS recorded {meters} m from the store",
       "weak": "GPS accuracy was too low to confirm proximity",
@@ -127,87 +153,16 @@
       "newVisit": "New visit",
       "home": "Home"
     },
-    "visits": {
-      "title": "Visits & map",
-      "count": "{count, plural, one {# visit} other {# visits}}",
-      "filters": {
-        "city": "City",
-        "brand": "Brand",
-        "provider": "Installment service",
-        "noProvider": "Without service",
-        "gps": "GPS",
-        "review": "Review status",
-        "search": "Search store or mall",
-        "searchPlaceholder": "Store or mall name",
-        "all": "All",
-        "apply": "Apply",
-        "reset": "Reset"
-      },
-      "empty": "No visits match the selected filters.",
-      "salesSummary": "{total} / {installment} {unit} ({percent}%)",
-      "photoCount": "{count, plural, one {# photo} other {# photos}}",
-      "hasAudio": "Audio",
-      "mapLabel": "Map of visits",
-      "mapPlaceholder": "Interactive map will appear here.",
-      "mapUnavailable": "Map is unavailable in this browser. Use the visits list to inspect all records.",
-      "viewToggleLabel": "View mode",
-      "viewList": "List",
-      "viewMap": "Map",
-      "gps": {
-        "near": "Near store",
-        "far": "Far from store",
-        "farDistance": "Far ({meters} m)",
-        "weak": "Weak GPS",
-        "none": "No GPS"
-      },
-      "review": {
-        "new": "New",
-        "verified": "Verified",
-        "flagged": "Flagged"
-      },
-      "drawer": {
-        "close": "Close visit details",
-        "openInMaps": "Open in Google Maps",
-        "salesHeading": "Monthly sales",
-        "salesTotal": "Total per month",
-        "salesInstallment": "In installments",
-        "salesShare": "Installment share",
-        "salesSource": "Source",
-        "brandsHeading": "Brands & installment services",
-        "brands": "Brands",
-        "customBrands": "Other brands",
-        "multibrand": "Multibrand",
-        "yes": "Yes",
-        "no": "No",
-        "providers": "Installment services",
-        "customProviders": "Other services",
-        "none": "None",
-        "photosHeading": "Photos",
-        "photoAlt": "Store photo {index}",
-        "openPhoto": "Open full-size photo {index}",
-        "audioHeading": "Voice note",
-        "audioDuration": "{seconds} s",
-        "audioConsentYes": "Seller consent recorded",
-        "audioConsentNo": "No consent logged",
-        "audioExternalLink": "External recording link",
-        "notesHeading": "Notes",
-        "gpsHeading": "GPS verification",
-        "gpsStatus": "Status",
-        "gpsDistance": "Distance to store",
-        "gpsAccuracy": "Accuracy",
-        "gpsCapturedAt": "Captured at",
-        "gpsAgentLocation": "Agent coordinates",
-        "metersValue": "{meters} m",
-        "metaHeading": "Submission",
-        "agent": "Agent",
-        "submittedAt": "Received",
-        "recordedAt": "Recorded on device",
-        "reviewHeading": "Review status"
-      }
+    "detail": {
+      "openInAdmin": "Open in admin",
+      "openExternalRecording": "Open external recording"
     },
     "draft": {
       "restored": "Draft restored",
-      "discard": "Start over"
+      "discard": "Start over",
+      "confirmDiscard": "Clear current draft?",
+      "confirmYes": "Clear",
+      "confirmCancel": "Keep"
     },
     "network": {
       "offline": "You're offline — your entries are saved on this phone",

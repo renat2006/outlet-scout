@@ -2,6 +2,7 @@ import { createHash, createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { buildTelegramLoginUrl } from "./build-login-url";
 import { decodeTelegramAuthResult } from "./decode-auth-result";
+import { sanitizeNextPath } from "./safe-next-path";
 import { verifyTelegramAuth } from "./verify-telegram-auth";
 
 const TEST_TOKEN = "123456:test-secret-token";
@@ -113,5 +114,25 @@ describe("buildTelegramLoginUrl", () => {
     expect(url).toBe(
       "https://oauth.telegram.org/auth?bot_id=123456&origin=https%3A%2F%2Fscout.renat.site&request_access=write&return_to=https%3A%2F%2Fscout.renat.site%2Fru%2Fauth%2Ftelegram",
     );
+  });
+
+  it("preserves a validated internal next path and rejects external URLs", () => {
+    expect(sanitizeNextPath("/ru/admin/visits?visit=11111111-2222-4333-8444-555555555555")).toEqual(
+      {
+        fullPath: "/ru/admin/visits?visit=11111111-2222-4333-8444-555555555555",
+        routerPath: "/admin/visits?visit=11111111-2222-4333-8444-555555555555",
+      },
+    );
+    expect(sanitizeNextPath("https://evil.example/phish")).toBeNull();
+    expect(sanitizeNextPath("//evil.example")).toBeNull();
+    expect(sanitizeNextPath("/ru/admin/../secret")).toBeNull();
+
+    const withNext = buildTelegramLoginUrl({
+      botToken: TEST_TOKEN,
+      appUrl: "https://scout.renat.site",
+      locale: "ru",
+      nextPath: "/ru/visit/11111111-2222-4333-8444-555555555555",
+    });
+    expect(withNext).toContain("auth%2Ftelegram%3Fnext%3D");
   });
 });

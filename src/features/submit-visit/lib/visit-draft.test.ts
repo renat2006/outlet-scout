@@ -11,6 +11,7 @@ const VALID_SUBMISSION_ID = "11111111-2222-4333-8444-555555555555";
 const VALID_CITY_ID = "22222222-3333-4444-8555-666666666666";
 const VALID_PHOTO_ID = "33333333-4444-4555-8666-777777777777";
 const VALID_AUDIO_ID = "44444444-5555-4666-8777-888888888888";
+const VALID_PENDING_ID = "66666666-7777-4888-8999-aaaaaaaaaaaa";
 
 function sampleDraft(overrides: Partial<VisitDraft> = {}): VisitDraft {
   return {
@@ -42,8 +43,11 @@ function sampleDraft(overrides: Partial<VisitDraft> = {}): VisitDraft {
     customProvidersText: "",
     notes: "Good storefront",
     audioLink: "",
+    audioConsent: true,
     photos: [{ mediaId: VALID_PHOTO_ID }],
+    pendingPhotos: [{ localId: VALID_PENDING_ID }],
     audio: { mediaId: VALID_AUDIO_ID, durationSec: 12 },
+    pendingAudio: null,
     ...overrides,
   };
 }
@@ -53,7 +57,7 @@ describe("visit-draft storage", () => {
     window.localStorage.clear();
   });
 
-  it("saves and restores a valid draft round-trip", () => {
+  it("saves and restores a valid draft round-trip including pending offline media IDs", () => {
     const draft = sampleDraft();
     saveVisitDraft(draft);
 
@@ -81,16 +85,18 @@ describe("visit-draft storage", () => {
     expect(loadVisitDraft(Date.parse("2026-12-12T02:00:00.000Z"))).toBeNull();
   });
 
-  it("filters out invalid photo and audio media IDs", () => {
+  it("filters out invalid photo, pendingPhoto, and audio IDs", () => {
     const raw = {
       ...sampleDraft(),
       photos: [{ mediaId: "not-a-uuid" }, { mediaId: VALID_PHOTO_ID }, { mediaId: "../etc" }],
+      pendingPhotos: [{ localId: "bad-local" }, { localId: VALID_PENDING_ID }],
       audio: { mediaId: "bad-audio-id", durationSec: 5 },
     };
     window.localStorage.setItem(VISIT_DRAFT_STORAGE_NAME, JSON.stringify(raw));
 
     const restored = loadVisitDraft(Date.parse("2026-12-12T02:00:00.000Z"));
     expect(restored?.photos).toEqual([{ mediaId: VALID_PHOTO_ID }]);
+    expect(restored?.pendingPhotos).toEqual([{ localId: VALID_PENDING_ID }]);
     expect(restored?.audio).toBeNull();
   });
 });

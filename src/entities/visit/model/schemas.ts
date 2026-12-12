@@ -45,8 +45,8 @@ export const visitSubmissionSchema = z
     brandSlugs: z.array(z.string().trim().min(1).max(60)).max(50),
     customBrandsText: optionalTrimmed(200),
     isMultibrand: z.boolean(),
-    salesTotal: z.number().int().min(0).max(1_000_000),
-    salesInstallment: z.number().int().min(0).max(1_000_000),
+    salesTotal: z.number().int().min(0).max(100_000),
+    salesInstallment: z.number().int().min(0).max(100_000),
     salesSource: z.enum(["pos", "owner", "staff", "estimate"]),
     providerSlugs: z.array(z.string().trim().min(1).max(60)).max(50).default([]),
     customProvidersText: optionalTrimmed(200),
@@ -54,6 +54,7 @@ export const visitSubmissionSchema = z
     photoMediaIds: z.array(z.string().uuid()).min(1).max(10),
     audioMediaId: z.string().uuid().optional(),
     audioLink: optionalHttpUrl,
+    audioConsent: z.boolean().optional(),
     agentLat: z.number().finite().min(-90).max(90).optional(),
     agentLng: z.number().finite().min(-180).max(180).optional(),
     agentAccuracyM: z.number().finite().min(0).max(100_000).optional(),
@@ -73,6 +74,38 @@ export const visitSubmissionSchema = z
         code: z.ZodIssueCode.custom,
         message: "Select at least one brand or enter a custom brand",
         path: ["brandSlugs"],
+      });
+    }
+
+    const uniqueSelectedBrands = new Set(
+      data.brandSlugs.map((slug) => slug.trim().toLowerCase()).filter(Boolean),
+    );
+    const customBrandsCount = data.customBrandsText
+      ? data.customBrandsText
+          .split(",")
+          .map((part) => part.trim())
+          .filter(Boolean).length
+      : 0;
+    if (uniqueSelectedBrands.size + customBrandsCount >= 2 && !data.isMultibrand) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Multibrand must be enabled when two or more brands are selected",
+        path: ["isMultibrand"],
+      });
+    }
+
+    if ((data.audioLink || data.audioMediaId) && data.audioConsent === false) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Seller consent is required for audio recordings",
+        path: ["audioConsent"],
+      });
+    }
+    if (data.audioLink && data.audioConsent !== true) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Seller consent is required to attach an audio link",
+        path: ["audioConsent"],
       });
     }
 

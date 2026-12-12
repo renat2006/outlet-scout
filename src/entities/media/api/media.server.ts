@@ -25,6 +25,9 @@ export async function uploadUserMedia(params: {
   consentLogged: boolean;
 }): Promise<UploadMediaResult> {
   const maxBytes = params.kind === "photo" ? MAX_PHOTO_BYTES : MAX_AUDIO_BYTES;
+  if (params.kind === "audio" && !params.consentLogged) {
+    return { ok: false, status: 400, error: "audio_consent_required" };
+  }
   if (params.file.size <= 0) {
     return { ok: false, status: 400, error: "empty_file" };
   }

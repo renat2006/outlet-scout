@@ -1,9 +1,10 @@
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { SessionUser } from "@/entities/session";
 import type { RecentVisitItem } from "@/entities/visit";
 import { LocaleSwitcher } from "@/features/locale-switch";
 import { SignOutButton } from "@/features/sign-out";
-import { ButtonLink, Plus } from "@/shared/ui";
+import { ButtonLink, ChevronRight, Plus } from "@/shared/ui";
 
 interface HomePageProps {
   user: SessionUser;
@@ -33,6 +34,7 @@ function formatVisitDate(iso: string, locale: string): string {
 export function HomePage({ user, locale, recentVisits }: HomePageProps) {
   const t = useTranslations("home");
   const tSignIn = useTranslations("signIn");
+  const tStep2 = useTranslations("visit.step2");
   const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
   const isAdmin = user.role === "admin";
 
@@ -44,40 +46,38 @@ export function HomePage({ user, locale, recentVisits }: HomePageProps) {
   };
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col justify-between px-5 pt-10 pb-9">
-      <div className="flex w-full flex-col gap-6">
-        <section className="flex flex-col items-center gap-4 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-6 text-center">
+    <main className="mx-auto flex min-h-dvh w-full max-w-[390px] flex-col justify-between px-5 pt-7 pb-8">
+      <div className="flex w-full flex-col gap-5">
+        <section className="flex flex-col items-center gap-3.5 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-5 text-center">
           {user.photoUrl ? (
             // biome-ignore lint/performance/noImgElement: external Telegram avatar URL is rendered directly without Next image optimization
             <img
               src={user.photoUrl}
               alt={fullName}
-              width={56}
-              height={56}
-              className="size-14 rounded-full object-cover"
+              width={48}
+              height={48}
+              className="size-12 rounded-full object-cover"
             />
           ) : (
             <div
-              className="flex size-14 items-center justify-center rounded-full bg-fill text-[18px] font-semibold text-ink"
+              className="flex size-12 items-center justify-center rounded-full bg-fill text-[16px] font-semibold text-ink"
               aria-hidden="true"
             >
               {getInitials(user.firstName, user.lastName)}
             </div>
           )}
 
-          <div className="flex flex-col gap-1">
-            <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.02em] text-ink">
+          <div className="flex flex-col gap-0.5">
+            <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-ink">
               {t("greeting", { name: user.firstName })}
             </h1>
-            <p className="text-[15px] leading-5 text-ink-secondary">
+            <p className="text-[14px] leading-5 text-ink-secondary">
               {isAdmin ? t("roleAdmin") : t("roleAgent")}
+              {user.username ? ` · @${user.username}` : ""}
             </p>
-            {user.username ? (
-              <p className="text-[13px] leading-[18px] text-ink-secondary">@{user.username}</p>
-            ) : null}
           </div>
 
-          <div className="flex w-full flex-col gap-2.5 pt-2">
+          <div className="flex w-full flex-col gap-2 pt-1">
             <ButtonLink
               href={`/${locale}/visit/new`}
               variant="primary"
@@ -110,24 +110,46 @@ export function HomePage({ user, locale, recentVisits }: HomePageProps) {
           </div>
         </section>
 
-        <section className="flex flex-col gap-2.5">
+        <section className="flex flex-col gap-2">
           <h2 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
             {t("recentVisitsHeading")}
           </h2>
           <div className="overflow-hidden rounded-[var(--radius-mobile-card)] border border-hairline bg-bg">
             {recentVisits.length === 0 ? (
-              <p className="p-4 text-sm text-ink-secondary">{t("recentVisitsEmpty")}</p>
+              <div className="flex flex-col gap-1 p-4">
+                <p className="text-sm font-medium text-ink">{t("recentVisitsEmpty")}</p>
+                <p className="text-[13px] leading-[18px] text-ink-secondary">
+                  {t("recentVisitsHint")}
+                </p>
+              </div>
             ) : (
               <ul className="divide-y divide-hairline">
                 {recentVisits.map((visit) => (
-                  <li key={visit.id} className="flex flex-col gap-0.5 px-4 py-3">
-                    <p className="truncate text-[15px] leading-5 font-medium text-ink">
-                      {visit.outletName}
-                    </p>
-                    <p className="text-[13px] leading-[18px] text-ink-secondary">
-                      {formatVisitDate(visit.createdAt, locale)} · {gpsLabel(visit)} ·{" "}
-                      {t("photoCount", { count: visit.photoCount })}
-                    </p>
+                  <li key={visit.id}>
+                    <Link
+                      href={`/${locale}/visit/${visit.id}`}
+                      className="flex min-h-[60px] items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-fill focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span className="flex items-baseline justify-between gap-2">
+                          <span className="truncate text-[15px] leading-5 font-medium text-ink">
+                            {visit.outletName}
+                          </span>
+                          <span className="shrink-0 text-xs font-medium text-ink-tertiary">
+                            {t(`review.${visit.reviewStatus}`)}
+                          </span>
+                        </span>
+                        <span className="truncate text-[13px] leading-[18px] text-ink-secondary">
+                          {formatVisitDate(visit.createdAt, locale)} · {visit.salesTotal}/
+                          {visit.salesInstallment} {tStep2("pcsUnit")} · {gpsLabel(visit)} ·{" "}
+                          {t("photoCount", { count: visit.photoCount })}
+                        </span>
+                      </span>
+                      <ChevronRight
+                        className="size-4 shrink-0 text-ink-tertiary"
+                        aria-hidden="true"
+                      />
+                    </Link>
                   </li>
                 ))}
               </ul>
