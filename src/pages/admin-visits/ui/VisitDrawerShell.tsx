@@ -33,7 +33,7 @@ export function VisitDrawerShell({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
+      if (event.key === "Escape" && !containerRef.current?.querySelector("dialog[open]")) {
         event.preventDefault();
         router.push(closeHref, { scroll: false });
       }

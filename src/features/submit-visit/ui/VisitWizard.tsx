@@ -680,7 +680,9 @@ export function VisitWizard({
         ? t("step3.audioConsentRequired")
         : undefined;
 
+  const [capturing, setCapturing] = useState(false);
   const canQueueOfflineSubmit =
+    !capturing &&
     photos.length >= 1 &&
     photos.length <= 10 &&
     !anyPhotoUploading &&
@@ -691,6 +693,7 @@ export function VisitWizard({
     !audioRequiresConsent;
 
   const step3ReadyForServer =
+    !capturing &&
     uploadedPhotoIds.length >= 1 &&
     uploadedPhotoIds.length <= 10 &&
     !anyPhotoPendingUpload &&
@@ -1273,6 +1276,7 @@ export function VisitWizard({
             audioLinkError={audioLinkError}
             notes={notes}
             onNotesChange={setNotes}
+            onCaptureChange={setCapturing}
             readinessSummary={readinessSummary}
           />
         ) : null}
@@ -1315,6 +1319,7 @@ export function VisitWizard({
               type="button"
               variant="secondary"
               size="mobile"
+              disabled={capturing}
               onClick={() => goToStep(step === 3 ? 2 : 1)}
             >
               {t("back")}

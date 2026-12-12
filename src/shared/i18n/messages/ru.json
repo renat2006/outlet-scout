@@ -184,7 +184,12 @@
       "notesPlaceholder": "Стойки рассрочки, промо, особенности точки",
       "gpsCapturedShort": "GPS готов",
       "gpsPendingShort": "Без GPS",
-      "readinessSummary": "{store} · {sales} · {photos, plural, one {# фото} few {# фото} many {# фото} other {# фото}} · {gps}"
+      "readinessSummary": "{store} · {sales} · {photos, plural, one {# фото} few {# фото} many {# фото} other {# фото}} · {gps}",
+      "dictate": "Надиктовать заметку",
+      "stopDictating": "Остановить диктовку",
+      "dictationFailed": "Не удалось распознать речь. Введите текст вручную.",
+      "dictationPrivacy": "Диктуйте только свою заметку. Браузер может отправить голос на распознавание во внешний сервис.",
+      "truncated": "Лимит 1000 символов. Конец диктовки не поместился, проверьте текст."
     },
     "gps": {
       "near": "Рядом с точкой — GPS подтверждён",
@@ -333,7 +338,8 @@
         "dedupedLatestHint": "По последнему визиту в точку",
         "installmentShare": "Доля рассрочки",
         "reviewQueue": "К проверке",
-        "reviewBreakdown": "{verified} проверено · {flagged} под вопр."
+        "reviewBreakdown": "{verified} проверено · {flagged} под вопр.",
+        "matches": "Точки в выборке"
       },
       "filters": {
         "city": "Город",
@@ -354,8 +360,8 @@
         "conflictWarning": "Один и тот же сервис выбран одновременно в фильтрах включения и исключения."
       },
       "empty": "По выбранным фильтрам визитов нет.",
-      "salesSummary": "{total} / {installment} {unit} ({percent}%)",
-      "salesSummaryZero": "{total} / {installment} {unit}",
+      "salesSummary": "{total} {unit}/мес. · {installment} в рассрочку ({percent}%)",
+      "salesSummaryZero": "{total} {unit}/мес. · {installment} в рассрочку",
       "photoCount": "{count, plural, one {# фото} few {# фото} many {# фото} other {# фото}}",
       "hasAudio": "Аудио",
       "mapLabel": "Карта визитов",
@@ -422,10 +428,27 @@
         "recordedAt": "Записано на устройстве",
         "reviewHeading": "Статус проверки",
         "compare": "Сравнить с отчётом от {date}",
-        "change": "Изменение продаж за месяц {total} шт. · в рассрочку {installment} шт."
+        "change": "Изменение продаж за месяц {total} шт. · в рассрочку {installment} шт.",
+        "original": "Оригинал",
+        "closePhoto": "Закрыть фото",
+        "prevPhoto": "Предыдущее фото",
+        "nextPhoto": "Следующее фото"
       },
       "remaining": "Осталось посетить · {count}",
-      "directions": "Маршрут"
+      "directions": "Маршрут",
+      "quick": {
+        "label": "Быстрый отбор",
+        "all": "Все визиты",
+        "queue": "К проверке",
+        "large": "150+ шт./мес.",
+        "cash": "Без рассрочки",
+        "queueHint": "Новые визиты и отчёты под вопросом.",
+        "latest": "По последнему отчёту каждой точки. Можно совместить оба условия.",
+        "potentialHint": "От 150 смартфонов в месяц без рассрочки по последнему отчёту точки.",
+        "conflict": "Условия несовместимы. Измените сервис или статус в фильтрах либо выберите «Все визиты»."
+      },
+      "cashSales": "{total} {unit}/мес. · без рассрочки",
+      "unknownSales": "{total} {unit}/мес. · рассрочка не уточнена"
     },
     "errors": {
       "required": "Обязательное поле",

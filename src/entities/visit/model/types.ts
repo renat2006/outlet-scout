@@ -21,6 +21,7 @@ export interface RecentVisitItem {
 }
 
 export interface AdminVisitListItem {
+  installmentStatus: InstallmentAvailability;
   id: string;
   createdAt: string;
   gpsStatus: GpsStatus;
@@ -61,7 +62,6 @@ export interface AdminVisitDetail extends AdminVisitListItem {
   unitNo: string | null;
   gmapsUrl: string | null;
   salesSource: VisitSalesSource;
-  installmentStatus: InstallmentAvailability;
   customBrandsText: string | null;
   customProvidersText: string | null;
   notes: string | null;
@@ -84,7 +84,6 @@ export interface AdminVisitExportRow extends AdminVisitListItem {
   floor: string | null;
   unitNo: string | null;
   customBrandsText: string | null;
-  installmentStatus: InstallmentAvailability;
   salesSource: VisitSalesSource;
   providerNames: string[];
   customProvidersText: string | null;

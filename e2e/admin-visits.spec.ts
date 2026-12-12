@@ -57,6 +57,8 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   isMobile,
 }, testInfo) => {
   const offset = PROJECT_ID_OFFSET[testInfo.project.name] ?? 0;
+  // The external map alone can take up to 25 seconds before the drawer checks.
+  test.setTimeout(60_000);
   const agentId = 6006 + offset;
   const uniqueNote = `admin-e2e-${testInfo.project.name}-${randomUUID().slice(0, 8)}`;
 
