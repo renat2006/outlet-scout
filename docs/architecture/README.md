@@ -75,7 +75,9 @@ Admins manage countries and cities directly at `/{locale}/admin/geo` with locali
 
 ## 4. Core Request Flows
 
-### Visit Submission with Offline Outbox
+### Visit Submission (Online Path Implemented; Offline Outbox Planned in Phase 6)
+
+In Phase 5, the 3-step agent wizard (`/{locale}/visit/new`) implements the full online submission flow: client-side JPEG photo compression (`maxSide <= 1600px`), immediate authenticated uploads to `POST /api/media` backed by the storage port (`src/shared/storage`, ADR `0008`), SSRF-safe short Google Maps link resolution (`POST /api/geo/resolve-maps-url`), and idempotent transactional visit creation (`POST /api/visits` keyed by `client_submission_id`) with server-side PostGIS `ST_Distance` GPS proximity checks. Phase 6 layers IndexedDB drafts and the offline outbox retry queue in front of the same idempotent API.
 
 ```mermaid
 sequenceDiagram
