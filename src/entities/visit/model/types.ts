@@ -16,6 +16,7 @@ export interface RecentVisitItem {
   salesTotal: number;
   salesInstallment: number;
   reviewStatus: ReviewStatus;
+  countryTimezone: string;
 }
 
 export interface AdminVisitListItem {
@@ -39,9 +40,21 @@ export interface AdminVisitListItem {
   brandNames: string[];
   photoCount: number;
   hasAudio: boolean;
+  countryTimezone: string;
+}
+
+interface OutletVisitHistoryItem {
+  id: string;
+  createdAt: string;
+  agentName: string;
+  salesTotal: number;
+  salesInstallment: number;
+  reviewStatus: ReviewStatus;
 }
 
 export interface AdminVisitDetail extends AdminVisitListItem {
+  outletLocationSource: string;
+  outletVisits: OutletVisitHistoryItem[];
   address: string | null;
   floor: string | null;
   unitNo: string | null;

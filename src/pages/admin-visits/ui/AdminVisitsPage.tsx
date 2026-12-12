@@ -8,10 +8,11 @@ import type {
   AdminVisitFilters,
   AdminVisitListItem,
 } from "@/entities/visit";
-import { Button, ButtonLink, Select, TextField } from "@/shared/ui";
+import { formatMarketDateTime } from "@/shared/lib";
 import { AdminShell } from "@/widgets/admin-shell";
 import { VisitsMap } from "@/widgets/visits-map";
 import { VisitDetailDrawer } from "./VisitDetailDrawer";
+import { VisitsFilterForm } from "./VisitsFilterForm";
 import { VisitsSplitLayout } from "./VisitsSplitLayout";
 
 interface AdminVisitsPageProps {
@@ -42,19 +43,6 @@ function buildVisitsHref(locale: string, filters: AdminVisitFilters, visitId?: s
   return query ? `/${locale}/admin/visits?${query}` : `/${locale}/admin/visits`;
 }
 
-function formatShortDate(iso: string, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso.slice(0, 16).replace("T", " ");
-  }
-}
-
 export function AdminVisitsPage({
   user,
   locale,
@@ -82,6 +70,15 @@ export function AdminVisitsPage({
   ];
 
   const providerOptions = [
+    allOption,
+    { value: "__none__", label: t("filters.withoutAnyInstallments") },
+    ...filterOptions.providers.map((provider) => ({
+      value: provider.slug,
+      label: provider.name,
+    })),
+  ];
+
+  const excludeProviderOptions = [
     allOption,
     ...filterOptions.providers.map((provider) => ({
       value: provider.slug,
@@ -129,13 +126,35 @@ export function AdminVisitsPage({
 
   const mapPoints = visits.map((visit) => ({
     id: visit.id,
+    outletId: visit.outletId,
     lat: visit.lat,
     lng: visit.lng,
     label: visit.outletName,
+    reviewStatus: visit.reviewStatus,
   }));
 
   const basePath = `/${locale}/admin/visits`;
   const baseQuery = buildFilterQuery(filters);
+
+  const selectedIndex = selectedVisit
+    ? visits.findIndex((item) => item.id === selectedVisit.id)
+    : -1;
+  const prevVisit = selectedIndex > 0 ? visits[selectedIndex - 1] : undefined;
+  const nextVisit =
+    selectedIndex >= 0 && selectedIndex < visits.length - 1 ? visits[selectedIndex + 1] : undefined;
+
+  const activeDropdownCount = [
+    filters.city,
+    filters.brand,
+    filters.provider,
+    filters.noProvider,
+    filters.gps,
+    filters.review,
+  ].filter(Boolean).length;
+
+  const hasConflictingProvider = Boolean(
+    filters.provider && filters.noProvider && filters.provider === filters.noProvider,
+  );
 
   const listSlot = (
     <div className="overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
@@ -148,12 +167,12 @@ export function AdminVisitsPage({
             const sharePercent =
               visit.salesTotal > 0
                 ? Math.round((visit.salesInstallment / visit.salesTotal) * 100)
-                : 0;
+                : null;
             const metaLine = [
               visit.mallName,
               localizedName(visit.cityName, locale),
               visit.agentName,
-              formatShortDate(visit.createdAt, locale),
+              formatMarketDateTime(visit.createdAt, locale, visit.countryTimezone),
             ]
               .filter(Boolean)
               .join(" · ");
@@ -172,7 +191,7 @@ export function AdminVisitsPage({
                     <span className="truncate text-[15px] leading-5 font-medium text-ink">
                       {visit.outletName}
                     </span>
-                    <span className="shrink-0 text-xs text-ink-secondary">
+                    <span className="shrink-0 text-xs font-medium text-ink-secondary">
                       {t(`review.${visit.reviewStatus}`)}
                     </span>
                   </div>
@@ -180,12 +199,18 @@ export function AdminVisitsPage({
                     {metaLine}
                   </p>
                   <p className="text-[13px] leading-[18px] text-ink-secondary">
-                    {t("salesSummary", {
-                      total: visit.salesTotal,
-                      installment: visit.salesInstallment,
-                      unit: tUnit("pcsUnit"),
-                      percent: sharePercent,
-                    })}{" "}
+                    {sharePercent !== null
+                      ? t("salesSummary", {
+                          total: visit.salesTotal,
+                          installment: visit.salesInstallment,
+                          unit: tUnit("pcsUnit"),
+                          percent: sharePercent,
+                        })
+                      : t("salesSummaryZero", {
+                          total: visit.salesTotal,
+                          installment: visit.salesInstallment,
+                          unit: tUnit("pcsUnit"),
+                        })}{" "}
                     · {gpsLabel(visit)} · {t("photoCount", { count: visit.photoCount })}
                     {visit.hasAudio ? ` · ${t("hasAudio")}` : ""}
                   </p>
@@ -210,72 +235,39 @@ export function AdminVisitsPage({
 
   return (
     <AdminShell user={user} locale={locale} active="visits">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-4 sm:gap-5">
         <header className="flex flex-wrap items-baseline justify-between gap-2">
-          <h1 className="text-[24px] leading-8 font-semibold tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-9">
+          <h1 className="text-[22px] leading-7 font-semibold tracking-[-0.02em] text-ink sm:text-[28px] sm:leading-9">
             {t("title")}
           </h1>
           <p className="text-sm text-ink-secondary">{t("count", { count: visits.length })}</p>
         </header>
 
-        <form
-          method="get"
-          action={basePath}
-          className="flex flex-col gap-3 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-4"
-        >
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <TextField
-              name="q"
-              label={t("filters.search")}
-              defaultValue={filters.q ?? ""}
-              placeholder={t("filters.searchPlaceholder")}
-            />
-            <Select
-              name="city"
-              label={t("filters.city")}
-              defaultValue={filters.city ?? ""}
-              options={cityOptions}
-            />
-            <Select
-              name="brand"
-              label={t("filters.brand")}
-              defaultValue={filters.brand ?? ""}
-              options={brandOptions}
-            />
-            <Select
-              name="provider"
-              label={t("filters.provider")}
-              defaultValue={filters.provider ?? ""}
-              options={providerOptions}
-            />
-            <Select
-              name="noProvider"
-              label={t("filters.noProvider")}
-              defaultValue={filters.noProvider ?? ""}
-              options={providerOptions}
-            />
-            <Select
-              name="gps"
-              label={t("filters.gps")}
-              defaultValue={filters.gps ?? ""}
-              options={gpsOptions}
-            />
-            <Select
-              name="review"
-              label={t("filters.review")}
-              defaultValue={filters.review ?? ""}
-              options={reviewOptions}
-            />
-            <div className="flex items-end gap-2">
-              <Button type="submit" variant="primary" size="desktop">
-                {t("filters.apply")}
-              </Button>
-              <ButtonLink href={basePath} variant="secondary" size="desktop">
-                {t("filters.reset")}
-              </ButtonLink>
-            </div>
-          </div>
-        </form>
+        <VisitsFilterForm
+          basePath={basePath}
+          filters={filters}
+          cityOptions={cityOptions}
+          brandOptions={brandOptions}
+          providerOptions={providerOptions}
+          excludeProviderOptions={excludeProviderOptions}
+          gpsOptions={gpsOptions}
+          reviewOptions={reviewOptions}
+          labels={{
+            search: t("filters.search"),
+            searchPlaceholder: t("filters.searchPlaceholder"),
+            city: t("filters.city"),
+            brand: t("filters.brand"),
+            provider: t("filters.provider"),
+            noProvider: t("filters.noProvider"),
+            gps: t("filters.gps"),
+            review: t("filters.review"),
+            apply: t("filters.apply"),
+            reset: t("filters.reset"),
+            toggleFilters: t("filters.toggleFilters"),
+            toggleFiltersCount: t("filters.toggleFiltersCount", { count: activeDropdownCount }),
+            conflictWarning: hasConflictingProvider ? t("filters.conflictWarning") : undefined,
+          }}
+        />
 
         <VisitsSplitLayout listSlot={listSlot} mapSlot={mapSlot} />
       </div>
@@ -284,7 +276,11 @@ export function AdminVisitsPage({
         <VisitDetailDrawer
           detail={selectedVisit}
           locale={locale}
+          basePath={basePath}
+          baseQuery={baseQuery}
           closeHref={buildVisitsHref(locale, filters)}
+          prevHref={prevVisit ? buildVisitsHref(locale, filters, prevVisit.id) : undefined}
+          nextHref={nextVisit ? buildVisitsHref(locale, filters, nextVisit.id) : undefined}
         />
       ) : null}
     </AdminShell>

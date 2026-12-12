@@ -28,9 +28,25 @@ describe("countryInputSchema", () => {
     if (parsed.success) {
       expect(parsed.data.isoCode).toBe("ID");
       expect(parsed.data.currency).toBe("IDR");
+      expect(parsed.data.timezone).toBe("Asia/Jakarta");
       expect(parsed.data.isActive).toBe(true);
       expect(parsed.data.centerLat).toBe(-2.5);
     }
+  });
+
+  it("rejects invalid IANA timezones", () => {
+    const parsed = countryInputSchema.safeParse({
+      isoCode: "ID",
+      nameEn: "Indonesia",
+      currency: "IDR",
+      defaultLocale: "id",
+      timezone: "Invalid/Zone",
+      centerLat: "-2.5",
+      centerLng: "118.0",
+      defaultZoom: "5",
+      isActive: "on",
+    });
+    expect(parsed.success).toBe(false);
   });
 
   it("rejects invalid ISO codes, empty coordinates, and out-of-range zoom", () => {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState, useEffect, useState } from "react";
+import { type FormEvent, useActionState, useEffect, useRef, useState, useTransition } from "react";
 import type { CountrySummary } from "@/entities/geo";
 import { parseGoogleMapsCoordinates } from "@/shared/lib";
 import { Button, ExternalLink, Select, Sheet, Switch, TextField } from "@/shared/ui";
@@ -28,11 +28,18 @@ const LOCALE_OPTIONS = [
 
 export function CountryEditor({ open, onClose, country, onSaved }: CountryEditorProps) {
   const t = useTranslations("admin");
-  const [state, formAction, isPending] = useActionState(saveCountry, INITIAL_GEO_ACTION_STATE);
+  const [state, formAction, isActionPending] = useActionState(
+    saveCountry,
+    INITIAL_GEO_ACTION_STATE,
+  );
+  const [isSubmitPending, startSubmitTransition] = useTransition();
+  const isPending = isActionPending || isSubmitPending;
+  const formRef = useRef<HTMLFormElement>(null);
 
   const [isoCode, setIsoCode] = useState(country?.isoCode ?? "");
   const [currency, setCurrency] = useState(country?.currency ?? "");
   const [defaultLocale, setDefaultLocale] = useState(country?.defaultLocale ?? "en");
+  const [timezone, setTimezone] = useState(country?.timezone ?? "Asia/Jakarta");
   const [nameEn, setNameEn] = useState(country?.nameI18n.en ?? "");
   const [nameId, setNameId] = useState(country?.nameI18n.id ?? "");
   const [nameRu, setNameRu] = useState(country?.nameI18n.ru ?? "");
@@ -52,6 +59,24 @@ export function CountryEditor({ open, onClose, country, onSaved }: CountryEditor
     }
   }, [state.ok, state.savedIsoCode, onSaved, onClose]);
 
+  useEffect(() => {
+    if (!state.fieldErrors) return;
+    const firstInvalid = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"]');
+    if (firstInvalid) {
+      firstInvalid.scrollIntoView({ block: "nearest" });
+      firstInvalid.focus();
+    }
+  }, [state.fieldErrors]);
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    // Prevent React 19 automatic form.reset() on failed server action so all select/input edits persist.
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    startSubmitTransition(() => {
+      formAction(formData);
+    });
+  };
+
   const handleMapsLinkChange = (value: string) => {
     setMapsLink(value);
     if (!value.trim()) {
@@ -70,7 +95,15 @@ export function CountryEditor({ open, onClose, country, onSaved }: CountryEditor
 
   const fieldError = (key: string) => {
     const code = state.fieldErrors?.[key];
-    return code ? t(`errors.${code}`) : undefined;
+    if (!code) return undefined;
+    if (code === "invalid") {
+      if (key === "centerLat") return t("errors.latRange");
+      if (key === "centerLng") return t("errors.lngRange");
+      if (key === "isoCode") return t("errors.isoInvalid");
+      if (key === "currency") return t("errors.currencyInvalid");
+      if (key === "timezone") return t("errors.timezoneInvalid");
+    }
+    return t(`errors.${code}`);
   };
 
   const parsedLat = centerLat.trim() === "" ? Number.NaN : Number(centerLat);
@@ -94,7 +127,11 @@ export function CountryEditor({ open, onClose, country, onSaved }: CountryEditor
       title={country ? t("geo.editCountryTitle") : t("geo.addCountryTitle")}
       closeLabel={t("geo.cancel")}
     >
-      <form action={formAction} className="flex max-h-[75dvh] flex-col gap-4 overflow-y-auto pr-1">
+      <form
+        ref={formRef}
+        onSubmit={handleSubmit}
+        className="flex max-h-[75dvh] flex-col gap-4 overflow-y-auto pr-1"
+      >
         {country ? <input type="hidden" name="id" value={country.id} /> : null}
 
         <div className="grid grid-cols-2 gap-3">
@@ -120,14 +157,25 @@ export function CountryEditor({ open, onClose, country, onSaved }: CountryEditor
           />
         </div>
 
-        <Select
-          name="defaultLocale"
-          label={t("geo.fields.defaultLocale")}
-          value={defaultLocale}
-          onChange={(event) => setDefaultLocale(event.target.value)}
-          options={LOCALE_OPTIONS}
-          error={fieldError("defaultLocale")}
-        />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Select
+            name="defaultLocale"
+            label={t("geo.fields.defaultLocale")}
+            value={defaultLocale}
+            onChange={(event) => setDefaultLocale(event.target.value)}
+            options={LOCALE_OPTIONS}
+            error={fieldError("defaultLocale")}
+          />
+          <TextField
+            name="timezone"
+            label={t("geo.fields.timezone")}
+            value={timezone}
+            onChange={(event) => setTimezone(event.target.value)}
+            placeholder="Asia/Jakarta"
+            required
+            error={fieldError("timezone")}
+          />
+        </div>
 
         <TextField
           name="nameEn"

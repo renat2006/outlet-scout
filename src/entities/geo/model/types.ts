@@ -6,6 +6,7 @@ export interface CountrySummary {
   nameI18n: LocalizedName;
   currency: string;
   defaultLocale: string;
+  timezone: string;
   centerLat: number;
   centerLng: number;
   defaultZoom: number;
@@ -34,6 +35,7 @@ export interface AgentCityOption {
   countryId: string;
   countryIso: string;
   countryNameI18n: LocalizedName;
+  timezone: string;
   centerLat: number;
   centerLng: number;
   defaultZoom: number;

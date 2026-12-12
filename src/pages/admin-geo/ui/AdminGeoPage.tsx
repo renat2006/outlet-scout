@@ -33,7 +33,7 @@ export function AdminGeoPage({
 
   const cityStatus = (city: CitySummary) => {
     if (city.archivedAt) return t("status.archived");
-    return city.isActive ? t("status.visibleToAgents") : t("status.hidden");
+    return city.isActive ? t("status.visibleToAgents") : t("status.hiddenCity");
   };
 
   return (
@@ -95,7 +95,7 @@ export function AdminGeoPage({
                     </h2>
                     <p className="mt-1 text-sm text-ink-secondary">
                       {selectedCountry.isoCode} · {selectedCountry.currency} ·{" "}
-                      {countryStatus(selectedCountry)}
+                      {selectedCountry.timezone} · {countryStatus(selectedCountry)}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
@@ -109,6 +109,8 @@ export function AdminGeoPage({
                       id={selectedCountry.id}
                       archived={Boolean(selectedCountry.archivedAt)}
                       archiveLabel={t("geo.archive")}
+                      confirmLabel={t("geo.confirmArchive")}
+                      cancelLabel={t("geo.cancel")}
                       restoreLabel={t("geo.restore")}
                     />
                   </div>
@@ -149,6 +151,8 @@ export function AdminGeoPage({
                                 id={city.id}
                                 archived={Boolean(city.archivedAt)}
                                 archiveLabel={t("geo.archive")}
+                                confirmLabel={t("geo.confirmArchive")}
+                                cancelLabel={t("geo.cancel")}
                                 restoreLabel={t("geo.restore")}
                               />
                             </div>

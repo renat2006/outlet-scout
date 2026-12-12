@@ -3,12 +3,18 @@ import { useTranslations } from "next-intl";
 import { localizedName } from "@/entities/geo";
 import type { AdminVisitDetail } from "@/entities/visit";
 import { ReviewStatusControl } from "@/features/review-visit";
-import { ExternalLink, X } from "@/shared/ui";
+import { formatMarketDateTime } from "@/shared/lib";
+import { ChevronLeft, ChevronRight, ExternalLink, X } from "@/shared/ui";
+import { VisitDrawerShell } from "./VisitDrawerShell";
 
 interface VisitDetailDrawerProps {
   detail: AdminVisitDetail;
   locale: string;
+  basePath: string;
+  baseQuery: string;
   closeHref: string;
+  prevHref?: string;
+  nextHref?: string;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -34,6 +40,13 @@ function buildMediaHref(id: string): string | null {
   return UUID_RE.test(id) ? `/api/media/${id}` : null;
 }
 
+function buildDrawerVisitHref(basePath: string, baseQuery: string, visitId: string): string | null {
+  if (!UUID_RE.test(visitId)) return null;
+  const params = new URLSearchParams(baseQuery);
+  params.set("visit", visitId);
+  return `${basePath}?${params.toString()}`;
+}
+
 function parseExternalHttpUrl(raw: string | null): string | null {
   if (!raw) return null;
   try {
@@ -47,26 +60,20 @@ function parseExternalHttpUrl(raw: string | null): string | null {
   }
 }
 
-function formatDateTime(iso: string, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso.slice(0, 16).replace("T", " ");
-  }
-}
-
-export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDrawerProps) {
+export function VisitDetailDrawer({
+  detail,
+  locale,
+  basePath,
+  baseQuery,
+  closeHref,
+  prevHref,
+  nextHref,
+}: VisitDetailDrawerProps) {
   const t = useTranslations("admin.visits");
   const tVisit = useTranslations("visit.step2");
 
   const sharePercent =
-    detail.salesTotal > 0 ? Math.round((detail.salesInstallment / detail.salesTotal) * 100) : 0;
+    detail.salesTotal > 0 ? Math.round((detail.salesInstallment / detail.salesTotal) * 100) : null;
   const outletMapsHref = buildGoogleMapsHref(detail.lat, detail.lng);
   const agentMapsHref = buildGoogleMapsHref(detail.agentLat, detail.agentLng);
   const audioSrc = detail.audio ? buildMediaHref(detail.audio.id) : null;
@@ -81,6 +88,7 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
     .join(" · ");
 
   const gpsText = () => {
+    if (detail.outletLocationSource === "agent_gps") return t("drawer.gpsNewOutletPinned");
     if (detail.gpsStatus === "near") return t("gps.near");
     if (detail.gpsStatus === "far") {
       return detail.distanceM !== null
@@ -92,50 +100,107 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
   };
 
   return (
-    <section
-      role="dialog"
-      aria-labelledby="visit-drawer-title"
-      className="fixed inset-0 z-40 overflow-y-auto bg-bg p-5 lg:inset-y-0 lg:right-0 lg:left-auto lg:w-[460px] lg:border-l lg:border-hairline lg:shadow-[var(--shadow-float)]"
-    >
-      <div className="flex flex-col gap-6 pb-8">
-        <div className="flex items-start justify-between gap-3 border-b border-hairline pb-4">
-          <div className="min-w-0 flex-1">
-            <h2
-              id="visit-drawer-title"
-              className="text-[20px] leading-7 font-semibold tracking-[-0.01em] text-ink"
+    <VisitDrawerShell key={detail.id} closeHref={closeHref} ariaLabelledBy="visit-drawer-title">
+      <header className="flex shrink-0 items-start justify-between gap-2 border-b border-hairline bg-bg px-5 pt-4 pb-3">
+        <div className="min-w-0 flex-1">
+          <h2
+            id="visit-drawer-title"
+            className="text-[20px] leading-7 font-semibold tracking-[-0.01em] text-ink"
+          >
+            {detail.outletName}
+          </h2>
+          {locationMeta ? (
+            <p className="mt-0.5 text-sm text-ink-secondary">{locationMeta}</p>
+          ) : null}
+          {detail.address ? (
+            <p className="mt-0.5 text-[13px] leading-[18px] text-ink-secondary">{detail.address}</p>
+          ) : null}
+          {outletMapsHref ? (
+            <a
+              href={outletMapsHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-0.5 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
             >
-              {detail.outletName}
-            </h2>
-            {locationMeta ? (
-              <p className="mt-1 text-sm text-ink-secondary">{locationMeta}</p>
-            ) : null}
-            {detail.address ? (
-              <p className="mt-1 text-[13px] leading-[18px] text-ink-secondary">{detail.address}</p>
-            ) : null}
-            {outletMapsHref ? (
-              <a
-                href={outletMapsHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-accent hover:underline focus-visible:outline-2 focus-visible:outline-accent"
-              >
-                <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-                {t("drawer.openInMaps")}
-              </a>
-            ) : null}
-          </div>
+              <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+              {t("drawer.openInMaps")}
+            </a>
+          ) : null}
+        </div>
 
+        <div className="flex shrink-0 items-center gap-1">
+          {prevHref ? (
+            <Link
+              href={prevHref}
+              scroll={false}
+              aria-label={t("drawer.prevVisit")}
+              className="inline-flex size-11 items-center justify-center rounded-full text-ink-secondary hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </Link>
+          ) : null}
+          {nextHref ? (
+            <Link
+              href={nextHref}
+              scroll={false}
+              aria-label={t("drawer.nextVisit")}
+              className="inline-flex size-11 items-center justify-center rounded-full text-ink-secondary hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <ChevronRight className="size-5" aria-hidden="true" />
+            </Link>
+          ) : null}
           <Link
             href={closeHref}
             scroll={false}
+            data-drawer-close="true"
             aria-label={t("drawer.close")}
-            className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent"
+            className="inline-flex size-11 items-center justify-center rounded-full text-ink-secondary hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent"
           >
             <X className="size-5" aria-hidden="true" />
           </Link>
         </div>
+      </header>
 
-        <div className="flex flex-col gap-3">
+      <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 py-4">
+        {detail.outletVisits.length > 1 ? (
+          <div className="flex flex-col gap-2">
+            <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
+              {t("drawer.outletVisitsHeading", { count: detail.outletVisits.length })}
+            </h3>
+            <ul className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
+              {detail.outletVisits.map((item) => {
+                const href = buildDrawerVisitHref(basePath, baseQuery, item.id);
+                if (!href) return null;
+                const active = item.id === detail.id;
+                return (
+                  <li key={item.id}>
+                    <Link
+                      href={href}
+                      scroll={false}
+                      aria-current={active ? "true" : undefined}
+                      className={`flex min-h-[44px] items-center justify-between gap-2 px-3 py-2 text-xs transition-colors ${
+                        active
+                          ? "bg-accent-soft font-semibold text-accent"
+                          : "text-ink hover:bg-fill"
+                      }`}
+                    >
+                      <span className="truncate">
+                        {formatMarketDateTime(item.createdAt, locale, detail.countryTimezone)} ·{" "}
+                        {item.agentName}
+                      </span>
+                      <span className="shrink-0">
+                        {item.salesTotal}/{item.salesInstallment} ·{" "}
+                        {t(`review.${item.reviewStatus}`)}
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ) : null}
+
+        <div className="flex flex-col gap-2.5">
           <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
             {t("drawer.salesHeading")}
           </h3>
@@ -154,7 +219,9 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
             </div>
             <div>
               <dt className="text-xs text-ink-secondary">{t("drawer.salesShare")}</dt>
-              <dd className="mt-0.5 text-sm font-medium text-ink">{sharePercent}%</dd>
+              <dd className="mt-0.5 text-sm font-medium text-ink">
+                {sharePercent !== null ? `${sharePercent}%` : "—"}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-ink-secondary">{t("drawer.salesSource")}</dt>
@@ -165,7 +232,7 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
           </dl>
         </div>
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2.5">
           <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
             {t("drawer.brandsHeading")}
           </h3>
@@ -206,7 +273,7 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
         </div>
 
         {detail.photos.length > 0 ? (
-          <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2.5">
             <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
               {t("drawer.photosHeading")}
             </h3>
@@ -228,7 +295,7 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
                       src={href}
                       loading="lazy"
                       alt={t("drawer.photoAlt", { index: index + 1 })}
-                      className="aspect-square w-full object-cover"
+                      className="aspect-[4/3] w-full object-cover"
                     />
                   </a>
                 );
@@ -264,25 +331,16 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
                     href={safeAudioLink}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 break-all font-medium text-accent hover:underline"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 font-medium text-accent hover:underline"
                   >
                     <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{safeAudioLink}</span>
+                    <span>{t("drawer.openExternalRecording")}</span>
                   </a>
                 ) : (
                   <p className="mt-1 break-all text-ink">{detail.audioLink}</p>
                 )}
               </div>
             ) : null}
-          </div>
-        ) : null}
-
-        {detail.notes ? (
-          <div className="flex flex-col gap-1.5">
-            <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
-              {t("drawer.notesHeading")}
-            </h3>
-            <p className="whitespace-pre-wrap text-sm leading-5 text-ink">{detail.notes}</p>
           </div>
         ) : null}
 
@@ -293,9 +351,9 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
           <dl className="flex flex-col gap-2 text-sm">
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-xs text-ink-secondary">{t("drawer.gpsStatus")}</dt>
-              <dd className="font-medium text-ink">{gpsText()}</dd>
+              <dd className="text-right font-medium text-ink">{gpsText()}</dd>
             </div>
-            {detail.distanceM !== null ? (
+            {detail.distanceM !== null && detail.outletLocationSource !== "agent_gps" ? (
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="text-xs text-ink-secondary">{t("drawer.gpsDistance")}</dt>
                 <dd className="text-ink">
@@ -314,7 +372,11 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
             {detail.gpsCapturedAt ? (
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="text-xs text-ink-secondary">{t("drawer.gpsCapturedAt")}</dt>
-                <dd className="text-ink">{formatDateTime(detail.gpsCapturedAt, locale)}</dd>
+                <dd className="text-ink">
+                  {formatMarketDateTime(detail.gpsCapturedAt, locale, detail.countryTimezone, {
+                    includeYear: true,
+                  })}
+                </dd>
               </div>
             ) : null}
             {detail.agentLat !== null && detail.agentLng !== null ? (
@@ -341,6 +403,15 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
           </dl>
         </div>
 
+        {detail.notes ? (
+          <div className="flex flex-col gap-1.5">
+            <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
+              {t("drawer.notesHeading")}
+            </h3>
+            <p className="whitespace-pre-wrap text-sm leading-5 text-ink">{detail.notes}</p>
+          </div>
+        ) : null}
+
         <div className="flex flex-col gap-2 border-t border-hairline pt-4">
           <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
             {t("drawer.metaHeading")}
@@ -355,26 +426,34 @@ export function VisitDetailDrawer({ detail, locale, closeHref }: VisitDetailDraw
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-xs text-ink-secondary">{t("drawer.submittedAt")}</dt>
-              <dd className="text-ink">{formatDateTime(detail.createdAt, locale)}</dd>
+              <dd className="text-ink">
+                {formatMarketDateTime(detail.createdAt, locale, detail.countryTimezone, {
+                  includeYear: true,
+                })}
+              </dd>
             </div>
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-xs text-ink-secondary">{t("drawer.recordedAt")}</dt>
-              <dd className="text-ink">{formatDateTime(detail.clientCreatedAt, locale)}</dd>
+              <dd className="text-ink">
+                {formatMarketDateTime(detail.clientCreatedAt, locale, detail.countryTimezone, {
+                  includeYear: true,
+                })}
+              </dd>
             </div>
           </dl>
         </div>
-
-        <div className="flex flex-col gap-2.5 border-t border-hairline pt-4">
-          <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
-            {t("drawer.reviewHeading")}
-          </h3>
-          <ReviewStatusControl
-            key={detail.id}
-            visitId={detail.id}
-            currentStatus={detail.reviewStatus}
-          />
-        </div>
       </div>
-    </section>
+
+      <footer className="flex shrink-0 flex-col gap-2 border-t border-hairline bg-bg px-5 pt-3 pb-4">
+        <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
+          {t("drawer.reviewHeading")}
+        </h3>
+        <ReviewStatusControl
+          key={detail.id}
+          visitId={detail.id}
+          currentStatus={detail.reviewStatus}
+        />
+      </footer>
+    </VisitDrawerShell>
   );
 }

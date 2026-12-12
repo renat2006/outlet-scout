@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import { localizedName } from "@/entities/geo";
 import type { AdminVisitDetail } from "@/entities/visit";
+import { formatMarketDateTime } from "@/shared/lib";
 import { ButtonLink, ChevronLeft, ExternalLink } from "@/shared/ui";
 
 interface VisitDetailPageProps {
@@ -42,20 +43,6 @@ function parseExternalHttpUrl(raw: string | null): string | null {
     return null;
   } catch {
     return null;
-  }
-}
-
-function formatDateTime(iso: string, locale: string): string {
-  try {
-    return new Intl.DateTimeFormat(locale, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(iso));
-  } catch {
-    return iso.slice(0, 16).replace("T", " ");
   }
 }
 
@@ -307,7 +294,11 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
             ) : null}
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-xs text-ink-secondary">{t("drawer.submittedAt")}</dt>
-              <dd className="text-ink">{formatDateTime(detail.createdAt, locale)}</dd>
+              <dd className="text-ink">
+                {formatMarketDateTime(detail.createdAt, locale, detail.countryTimezone, {
+                  includeYear: true,
+                })}
+              </dd>
             </div>
           </dl>
         </section>

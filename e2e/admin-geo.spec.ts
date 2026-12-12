@@ -21,6 +21,7 @@ test("admin views seeded Jakarta outlets, adds a city via Google Maps link, arch
   await page.goto("/ru/admin/geo", { waitUntil: "networkidle" });
 
   await expect(page.getByText("Индонезия").first()).toBeVisible();
+  await expect(page.getByText(/Asia\/Jakarta/)).toBeVisible();
   await expect(page.getByText("Джакарта")).toBeVisible();
   await expect(page.getByText(/10 точек/)).toBeVisible();
 
@@ -78,8 +79,10 @@ test("admin views seeded Jakarta outlets, adds a city via Google Maps link, arch
   await expect(cityRow).toContainText(cityName);
 
   await cityRow.getByRole("button", { name: "В архив" }).click();
+  await cityRow.getByRole("button", { name: "Подтвердить" }).click();
   await expect(cityRow).toContainText("В архиве");
 
   await cityRow.getByRole("button", { name: "Восстановить" }).click();
   await expect(cityRow).not.toContainText("В архиве");
+  await expect(cityRow).toContainText("Виден агентам");
 });

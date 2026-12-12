@@ -1,0 +1,123 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { LocaleSwitcher } from "@/features/locale-switch";
+import { SignOutButton } from "@/features/sign-out";
+import { ChevronDown, Globe, MapIcon, Store, Users } from "@/shared/ui";
+
+interface AdminSidebarProps {
+  locale: string;
+  active: "visits" | "geo";
+  fullName: string;
+  roleLabel: string;
+  languageLabel: string;
+  signOutLabel: string;
+  navLabels: {
+    label: string;
+    visits: string;
+    geo: string;
+    team: string;
+    soon: string;
+  };
+}
+
+export function AdminSidebar({
+  locale,
+  active,
+  fullName,
+  roleLabel,
+  languageLabel,
+  signOutLabel,
+  navLabels,
+}: AdminSidebarProps) {
+  const [accountOpen, setAccountOpen] = useState(false);
+
+  return (
+    <aside className="flex flex-col gap-3 border-b border-hairline bg-bg px-4 py-3 lg:sticky lg:top-0 lg:h-dvh lg:justify-between lg:gap-4 lg:border-r lg:border-b-0 lg:p-4">
+      <div className="flex flex-col gap-2.5 lg:gap-4">
+        <div className="flex items-center justify-between gap-2">
+          <Link
+            href={`/${locale}/app`}
+            className="inline-flex min-h-[44px] items-center gap-2.5 rounded-[var(--radius-desktop-control)] px-2 text-base font-semibold text-ink hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            <span
+              className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-desktop-control)] bg-accent text-white"
+              aria-hidden="true"
+            >
+              <Store className="size-4" strokeWidth={2} />
+            </span>
+            <span>Outlet Scout</span>
+          </Link>
+
+          <button
+            type="button"
+            aria-expanded={accountOpen}
+            onClick={() => setAccountOpen((prev) => !prev)}
+            className="inline-flex min-h-[44px] min-w-[44px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg px-3 text-sm font-medium text-ink hover:bg-fill focus-visible:outline-2 focus-visible:outline-accent lg:hidden"
+          >
+            <span className="max-w-[120px] truncate">{fullName}</span>
+            <ChevronDown
+              className={`size-4 shrink-0 text-ink-secondary transition-transform ${
+                accountOpen ? "rotate-180" : ""
+              }`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+
+        <nav aria-label={navLabels.label} className="flex flex-wrap gap-1 lg:flex-col">
+          <Link
+            href={`/${locale}/admin/visits`}
+            aria-current={active === "visits" ? "page" : undefined}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-desktop-control)] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${
+              active === "visits"
+                ? "bg-accent-soft text-accent"
+                : "text-ink-secondary hover:bg-fill hover:text-ink"
+            }`}
+          >
+            <MapIcon className="size-4 shrink-0" aria-hidden="true" />
+            {navLabels.visits}
+          </Link>
+
+          <Link
+            href={`/${locale}/admin/geo`}
+            aria-current={active === "geo" ? "page" : undefined}
+            className={`inline-flex min-h-[44px] items-center gap-2 rounded-[var(--radius-desktop-control)] px-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-accent ${
+              active === "geo"
+                ? "bg-accent-soft text-accent"
+                : "text-ink-secondary hover:bg-fill hover:text-ink"
+            }`}
+          >
+            <Globe className="size-4 shrink-0" aria-hidden="true" />
+            {navLabels.geo}
+          </Link>
+
+          <span
+            aria-disabled="true"
+            className="hidden min-h-[44px] items-center justify-between gap-2 rounded-[var(--radius-desktop-control)] px-3 text-sm text-ink-secondary opacity-70 sm:inline-flex"
+          >
+            <span className="inline-flex items-center gap-2">
+              <Users className="size-4 shrink-0" aria-hidden="true" />
+              {navLabels.team}
+            </span>
+            <span className="text-xs text-ink-secondary">{navLabels.soon}</span>
+          </span>
+        </nav>
+      </div>
+
+      <div
+        className={`${
+          accountOpen ? "flex" : "hidden"
+        } flex-col gap-2.5 border-t border-hairline pt-3 lg:flex lg:pt-4`}
+      >
+        <div className="px-1">
+          <p className="truncate text-sm font-medium text-ink">{fullName}</p>
+          <p className="text-xs text-ink-secondary">{roleLabel}</p>
+        </div>
+        <LocaleSwitcher label={languageLabel} />
+        <SignOutButton locale={locale} label={signOutLabel} size="desktop" />
+      </div>
+    </aside>
+  );
+}

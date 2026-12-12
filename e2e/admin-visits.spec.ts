@@ -159,6 +159,7 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   await expect(drawer.getByText(uniqueNote)).toBeVisible();
   await expect(drawer.locator('img[src^="/api/media/"]').first()).toBeVisible();
   await expect(drawer.getByText(/Рядом/)).toBeVisible();
+  await expect(drawer.getByText(/GMT\+7|WIB/).first()).toBeVisible();
   await assertResponsiveAndA11y(page, isMobile);
 
   const verifiedButton = drawer.getByRole("button", { name: "Проверен" });
@@ -173,7 +174,7 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
     "true",
   );
 
-  await page.getByRole("link", { name: "Закрыть карточку визита" }).click();
+  await page.keyboard.press("Escape");
   await expect(page).not.toHaveURL(/visit=/);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });

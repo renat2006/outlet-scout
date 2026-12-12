@@ -1,0 +1,1 @@
+ALTER TABLE "countries" ADD COLUMN "timezone" text DEFAULT 'Asia/Jakarta' NOT NULL;

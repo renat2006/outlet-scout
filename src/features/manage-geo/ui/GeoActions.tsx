@@ -23,7 +23,7 @@ export function CountryEditorTrigger({
   return (
     <>
       <Button
-        variant={mode === "create" ? "secondary" : "secondary"}
+        variant="secondary"
         size="desktop"
         fullWidth={mode === "create"}
         icon={
@@ -102,31 +102,69 @@ export function ArchiveToggleButton({
   id,
   archived,
   archiveLabel,
+  confirmLabel,
+  cancelLabel,
   restoreLabel,
 }: {
   entity: "country" | "city";
   id: string;
   archived: boolean;
   archiveLabel: string;
+  confirmLabel: string;
+  cancelLabel: string;
   restoreLabel: string;
 }) {
+  const [confirming, setConfirming] = useState(false);
   const [isPending, startTransition] = useTransition();
   const router = useRouter();
 
-  const handleClick = () => {
+  const runToggle = () => {
     startTransition(async () => {
       const action = entity === "country" ? setCountryArchived : setCityArchived;
       await action(id, !archived);
+      setConfirming(false);
       router.refresh();
     });
   };
 
+  if (!archived && confirming) {
+    return (
+      <span className="inline-flex items-center gap-1">
+        <Button
+          type="button"
+          variant="destructive"
+          size="desktop"
+          loading={isPending}
+          onClick={runToggle}
+        >
+          {confirmLabel}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="desktop"
+          disabled={isPending}
+          onClick={() => setConfirming(false)}
+        >
+          {cancelLabel}
+        </Button>
+      </span>
+    );
+  }
+
   return (
     <Button
+      type="button"
       variant="ghost"
       size="desktop"
       loading={isPending}
-      onClick={handleClick}
+      onClick={() => {
+        if (archived) {
+          runToggle();
+        } else {
+          setConfirming(true);
+        }
+      }}
       className={archived ? "text-accent" : "text-ink-secondary hover:text-ink"}
     >
       {archived ? restoreLabel : archiveLabel}

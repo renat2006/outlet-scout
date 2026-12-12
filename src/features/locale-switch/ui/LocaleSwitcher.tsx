@@ -27,7 +27,8 @@ export function LocaleSwitcher({ label }: LocaleSwitcherProps) {
 
   const handleChange = (next: string) => {
     if (!isAppLocale(next) || next === currentLocale) return;
-    router.replace(pathname, { locale: next as AppLocale });
+    const search = typeof window !== "undefined" ? window.location.search : "";
+    router.replace(search ? `${pathname}${search}` : pathname, { locale: next as AppLocale });
   };
 
   return (
