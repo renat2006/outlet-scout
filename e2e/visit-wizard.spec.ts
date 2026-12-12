@@ -34,6 +34,14 @@ async function assertResponsiveAndA11y(page: Page, isMobile: boolean) {
     }
   }
 
+  // Let finite CSS color transitions settle before axe computes contrast ratios.
+  await page.evaluate(async () => {
+    const finite = document
+      .getAnimations()
+      .filter((anim) => anim.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY);
+    await Promise.all(finite.map((anim) => anim.finished.catch(() => undefined)));
+  });
+
   const axeResults = await new AxeBuilder({ page }).analyze();
   const blocking = axeResults.violations.filter(
     (v) => v.impact === "serious" || v.impact === "critical",
