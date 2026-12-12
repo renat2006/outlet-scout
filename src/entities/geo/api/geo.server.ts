@@ -1,7 +1,13 @@
 import "server-only";
 import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { brands, cities, countries, getDb, installmentProviders, outlets } from "@/shared/db";
-import type { AgentCityOption, CitySummary, CountryCatalog, CountrySummary } from "../model/types";
+import type {
+  AgentCityOption,
+  CitySummary,
+  CountryCatalog,
+  CountryProviderSummary,
+  CountrySummary,
+} from "../model/types";
 
 export async function listCountriesWithCityCounts(): Promise<CountrySummary[]> {
   const db = getDb();
@@ -19,6 +25,7 @@ export async function listCountriesWithCityCounts(): Promise<CountrySummary[]> {
       isActive: countries.isActive,
       archivedAt: countries.archivedAt,
       cityCount: sql<number>`count(${cities.id})::int`,
+      activeCityCount: sql<number>`count(${cities.id}) filter (where ${cities.isActive} = true and ${cities.archivedAt} is null)::int`,
     })
     .from(countries)
     .leftJoin(cities, eq(cities.countryId, countries.id))
@@ -116,4 +123,20 @@ export async function listCatalogForCountry(countryId: string): Promise<CountryC
     brands: brandRows,
     providers: providerRows,
   };
+}
+
+export async function listCountryProviders(countryId: string): Promise<CountryProviderSummary[]> {
+  const db = getDb();
+  return db
+    .select({
+      id: installmentProviders.id,
+      countryId: installmentProviders.countryId,
+      slug: installmentProviders.slug,
+      name: installmentProviders.name,
+      type: installmentProviders.type,
+      isActive: installmentProviders.isActive,
+    })
+    .from(installmentProviders)
+    .where(eq(installmentProviders.countryId, countryId))
+    .orderBy(asc(installmentProviders.sortOrder), asc(installmentProviders.name));
 }

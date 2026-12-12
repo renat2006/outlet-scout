@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
+import { listOutletsForAdminMap } from "@/entities/outlet";
 import { getCurrentSession } from "@/entities/session";
 import {
   adminVisitFiltersSchema,
@@ -42,9 +43,10 @@ export default async function AdminVisitsRoute({
 
   const filters = adminVisitFiltersSchema.parse(rawSearch);
 
-  const [visits, filterOptions, selectedVisit] = await Promise.all([
+  const [visits, filterOptions, targetOutlets, selectedVisit] = await Promise.all([
     listAdminVisits(filters),
     listAdminFilterOptions(),
+    listOutletsForAdminMap(filters.city),
     filters.visit ? getAdminVisitDetail(filters.visit) : Promise.resolve(null),
   ]);
 
@@ -55,6 +57,7 @@ export default async function AdminVisitsRoute({
       filters={filters}
       filterOptions={filterOptions}
       visits={visits}
+      targetOutlets={targetOutlets}
       selectedVisit={selectedVisit}
     />
   );

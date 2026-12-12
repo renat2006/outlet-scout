@@ -283,6 +283,13 @@
       "addCityTitle": "Add city",
       "editCityTitle": "Edit city",
       "openInMaps": "Open in Google Maps",
+      "providersHeading": "Installment services",
+      "emptyProviders": "No installment services configured for this country yet. Load standard services or add one below.",
+      "loadPresetProviders": "Load standard services",
+      "providerNameLabel": "Service name",
+      "providerNamePlaceholder": "e.g. Home Credit, PayJoy",
+      "providerCategoryLabel": "Category",
+      "addProvider": "Add service",
       "fields": {
         "isoCode": "ISO code",
         "currency": "Currency",
@@ -304,6 +311,18 @@
     "visits": {
       "title": "Visits & map",
       "count": "{count, plural, one {# visit} other {# visits}}",
+      "exportCsv": "Export CSV",
+      "mapUnvisited": "Unvisited",
+      "kpi": {
+        "coverage": "Store coverage",
+        "coverageHint": "{percent}% · {unvisited} unvisited",
+        "uniqueStoresHint": "Unique visited stores",
+        "monthlyVolume": "Monthly volume",
+        "dedupedLatestHint": "Latest visit per store",
+        "installmentShare": "Installment share",
+        "reviewQueue": "Needs review",
+        "reviewBreakdown": "{verified} verified · {flagged} flagged"
+      },
       "filters": {
         "city": "City",
         "agent": "Agent",

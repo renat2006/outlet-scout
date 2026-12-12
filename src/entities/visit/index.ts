@@ -3,6 +3,7 @@ export {
   getAgentVisitDetail,
   listAdminFilterOptions,
   listAdminVisits,
+  listAdminVisitsForExport,
   listMyRecentVisits,
   type SubmitVisitResult,
   submitVisit,
@@ -23,6 +24,7 @@ export {
 export type {
   AdminFilterOptions,
   AdminVisitDetail,
+  AdminVisitExportRow,
   AdminVisitListItem,
   InstallmentAvailability,
   InstallmentProviderType,

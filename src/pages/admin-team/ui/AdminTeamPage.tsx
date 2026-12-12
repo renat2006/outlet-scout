@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import type { SessionUser } from "@/entities/session";
-import type { TeamUserFilters, TeamUserSummary } from "@/entities/user";
+import type { TeamStats, TeamUserFilters, TeamUserSummary } from "@/entities/user";
 import { TeamMemberActions } from "@/features/manage-team";
 import { formatMarketDateTime } from "@/shared/lib";
 import { Button, ButtonLink, ChevronRight, Select, TextField } from "@/shared/ui";
@@ -12,6 +12,7 @@ interface AdminTeamPageProps {
   locale: string;
   filters: TeamUserFilters;
   members: TeamUserSummary[];
+  stats: TeamStats;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -32,7 +33,7 @@ function parseHttpsUrl(raw: string | null): string | null {
   }
 }
 
-export function AdminTeamPage({ user, locale, filters, members }: AdminTeamPageProps) {
+export function AdminTeamPage({ user, locale, filters, members, stats }: AdminTeamPageProps) {
   const t = useTranslations("admin.team");
   const tHome = useTranslations("home");
 
@@ -51,10 +52,6 @@ export function AdminTeamPage({ user, locale, filters, members }: AdminTeamPageP
     { value: "blocked", label: t("status.blocked") },
   ];
 
-  const adminCount = members.filter((m) => m.role === "admin" && m.status === "active").length;
-  const agentCount = members.filter((m) => m.role === "agent" && m.status === "active").length;
-  const blockedCount = members.filter((m) => m.status === "blocked").length;
-
   return (
     <AdminShell user={user} locale={locale} active="team">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-5">
@@ -68,19 +65,19 @@ export function AdminTeamPage({ user, locale, filters, members }: AdminTeamPageP
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
             <dt className="text-xs text-ink-secondary">{t("stats.total")}</dt>
-            <dd className="mt-1 text-xl font-semibold text-ink">{members.length}</dd>
+            <dd className="mt-1 text-xl font-semibold text-ink">{stats.total}</dd>
           </div>
           <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
             <dt className="text-xs text-ink-secondary">{t("stats.admins")}</dt>
-            <dd className="mt-1 text-xl font-semibold text-ink">{adminCount}</dd>
+            <dd className="mt-1 text-xl font-semibold text-ink">{stats.admins}</dd>
           </div>
           <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
             <dt className="text-xs text-ink-secondary">{t("stats.agents")}</dt>
-            <dd className="mt-1 text-xl font-semibold text-ink">{agentCount}</dd>
+            <dd className="mt-1 text-xl font-semibold text-ink">{stats.agents}</dd>
           </div>
           <div className="rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5">
             <dt className="text-xs text-ink-secondary">{t("stats.blocked")}</dt>
-            <dd className="mt-1 text-xl font-semibold text-ink">{blockedCount}</dd>
+            <dd className="mt-1 text-xl font-semibold text-ink">{stats.blocked}</dd>
           </div>
         </dl>
 

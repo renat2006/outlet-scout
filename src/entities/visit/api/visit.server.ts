@@ -33,6 +33,7 @@ import type { AdminVisitFilters, VisitSubmissionInput } from "../model/schemas";
 import type {
   AdminFilterOptions,
   AdminVisitDetail,
+  AdminVisitExportRow,
   AdminVisitListItem,
   InstallmentAvailability,
   RecentVisitItem,
@@ -435,11 +436,10 @@ function escapeIlikePattern(raw: string): string {
   return `%${raw.replace(/[%_\\]/g, "\\$&")}%`;
 }
 
-export async function listAdminVisits(
+function buildAdminVisitConditions(
+  db: ReturnType<typeof getDb>,
   filters: Omit<AdminVisitFilters, "visit">,
-  limit = 500,
-): Promise<AdminVisitListItem[]> {
-  const db = getDb();
+): SQL[] {
   const conditions: SQL[] = [];
 
   if (filters.city) {
@@ -512,6 +512,16 @@ export async function listAdminVisits(
     );
   }
 
+  return conditions;
+}
+
+export async function listAdminVisits(
+  filters: Omit<AdminVisitFilters, "visit">,
+  limit = 500,
+): Promise<AdminVisitListItem[]> {
+  const db = getDb();
+  const conditions = buildAdminVisitConditions(db, filters);
+
   const rows = await db
     .select({
       id: visits.id,
@@ -581,6 +591,112 @@ export async function listAdminVisits(
     photoCount: Number(row.photoCount ?? 0),
     hasAudio: Boolean(row.hasAudio),
     countryTimezone: row.countryTimezone,
+  }));
+}
+
+export async function listAdminVisitsForExport(
+  filters: Omit<AdminVisitFilters, "visit">,
+  limit = 5_000,
+): Promise<AdminVisitExportRow[]> {
+  const db = getDb();
+  const conditions = buildAdminVisitConditions(db, filters);
+
+  const rows = await db
+    .select({
+      id: visits.id,
+      createdAt: visits.createdAt,
+      clientCreatedAt: visits.clientCreatedAt,
+      gpsStatus: visits.gpsStatus,
+      distanceM: visits.distanceM,
+      reviewStatus: visits.reviewStatus,
+      salesTotal: visits.salesTotal,
+      salesInstallment: visits.salesInstallment,
+      installmentStatus: visits.installmentStatus,
+      salesSource: visits.salesSource,
+      isMultibrand: visits.isMultibrand,
+      customBrandsText: visits.customBrandsText,
+      customProvidersText: visits.customProvidersText,
+      audioConsent: visits.audioConsent,
+      notes: visits.notes,
+      outletId: outlets.id,
+      outletName: outlets.storeName,
+      mallName: outlets.mallName,
+      floor: outlets.floor,
+      unitNo: outlets.unitNo,
+      lat: sql<number>`ST_Y(${outlets.location})`,
+      lng: sql<number>`ST_X(${outlets.location})`,
+      cityId: cities.id,
+      cityName: cities.nameI18n,
+      countryIso: countries.isoCode,
+      countryTimezone: countries.timezone,
+      agentFirstName: users.firstName,
+      agentLastName: users.lastName,
+      agentUsername: users.username,
+      brandNames: sql<string[]>`coalesce((
+        select array_agg(${brands.name} order by ${brands.sortOrder}, ${brands.name})
+        from ${visitBrands}
+        inner join ${brands} on ${brands.id} = ${visitBrands.brandId}
+        where ${visitBrands.visitId} = ${visits.id}
+      ), ARRAY[]::text[])`,
+      providerNames: sql<string[]>`coalesce((
+        select array_agg(${installmentProviders.name} order by ${installmentProviders.sortOrder}, ${installmentProviders.name})
+        from ${visitProviders}
+        inner join ${installmentProviders} on ${installmentProviders.id} = ${visitProviders.providerId}
+        where ${visitProviders.visitId} = ${visits.id}
+      ), ARRAY[]::text[])`,
+      photoCount: sql<number>`(
+        select count(*)::int from ${media}
+        where ${media.visitId} = ${visits.id} and ${media.kind} = 'photo'
+      )`,
+      hasAudio: sql<boolean>`(
+        exists(
+          select 1 from ${media}
+          where ${media.visitId} = ${visits.id} and ${media.kind} = 'audio'
+        ) or ${visits.audioLink} is not null
+      )`,
+    })
+    .from(visits)
+    .innerJoin(outlets, eq(visits.outletId, outlets.id))
+    .innerJoin(cities, eq(visits.cityId, cities.id))
+    .innerJoin(countries, eq(cities.countryId, countries.id))
+    .innerJoin(users, eq(visits.agentId, users.id))
+    .where(conditions.length > 0 ? and(...conditions) : undefined)
+    .orderBy(desc(visits.createdAt))
+    .limit(limit);
+
+  return rows.map((row) => ({
+    id: row.id,
+    createdAt: row.createdAt.toISOString(),
+    clientCreatedAt: row.clientCreatedAt.toISOString(),
+    gpsStatus: row.gpsStatus,
+    distanceM: row.distanceM,
+    reviewStatus: row.reviewStatus,
+    salesTotal: row.salesTotal,
+    salesInstallment: row.salesInstallment,
+    installmentStatus: row.installmentStatus,
+    salesSource: row.salesSource,
+    isMultibrand: row.isMultibrand,
+    customBrandsText: row.customBrandsText,
+    customProvidersText: row.customProvidersText,
+    audioConsent: row.audioConsent,
+    notes: row.notes,
+    outletId: row.outletId,
+    outletName: row.outletName,
+    mallName: row.mallName,
+    floor: row.floor,
+    unitNo: row.unitNo,
+    lat: Number(row.lat),
+    lng: Number(row.lng),
+    cityId: row.cityId,
+    cityName: row.cityName,
+    countryIso: row.countryIso,
+    countryTimezone: row.countryTimezone,
+    agentName: formatAgentName(row.agentFirstName, row.agentLastName),
+    agentUsername: row.agentUsername,
+    brandNames: Array.isArray(row.brandNames) ? row.brandNames : [],
+    providerNames: Array.isArray(row.providerNames) ? row.providerNames : [],
+    photoCount: Number(row.photoCount ?? 0),
+    hasAudio: Boolean(row.hasAudio),
   }));
 }
 

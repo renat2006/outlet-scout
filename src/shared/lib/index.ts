@@ -1,4 +1,5 @@
 export { cn } from "./cn";
+export { type CsvCellValue, escapeCsvCell, formatCsvDocument } from "./csv/format-csv";
 export { formatMarketDateTime, isValidTimeZone } from "./date/format-market-date";
 export { haversineMeters, MAX_CITY_OUTLET_RADIUS_METERS } from "./geo/haversine";
 export { type Coordinates, parseGoogleMapsCoordinates } from "./geo/parse-google-maps-url";

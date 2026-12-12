@@ -78,6 +78,20 @@ export interface AdminVisitDetail extends AdminVisitListItem {
   audio: { id: string; durationSec: number | null; consentLogged: boolean } | null;
 }
 
+export interface AdminVisitExportRow extends AdminVisitListItem {
+  clientCreatedAt: string;
+  countryIso: string;
+  floor: string | null;
+  unitNo: string | null;
+  customBrandsText: string | null;
+  installmentStatus: InstallmentAvailability;
+  salesSource: VisitSalesSource;
+  providerNames: string[];
+  customProvidersText: string | null;
+  audioConsent: boolean;
+  notes: string | null;
+}
+
 export interface AdminFilterOptions {
   cities: Array<{
     id: string;

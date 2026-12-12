@@ -3,6 +3,7 @@ export {
   listCatalogForCountry,
   listCitiesWithOutletCounts,
   listCountriesWithCityCounts,
+  listCountryProviders,
 } from "./api/geo.server";
 export {
   buildNameI18n,
@@ -11,6 +12,8 @@ export {
   cityInputSchema,
   countryInputSchema,
   localizedName,
+  providerCategorySchema,
+  providerInputSchema,
   slugifyCityName,
 } from "./model/schemas";
 export type {
@@ -18,6 +21,7 @@ export type {
   BrandOption,
   CitySummary,
   CountryCatalog,
+  CountryProviderSummary,
   CountrySummary,
   ProviderCategory,
   ProviderOption,

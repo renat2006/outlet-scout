@@ -24,6 +24,14 @@ interface VisitMapPoint {
   reviewStatus: ReviewStatus;
 }
 
+interface UnvisitedOutletPoint {
+  outletId: string;
+  lat: number;
+  lng: number;
+  label: string;
+  subtitle?: string | null;
+}
+
 interface OutletMarkerPoint {
   visitId: string;
   outletId: string;
@@ -42,6 +50,7 @@ interface VisitMapCenter {
 
 interface VisitsMapProps {
   points: VisitMapPoint[];
+  unvisitedOutlets?: UnvisitedOutletPoint[];
   selectedId?: string;
   center: VisitMapCenter;
   basePath: string;
@@ -51,10 +60,15 @@ interface VisitsMapProps {
 const MAP_STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const POSITRON_BOLD_FONT = ["Noto Sans Bold"];
 const SOURCE_ID = "visits";
+const UNVISITED_SOURCE_ID = "unvisited-outlets";
+const UNVISITED_LAYER_ID = "unvisited-outlet-points";
 const CLUSTER_LAYER_ID = "visit-clusters";
 const CLUSTER_COUNT_LAYER_ID = "visit-cluster-count";
 const POINT_LAYER_ID = "visit-points";
+const POINT_HIT_LAYER_ID = "visit-points-hit";
 const POINT_COUNT_LAYER_ID = "visit-point-multi-count";
+const COLOR_CLUSTER = "#1e293b";
+const COLOR_UNVISITED = "#64748b";
 const COLOR_NEW = "#2453ff";
 const COLOR_VERIFIED = "#15803d";
 const COLOR_FLAGGED = "#c2410c";
@@ -112,6 +126,26 @@ function toFeatureCollection(markers: OutletMarkerPoint[]) {
   };
 }
 
+function toUnvisitedFeatureCollection(outlets: UnvisitedOutletPoint[]) {
+  return {
+    type: "FeatureCollection" as const,
+    features: outlets
+      .filter((item) => Number.isFinite(item.lat) && Number.isFinite(item.lng))
+      .map((item) => ({
+        type: "Feature" as const,
+        geometry: {
+          type: "Point" as const,
+          coordinates: [item.lng, item.lat] as [number, number],
+        },
+        properties: {
+          outletId: item.outletId,
+          label: item.label,
+          subtitle: item.subtitle ?? "",
+        },
+      })),
+  };
+}
+
 function buildVisitHref(basePath: string, baseQuery: string, visitId: string): string {
   const params = new URLSearchParams(baseQuery);
   params.set("visit", visitId);
@@ -161,10 +195,12 @@ interface LegendLabels {
   newLabel: string;
   verifiedLabel: string;
   flaggedLabel: string;
+  unvisitedLabel: string;
 }
 
 function VisitsMapCanvas({
   points,
+  unvisitedOutlets = [],
   selectedId,
   center,
   basePath,
@@ -177,10 +213,31 @@ function VisitsMapCanvas({
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const loadedRef = useRef(false);
+  const prevBoundsKeyRef = useRef<string | null>(null);
 
   const markers = useMemo(() => aggregateOutletPoints(points, selectedId), [points, selectedId]);
+  const validUnvisited = useMemo(
+    () => unvisitedOutlets.filter((u) => Number.isFinite(u.lat) && Number.isFinite(u.lng)),
+    [unvisitedOutlets],
+  );
+
+  // Stable geographic fingerprint independent of selectedId and reviewStatus,
+  // so clicking a marker or updating review status never triggers fitBounds zoom-out.
+  const boundsKey = useMemo(() => {
+    const visitedCoords = aggregateOutletPoints(points)
+      .map((m) => `v:${m.outletId}:${m.lat.toFixed(5)}:${m.lng.toFixed(5)}`)
+      .sort()
+      .join("|");
+    const unvisitedCoords = validUnvisited
+      .map((u) => `u:${u.outletId}:${u.lat.toFixed(5)}:${u.lng.toFixed(5)}`)
+      .sort()
+      .join("|");
+    return `${visitedCoords}||${unvisitedCoords}`;
+  }, [points, validUnvisited]);
 
   const markersRef = useRef(markers);
+  const unvisitedRef = useRef(validUnvisited);
+  const boundsKeyRef = useRef(boundsKey);
   const selectedIdRef = useRef(selectedId);
   const navRef = useRef({ basePath, baseQuery });
 
@@ -188,6 +245,8 @@ function VisitsMapCanvas({
   const [initFailed, setInitFailed] = useState(false);
 
   markersRef.current = markers;
+  unvisitedRef.current = validUnvisited;
+  boundsKeyRef.current = boundsKey;
   selectedIdRef.current = selectedId;
   navRef.current = { basePath, baseQuery };
 
@@ -245,6 +304,23 @@ function VisitsMapCanvas({
         map.on("load", () => {
           if (cancelled) return;
 
+          map.addSource(UNVISITED_SOURCE_ID, {
+            type: "geojson",
+            data: toUnvisitedFeatureCollection(unvisitedRef.current),
+          });
+
+          map.addLayer({
+            id: UNVISITED_LAYER_ID,
+            type: "circle",
+            source: UNVISITED_SOURCE_ID,
+            paint: {
+              "circle-color": "#ffffff",
+              "circle-radius": 7,
+              "circle-stroke-width": 2.5,
+              "circle-stroke-color": COLOR_UNVISITED,
+            },
+          });
+
           map.addSource(SOURCE_ID, {
             type: "geojson",
             data: toFeatureCollection(markersRef.current),
@@ -259,10 +335,10 @@ function VisitsMapCanvas({
             source: SOURCE_ID,
             filter: ["has", "point_count"],
             paint: {
-              "circle-color": COLOR_NEW,
+              "circle-color": COLOR_CLUSTER,
               "circle-radius": ["step", ["get", "point_count"], 18, 10, 22, 50, 28],
-              "circle-stroke-width": 2,
-              "circle-stroke-color": "#ffffff",
+              "circle-stroke-width": 3,
+              "circle-stroke-color": "rgba(30, 41, 59, 0.22)",
             },
           });
 
@@ -314,6 +390,19 @@ function VisitsMapCanvas({
             },
           });
 
+          // 32x32px invisible touch hit area so 8px store pins are effortless to tap on mobile.
+          map.addLayer({
+            id: POINT_HIT_LAYER_ID,
+            type: "circle",
+            source: SOURCE_ID,
+            filter: ["!", ["has", "point_count"]],
+            paint: {
+              "circle-color": "#000000",
+              "circle-radius": 16,
+              "circle-opacity": 0,
+            },
+          });
+
           map.addLayer({
             id: POINT_COUNT_LAYER_ID,
             type: "symbol",
@@ -344,15 +433,17 @@ function VisitsMapCanvas({
               .catch(() => undefined);
           });
 
-          map.on("click", POINT_LAYER_ID, (event) => {
-            const feature = event.features?.[0];
-            const id = feature?.properties?.id;
+          const openPointVisit = (id: unknown) => {
             if (typeof id !== "string" || id.length === 0) return;
             const href = buildVisitHref(navRef.current.basePath, navRef.current.baseQuery, id);
             router.push(href, { scroll: false });
+          };
+
+          map.on("click", POINT_HIT_LAYER_ID, (event) => {
+            openPointVisit(event.features?.[0]?.properties?.id);
           });
 
-          for (const layerId of [CLUSTER_LAYER_ID, POINT_LAYER_ID]) {
+          for (const layerId of [CLUSTER_LAYER_ID, POINT_HIT_LAYER_ID]) {
             map.on("mouseenter", layerId, () => {
               map.getCanvas().style.cursor = "pointer";
             });
@@ -361,19 +452,24 @@ function VisitsMapCanvas({
             });
           }
 
-          const currentMarkers = markersRef.current;
-          if (currentMarkers.length > 1) {
+          const allCoords = [
+            ...markersRef.current.map((m) => [m.lng, m.lat] as [number, number]),
+            ...unvisitedRef.current.map((u) => [u.lng, u.lat] as [number, number]),
+          ];
+          prevBoundsKeyRef.current = boundsKeyRef.current;
+
+          if (allCoords.length > 1) {
             const bounds = new maplibregl.LngLatBounds();
-            for (const marker of currentMarkers) {
-              bounds.extend([marker.lng, marker.lat]);
+            for (const coord of allCoords) {
+              bounds.extend(coord);
             }
             if (!bounds.isEmpty()) {
               map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 0 });
             }
-          } else if (currentMarkers.length === 1) {
-            const [only] = currentMarkers;
+          } else if (allCoords.length === 1) {
+            const [only] = allCoords;
             if (only) {
-              map.jumpTo({ center: [only.lng, only.lat], zoom: 14 });
+              map.jumpTo({ center: only, zoom: 14 });
             }
           }
 
@@ -397,6 +493,7 @@ function VisitsMapCanvas({
     return () => {
       cancelled = true;
       loadedRef.current = false;
+      prevBoundsKeyRef.current = null;
       if (watchdogTimer !== null) {
         window.clearTimeout(watchdogTimer);
       }
@@ -411,27 +508,41 @@ function VisitsMapCanvas({
     if (!map || !loadedRef.current) return;
 
     const source = map.getSource(SOURCE_ID) as GeoJSONSource | undefined;
-    if (!source) return;
-    source.setData(toFeatureCollection(markers));
+    source?.setData(toFeatureCollection(markers));
 
-    if (markers.length > 1) {
+    const unvisitedSource = map.getSource(UNVISITED_SOURCE_ID) as GeoJSONSource | undefined;
+    unvisitedSource?.setData(toUnvisitedFeatureCollection(validUnvisited));
+  }, [markers, validUnvisited]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !loadedRef.current) return;
+    if (prevBoundsKeyRef.current === boundsKey) return;
+    prevBoundsKeyRef.current = boundsKey;
+
+    const allCoords = [
+      ...markersRef.current.map((m) => [m.lng, m.lat] as [number, number]),
+      ...unvisitedRef.current.map((u) => [u.lng, u.lat] as [number, number]),
+    ];
+
+    if (allCoords.length > 1) {
       void import("maplibre-gl").then((maplibregl) => {
         if (mapRef.current !== map) return;
         const bounds = new maplibregl.LngLatBounds();
-        for (const marker of markers) {
-          bounds.extend([marker.lng, marker.lat]);
+        for (const coord of allCoords) {
+          bounds.extend(coord);
         }
         if (!bounds.isEmpty()) {
           map.fitBounds(bounds, { padding: 48, maxZoom: 15, duration: 300 });
         }
       });
-    } else if (markers.length === 1) {
-      const [only] = markers;
+    } else if (allCoords.length === 1) {
+      const [only] = allCoords;
       if (only) {
-        map.easeTo({ center: [only.lng, only.lat], zoom: Math.max(map.getZoom(), 14) });
+        map.easeTo({ center: only, zoom: Math.max(map.getZoom(), 14) });
       }
     }
-  }, [markers]);
+  }, [boundsKey]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -480,7 +591,7 @@ function VisitsMapCanvas({
       ) : (
         <>
           <div ref={containerRef} className="size-full" />
-          <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2.5 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg/95 px-2.5 py-1.5 text-[11px] font-medium text-ink shadow-xs">
+          <div className="pointer-events-none absolute top-3 left-3 mr-14 flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg/95 px-2.5 py-1.5 text-[11px] font-medium text-ink shadow-xs sm:top-auto sm:bottom-3 sm:mr-0">
             <span className="inline-flex items-center gap-1.5">
               <span
                 className="size-2.5 rounded-full"
@@ -505,6 +616,16 @@ function VisitsMapCanvas({
               />
               {legend.flaggedLabel}
             </span>
+            {validUnvisited.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5">
+                <span
+                  className="size-2.5 rounded-full border-2 bg-white"
+                  style={{ borderColor: COLOR_UNVISITED }}
+                  aria-hidden="true"
+                />
+                {legend.unvisitedLabel}
+              </span>
+            ) : null}
           </div>
           {mapState === "failed" ? (
             <div className="pointer-events-none absolute inset-x-4 bottom-12 rounded-[var(--radius-desktop-control)] border border-hairline bg-bg/95 px-3 py-2 text-center text-xs text-ink-secondary shadow-xs">
@@ -525,6 +646,7 @@ export function VisitsMap(props: VisitsMapProps) {
     newLabel: t("review.new"),
     verifiedLabel: t("review.verified"),
     flaggedLabel: t("review.flagged"),
+    unvisitedLabel: t("mapUnvisited"),
   };
 
   return (

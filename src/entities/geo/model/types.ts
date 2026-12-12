@@ -13,6 +13,7 @@ export interface CountrySummary {
   isActive: boolean;
   archivedAt: string | null;
   cityCount: number;
+  activeCityCount: number;
 }
 
 export interface CitySummary {
@@ -54,6 +55,15 @@ export interface ProviderOption {
   slug: string;
   name: string;
   type: ProviderCategory;
+}
+
+export interface CountryProviderSummary {
+  id: string;
+  countryId: string;
+  slug: string;
+  name: string;
+  type: ProviderCategory;
+  isActive: boolean;
 }
 
 export interface CountryCatalog {

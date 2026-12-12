@@ -89,6 +89,23 @@ export const cityInputSchema = z
 
 export type CityInput = z.infer<typeof cityInputSchema>;
 
+export const providerCategorySchema = z.enum(["bnpl", "multifinance", "oem", "bank_card", "other"]);
+
+export const providerInputSchema = z
+  .object({
+    countryId: z.string().uuid(),
+    name: z.string().trim().min(1).max(80),
+    type: providerCategorySchema,
+  })
+  .transform((data) => ({
+    ...data,
+    slug: slugifyCityName(data.name),
+  }))
+  .refine((data) => data.slug.length >= 2 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(data.slug), {
+    message: "Invalid provider name",
+    path: ["name"],
+  });
+
 export function buildNameI18n(input: {
   nameEn: string;
   nameId?: string;
