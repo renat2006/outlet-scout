@@ -1,6 +1,6 @@
 # Feature-Sliced Design (FSD) Architecture
 
-Outlet Scout structures all application code using [Feature-Sliced Design](https://feature-sliced.design/) adapted for the Next.js App Router, and enforces layer boundaries automatically in CI with **Steiger**.
+Outlet Scout organizes application code according to [Feature-Sliced Design](https://feature-sliced.design/) adapted for the Next.js App Router, and enforces layer boundaries automatically in CI with **Steiger** (`pnpm lint:fsd`).
 
 ---
 
@@ -8,65 +8,78 @@ Outlet Scout structures all application code using [Feature-Sliced Design](https
 
 ```text
 .
-├── app/                     # Next.js App Router routes ONLY (thin re-exports)
-│   ├── api/health/route.ts
+├── app/                         # Next.js App Router routes & API Route Handlers ONLY
+│   ├── api/
+│   │   ├── auth/{telegram,logout}/route.ts
+│   │   ├── geo/resolve-maps-url/route.ts
+│   │   ├── health/route.ts
+│   │   ├── ready/route.ts
+│   │   ├── media/{route.ts,[id]/route.ts}
+│   │   ├── outlets/route.ts
+│   │   └── visits/{route.ts,export/route.ts}
 │   ├── [locale]/
+│   │   ├── admin/{visits,geo,team}/page.tsx
+│   │   ├── app/page.tsx
+│   │   ├── auth/telegram/page.tsx
+│   │   ├── visit/{new,[id]}/page.tsx
 │   │   ├── layout.tsx
 │   │   └── page.tsx
-│   ├── layout.tsx
+│   ├── icons/[size]/route.tsx
+│   ├── icon.svg
 │   └── manifest.ts
-├── pages/                   # Placeholder README preventing Next Pages Router clash with src/pages
+├── pages/                       # Placeholder README preventing Next Pages Router clash with src/pages
 │   └── README.md
-└── src/                     # FSD root (path alias @/* -> src/*)
-    ├── app/                 # Global styles, providers, i18n request/routing setup
-    ├── pages/               # Full screen compositions (1:1 with routes)
-    ├── widgets/             # Self-contained UI blocks combining features & entities
-    ├── features/            # User interactions with business value
-    ├── entities/            # Domain models, schemas, API clients, display primitives
-    └── shared/              # Reusable infrastructure (ui, i18n, lib, config, api)
+└── src/                         # FSD root (path alias @/* -> src/*)
+    ├── app/                     # Global styles, Tailwind v4 @theme tokens, providers, i18n setup
+    ├── pages/                   # Screen-level compositions mapped 1:1 to App Router routes
+    ├── widgets/                 # Composite UI blocks combining features and entities
+    ├── features/                # User interactions, forms, and mutations
+    ├── entities/                # Domain models, Zod schemas, server queries, and primitives
+    └── shared/                  # Native HTML UI kit, Drizzle DB, storage port, i18n, config, utilities
 ```
 
 ### Why Root `app/` + `src/pages/`?
 
-Next.js reserves the folder name `pages` at the active router root. Keeping thin route entrypoints in root `app/` alongside a dummy `pages/README.md` lets FSD own `src/pages/` cleanly without triggering Next.js legacy Pages Router warnings. Files inside `app/` contain only metadata, route params handling, and re-exports from `src/pages/*`.
+Next.js reserves `pages` at the active router root. Keeping thin route entrypoints in root `app/` alongside a placeholder `pages/README.md` lets FSD own `src/pages/` cleanly without triggering Next.js legacy Pages Router collisions. Files inside `app/[locale]/` handle metadata, locale/session guards, and re-exports from `src/pages/*`.
 
 ---
 
 ## 2. Layer Hierarchy & Import Rules
 
-Layers are strictly ordered top to bottom. A slice may only import from layers strictly **below** it, and **only** through a slice's public API (`index.ts`):
+Layers are ordered strictly top to bottom. A slice may only import from layers **below** it, and only through each slice's public API (`index.ts`):
 
 ```text
 app -> pages -> widgets -> features -> entities -> shared
 ```
 
-- Cross-imports between sibling slices on the same layer (e.g., `features/fill-sales` importing from `features/pick-location`) are forbidden.
-- Deep internal imports (e.g., `@/shared/ui/button/button` instead of `@/shared/ui`) are forbidden.
-- **Steiger** (`pnpm lint:fsd`) validates every import and public API export in CI.
+- Cross-imports between sibling slices on the same layer are forbidden.
+- Deep internal imports bypassing a slice's `index.ts` are forbidden.
+- **Steiger** validates every import and public API export in `pnpm check` and CI.
 
 ---
 
-## 3. Planned Slice Map
+## 3. Implemented Slice Map
 
-| Layer          | Planned Slices                                                                                                                                                                                                        | Responsibility                                                                  |
-| :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------ |
-| **`pages`**    | `sign-in`, `agent-home`, `new-visit`, `my-visits`, `admin-visits`, `admin-locations`, `admin-team`                                                                                                                    | Screen-level composition mapped directly to App Router routes                   |
-| **`widgets`**  | `app-shell`, `visit-list`, `visit-map`, `visit-drawer`, `visits-table`, `new-visit-wizard`                                                                                                                            | Composite layouts combining multiple features and domain entities               |
-| **`features`** | `auth-telegram`, `resolve-maps-link`, `pick-location`, `fill-sales`, `upload-photos`, `record-audio`, `consent-gate`, `outbox-sync`, `filter-visits`, `review-visit`, `manage-cities`, `manage-team`, `switch-locale` | User actions, mutations, and form step interactions                             |
-| **`entities`** | `country`, `city`, `outlet`, `visit`, `user`, `media`                                                                                                                                                                 | Domain types, Zod schemas, query helpers, and read-only display cards           |
-| **`shared`**   | `ui`, `i18n`, `lib`, `config`, `api`                                                                                                                                                                                  | Native HTML UI primitives, `next-intl` configuration, utilities, env validation |
+| Layer          | Slices                                                                                                                         | Responsibility                                                                                    |
+| :------------- | :----------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------ |
+| **`pages`**    | `sign-in`, `auth-callback`, `home`, `visit-new`, `visit-detail`, `admin-visits`, `admin-geo`, `admin-team`                     | Screen compositions mapped directly to App Router pages                                           |
+| **`widgets`**  | `admin-shell`, `visits-map`                                                                                                    | Desktop operations navigation shell and MapLibre GL JS vector map with Error Boundary             |
+| **`features`** | `auth-telegram`, `sign-out`, `locale-switch`, `submit-visit`, `resolve-maps-link`, `review-visit`, `manage-geo`, `manage-team` | User actions, 3-step field wizard + IndexedDB media persistence, map pinning, and admin mutations |
+| **`entities`** | `geo`, `outlet`, `visit`, `media`, `user`, `session`                                                                           | Domain types, Zod validation schemas, and Drizzle/PostGIS query modules                           |
+| **`shared`**   | `ui`, `db`, `storage`, `i18n`, `lib`, `config`                                                                                 | Native HTML primitives, database schema & seed, storage port, `next-intl` catalogs, and helpers   |
 
 ---
 
 ## 4. Route-to-Page Mapping
 
-| App Router Route             | FSD Page Slice              | Audience                               |
-| :--------------------------- | :-------------------------- | :------------------------------------- |
-| `/[locale]`                  | `src/pages/sign-in`         | Entry / Telegram sign-in               |
-| `/[locale]/agent`            | `src/pages/agent-home`      | Field agent home & draft resume        |
-| `/[locale]/agent/visits/new` | `src/pages/new-visit`       | 3-step field visit wizard              |
-| `/[locale]/agent/visits`     | `src/pages/my-visits`       | Agent history & pending outbox         |
-| `/[locale]/admin/visits`     | `src/pages/admin-visits`    | Split-view map, drawer, table          |
-| `/[locale]/admin/locations`  | `src/pages/admin-locations` | Countries & cities CRUD                |
-| `/[locale]/admin/team`       | `src/pages/admin-team`      | Telegram user roles & approval         |
-| `/api/health`                | Route Handler               | Container & reverse proxy health check |
+| Route                        | Handler / FSD Slice       | Purpose                                                                            |
+| :--------------------------- | :------------------------ | :--------------------------------------------------------------------------------- |
+| `/[locale]`                  | `src/pages/sign-in`       | Entry screen with Telegram OAuth sign-in and locale switcher (`EN` / `ID` / `RU`)  |
+| `/[locale]/auth/telegram`    | `src/pages/auth-callback` | Decodes `#tgAuthResult` fragment and exchanges it for an `HttpOnly` session        |
+| `/[locale]/app`              | `src/pages/home`          | Field agent home: quick launch, admin shortcuts, and recent visit receipts         |
+| `/[locale]/visit/new`        | `src/pages/visit-new`     | 3-step mobile field visit wizard with offline draft & IndexedDB media recovery     |
+| `/[locale]/visit/[id]`       | `src/pages/visit-detail`  | Submitted visit receipt with sales breakdown, photos, audio, and GPS status        |
+| `/[locale]/admin/visits`     | `src/pages/admin-visits`  | Viewport-fitted MapLibre map, lead screening presets, KPIs, CSV export & drawer    |
+| `/[locale]/admin/geo`        | `src/pages/admin-geo`     | Zero-code countries, localized cities, and country-scoped installment providers    |
+| `/[locale]/admin/team`       | `src/pages/admin-team`    | Telegram member directory, role promotion/demotion, and account block/unblock      |
+| `/api/health` & `/api/ready` | Route Handlers            | Container liveness probe (`/api/health`) and DB migration readiness (`/api/ready`) |

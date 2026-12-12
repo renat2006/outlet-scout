@@ -1,127 +1,181 @@
 # Outlet Scout
 
 [![CI](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml)
+[![Live App](https://img.shields.io/badge/Live_App-scout.renat.site-2453FF)](https://scout.renat.site)
+[![Telegram Bot](https://img.shields.io/badge/Telegram-@outlet__scout__bot-26A5E4)](https://t.me/outlet_scout_bot)
+[![Figma v2](https://img.shields.io/badge/Figma-Design_System_v2-0B0B0F)](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
 
-Outlet Scout helps a field team decide which smartphone stores to visit next and where to discuss installment financing. An agent records sales, available providers and evidence from a phone. A manager can check the report against the map and compare it with the previous visit.
+Outlet Scout is a mobile-first web application for field scouting of smartphone stores and POS-financing lead discovery. Field agents log store locations, brand mix, monthly unit volume, active installment providers, and photo/voice evidence from a phone; operations managers review reports on a live vector map, compare repeat visits, and expand into new countries and cities without code changes.
 
-**Try the Jakarta pilot.** In Visits, combine **150+ units/mo** and **No installments**. The map, list and CSV use the latest report received for each store. Stores where the answer is unknown stay out of this selection. The threshold is a screening rule, not a forecast of demand.
+![Outlet Scout — Operations Map & Mobile Field Wizard](./docs/assets/hero-overview.png)
 
-- **Live App:** [https://scout.renat.site](https://scout.renat.site)
-- **Design System & Screens (Figma v2):** [Outlet Scout — Product Design](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
-- **Architecture Docs:** [docs/architecture/README.md](./docs/architecture/README.md)
-
----
-
-## Features
-
-- **Mobile 3-step agent visit form (`/[locale]/visit/new`) & visit history (`/[locale]/visit/[id]`):**
-  - Pick an existing outlet (searchable by store, mall, floor, or unit/kiosk number, sorted by live GPS distance) or add a new store by placing a map pin, pasting a Google Maps link, or using device GPS. The form checks the city radius and suggests a matching store within 100 m before creating a duplicate.
-  - Filter to stores the team has never visited and launch directions for the selected outlet. The admin coverage list uses all submitted visits even when the latest 500 reports fill the results page.
-  - Multi-select smartphone brands + custom brand entry, smart multibrand toggle, `[Per month | Per day × 30]` run-rate calculator, quick-tap installment share pills (`0%`–`50%`), explicit `Available` / `Cash & QRIS` / `Not sure` installment availability, sales source selector, and country-scoped installment/BNPL services.
-  - Camera and gallery photo uploads with client-side JPEG compression (`maxSide <= 1600px`) and privacy guidance (no faces/IDs), plus collapsible optional voice note recording (`MediaRecorder`), audio file upload, or external HTTPS recording link gated by verbal disclosure and seller consent (`UU PDP No. 27/2022`), with pending-media right-to-erase (`DELETE /api/media/[id]`).
-  - Clickable recent visits on Home open a mobile receipt (`/[locale]/visit/[id]`) with submitted sales, photos, voice note, and GPS status.
-- **Admin map, list, KPIs, CSV export, and visit drawer (`/[locale]/admin/visits`):**
-  - Executive KPI strip (store coverage `X / Y`, latest-per-store deduplicated monthly volume, volume-weighted installment share, and review queue) + formula-safe UTF-8 BOM CSV export (`GET /api/visits/export`).
-  - Split-view MapLibre GL JS + OpenFreeMap clustered map with status-distinct store markers, hollow rings for unvisited target stores, multi-visit count badges, and a filterable visit list (mobile List/Map toggle below `lg`).
-  - URL-synced filters: search, city, agent, brand, installment service (including **"No installments"**), **"Exclude service"** whitespace mode, GPS status, and review status.
-  - Slide-over visit drawer with sales changes against the preceding report in the 25 most recent submissions for the outlet, visit history, market-timezone timestamps (`Asia/Jakarta` / `WIB`), sales KPIs, brands and installment services, full-size photos, HTTP `206` Range-streamed audio playback with consent indicator, GPS verification details, keyboard `Escape` support, and review status controls (`New` / `Verified` / `Flagged`).
-- **Zero-code countries, cities & installment services (`/[locale]/admin/geo`):** add, edit, localize (`EN` / `ID` / `RU`), configure market IANA timezones, manage country-specific BNPL/multifinance services (with 1-click market presets), toggle visibility, and archive/restore countries and cities from the admin UI.
-- **Team management (`/[locale]/admin/team`):** inspect signed-in field agents and administrators with visit counts (deep-linked to `/admin/visits?agent=<uuid>`), promote/demote `agent` and `admin` roles, and block/unblock accounts with immediate session revocation and self-lockout protection.
-- **Telegram authentication & RBAC:** Telegram OAuth redirect with deep-link `?next=` preservation, local HMAC-SHA256 verification, and database-backed sessions (`agent` and `admin` roles).
-- **GPS proximity check (bonus):** non-blocking `watchPosition` warmup on the agent device + server-side PostGIS `ST_Distance` classification (`Near` / `Far` / `Weak GPS` / `No GPS`).
-- **Offline draft, IndexedDB media blobs & auto-resend:** debounced `localStorage` draft persistence paired with IndexedDB binary photo/audio `Blob` storage across tab reloads, offline indicator banner, and idempotent auto-upload + auto-resubmit (`clientSubmissionId`) when connectivity returns.
-- **Multilingual UI:** full `EN`, `ID`, and `RU` localization via `next-intl`.
+- **Live Production App:** [https://scout.renat.site](https://scout.renat.site)
+- **Telegram Sign-In Bot:** [@outlet_scout_bot](https://t.me/outlet_scout_bot)
+- **Product Design & CJM (Figma v2):** [Outlet Scout — Product Design](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
+- **Architecture & ADRs:** [docs/README.md](./docs/README.md)
 
 ---
 
-## Pilot Data (Jakarta, Indonesia)
+## Try It in 2 Minutes
 
-Automatic startup migrations enable PostGIS and run an idempotent reference seed (preserving admin visibility toggles) with **16 smartphone brands**, **20 OJK-aligned Indonesian installment/BNPL/Finance+ providers**, and **10 real Jakarta smartphone stores**:
-
-1. **Erafone Grand Indonesia** — Grand Indonesia East Mall
-2. **iBox Mall Kota Kasablanka** — Mall Kota Kasablanka
-3. **Digimap Pondok Indah Mall 2** — Pondok Indah Mall 2
-4. **Erafone Central Park** — Central Park Mall
-5. [**Samsung Experience Store Mall Kelapa Gading 3**](https://www.samsung.com/id/offer/online-to-offline/) — Summarecon Mall Kelapa Gading 3
-6. **Xiaomi Authorized Store AEON Mall Jakarta Garden City** — AEON Mall Jakarta Garden City
-7. **Sumber Roxy** — ITC Roxy Mas
-8. **Maujual - Mall Ambasador** — Mall Ambasador
-9. **Jakarta Gadget** — ITC Kuningan
-10. **Sentra Ponsel - ITC Cempaka Mas** — ITC Cempaka Mas Mega Grosir
+| Step                                    | Where                                         | What to try                                                                                                                                                                                                                                                                                                                                                  |
+| :-------------------------------------- | :-------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **1. Sign in & switch language**        | [`/`](https://scout.renat.site)               | Tap **Continue with Telegram** (`@outlet_scout_bot`). Switch between **English**, **Bahasa Indonesia**, and **Русский** at any point.                                                                                                                                                                                                                        |
+| **2. Screen POS-financing leads**       | `/[locale]/admin/visits`                      | Combine **`150+ units/mo`** and **`No installments`** to isolate high-volume stores still operating on Cash/QRIS only. The map, KPIs, list, and CSV evaluate the **latest report per store** and exclude stores marked `Not sure` (a screening rule, not a demand forecast). Open **Filters -> Without service** to find stores missing a specific provider. |
+| **3. Inspect evidence & repeat deltas** | `/[locale]/admin/visits?visit=<id>`           | Click any store row or map marker to inspect unit changes against the preceding report, full-size counter photos, HTTP `206` streamed voice notes with consent status, PostGIS proximity distance, and `New` / `Verified` / `Flagged` controls.                                                                                                              |
+| **4. Log a store visit & expand geo**   | `/[locale]/visit/new` & `/[locale]/admin/geo` | On mobile, filter to **Not yet visited by team**, open route directions, switch sales entry to **`Per day × 30`**, dictate a note, or test offline tab reload recovery. In **Countries & cities**, add a new country, city (via Google Maps link), or local BNPL service without redeploying.                                                                |
 
 ---
 
-## Stack
+## Visual Tour
 
-- **Frontend & API:** Next.js 16 (App Router, `standalone`), React 19, TypeScript (`strict`), Tailwind CSS v4, `next-intl` (`en` / `id` / `ru`)
-- **Architecture & UI:** Feature-Sliced Design (enforced by Steiger), native HTML components in `src/shared/ui`, `Onest` typography, `lucide-react` icons
-- **Maps:** MapLibre GL JS + OpenFreeMap vector tiles
-- **Data & Media:** PostgreSQL 17 + PostGIS 3.5, Drizzle ORM, local Docker volume media storage port (`src/shared/storage`, ADR `0008`; S3/MinIO + `pg-boss` worker planned)
-- **Auth:** Telegram OAuth redirect + server-side HMAC-SHA256 verification and database sessions
-- **Quality & Delivery:** Biome 2, Steiger, Knip, Vitest + Testing Library, Playwright + axe-core, Lighthouse CI, Gitleaks, CodeQL, Lefthook, Docker + GitHub Actions
+### 1. Three-Step Mobile Field Form (`/[locale]/visit/new`)
+
+Built around native HTML controls (`52px` touch targets, `16px` inputs to prevent iOS Safari zoom, integer `inputMode="numeric"` keypads) so an agent can complete a kiosk report one-handed in under 90 seconds.
+
+![Mobile 3-Step Field Wizard](./docs/assets/mobile-wizard-flow.png)
+
+- **Step 1 — Store & team coverage:** Search seeded or previously added outlets by store name, mall, floor, or kiosk unit, sorted by live GPS distance. Filter to **stores not yet visited by the team** and launch exact turn-by-turn directions. When adding a new store, place an interactive pin on the map, paste a full or short Google Maps URL, or capture device GPS — guarded by a 150 km city-radius check and a 100 m duplicate-name warning.
+- **Step 2 — Brands, daily run-rate & financing:** Select smartphone brands (plus custom entries), enter volume either monthly or via **`Per day × 30`** counter math, tap quick installment-share presets (`0%`–`50%`), record explicit financing availability (`Available` / `Cash / QRIS` / `Not sure`), and pick country-scoped BNPL, multifinance, Finance+, or `0%` EDC card providers.
+- **Step 3 — Compressed photos, speech dictation & consented audio:** Capture or pick storefront photos (client-side JPEG downscale to `<= 1600px`), dictate text notes via browser Speech-to-Text (`en-US`, `id-ID`, `ru-RU`), or attach an optional voice recording / HTTPS link gated behind seller consent.
+
+### 2. Store Prioritization, Repeat-Visit Deltas & Evidence Review (`/[locale]/admin/visits`)
+
+The MapLibre GL JS + OpenFreeMap vector map stays fitted to the desktop viewport while the filtered list scrolls independently. Visited stores show status-coded markers and multi-visit badges; unvisited target stores appear as hollow rings (`○`).
+
+![Admin Evidence Drawer & Repeat-Visit Comparison](./docs/assets/admin-evidence-drawer.png)
+
+### 3. Zero-Code Countries, Cities & Financing Catalogs (`/[locale]/admin/geo`)
+
+Operations managers add and localize countries and cities (`EN` / `ID` / `RU`), paste Google Maps coordinates, configure market IANA timezones (`Asia/Jakarta`), load or customize country-specific installment services, and archive markets non-destructively.
+
+![Zero-Code Countries, Cities & Installment Providers](./docs/assets/admin-zero-code-geo.png)
 
 ---
 
-## Project Structure (FSD)
+## Field Nuances & Craft Details
 
-```text
-app/                 # Thin Next.js App Router routes and API Route Handlers
-pages/               # README placeholder preventing Pages Router collision
-scripts/             # Build helpers (MapLibre v6 worker asset copy)
-src/
-├── app/             # Global styles, Tailwind v4 @theme tokens, providers, i18n setup
-├── pages/           # Screen compositions mapped 1:1 to routes
-├── widgets/         # Composite UI sections (AdminShell, VisitsMap)
-├── features/        # User interactions, forms, and mutations
-├── entities/        # Domain models, Zod schemas, and server queries
-└── shared/          # Native HTML UI kit (ui/), db/, storage/, i18n/, lib/, config/
-drizzle/             # SQL migrations (including PostGIS setup)
-docs/                # Public architecture docs and ADRs
-deploy/              # Generic production compose and rollout scripts
+Real field operations fail on small friction points inside busy shopping centers. Below are the specific market, physical, and data-integrity details built into Outlet Scout:
+
+| Area                               | Field Reality in Jakarta                                                                                                                             | How Outlet Scout Handles It                                                                                                                                                                                                                                                                            |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Counter math**                   | Kiosk staff in `ITC Roxy Mas` or `Mall Ambasador` rarely quote monthly totals; they think in phones sold per day (`5–8 pcs/day`).                    | Step 2 includes a **`Per day × 30`** input mode with live monthly conversion (`6 / day × 30 = 180 pcs/mo`) alongside direct monthly entry and quick `%` pills.                                                                                                                                         |
+| **Tri-state financing status**     | Treating "agent didn't ask" the same as "store has zero installment partners" pollutes acquisition lead lists.                                       | Installment availability is explicitly **`Available`**, **`Cash / QRIS`**, or **`Not sure`**. Only confirmed `Cash / QRIS` stores appear in **`No installments`** lead screening.                                                                                                                      |
+| **Local Indonesian BNPL taxonomy** | Smartphone financing in Indonesia spans PayLater apps, multifinance desks, OEM device-lock loans, and bank EDC `0%` cards.                           | Seeds **18 active OJK-aligned services** grouped by category (`Kredivo`, `SPayLater`, `Akulaku`, `Indodana`, `Home Credit`, `FIFGROUP Spektra`, `KreditPlus`, `Samsung Finance+`, `PayJoy`, `Cicilan Kartu Kredit 0%`, etc.), editable per country in `/admin/geo`.                                    |
+| **Multi-floor trade centers**      | Six different phone kiosks share one building footprint in `ITC Kuningan` or `ITC Cempaka Mas`.                                                      | Outlets track `mall_name`, `floor`, and `unit_no` (searchable in one query). The 100 m duplicate check warns on matching store names while reminding the agent to verify floor and unit rather than blocking valid neighboring kiosks.                                                                 |
+| **Mall dead zones & tab eviction** | Concrete basements drop 4G signal, and mobile browsers often reload the tab after opening the camera.                                                | Form fields autosave to `localStorage` while compressed photo/audio `Blob` objects persist in **IndexedDB**. When signal returns, pending blobs upload and `POST /api/visits` resubmits idempotently via `clientSubmissionId`.                                                                         |
+| **Indoor GPS drift (bonus)**       | Steel-and-concrete atriums shift phone GPS by 80–300 m. Hard-blocking submission forces agents to abandon real reports.                              | Device `watchPosition` warms up asynchronously and PostGIS `ST_Distance` classifies each report (`Near <= 100 m`, `Far > 500 m`, `Weak GPS`, `No GPS`) as a **non-blocking review signal** for managers.                                                                                               |
+| **Repeat visits & stale leads**    | Once a cash-only store onboards a BNPL partner on a follow-up visit, older visits must not keep flagging it as an open lead.                         | Store KPIs, map states, CSV leads, and quick filters (`150+ units/mo`, `No installments`) evaluate the **latest report per store**, while the drawer computes sales deltas against the preceding visit.                                                                                                |
+| **Privacy & `UU PDP` compliance**  | Secretly recording shopkeepers creates legal exposure under Indonesia's Personal Data Protection Law (`UU PDP No. 27/2022`) and breaks retail trust. | Photo capture instructs agents not to photograph faces or IDs; voice notes are optional, collapsed by default, and gated behind a verbal disclosure script and consent checkbox, with `DELETE /api/media/[id]` right-to-erase for pending uploads and Speech-to-Text dictation for agent-only notes.   |
+| **Security & export hygiene**      | Public upload, redirect, and CSV endpoints are common injection vectors.                                                                             | Media uploads verify binary magic bytes + SHA-256 digests (`nosniff`, HTTP `206` Range streaming); Google Maps short-link resolution enforces an HTTPS host allowlist and blocks private IP redirects; CSV exports prepend UTF-8 BOM and neutralize spreadsheet formula prefixes (`=`, `+`, `-`, `@`). |
+
+---
+
+## Architecture & Project Structure
+
+```mermaid
+flowchart LR
+    Phone["Agent Phone Browser\n(localStorage + IndexedDB Blobs)"]
+    Admin["Admin Console\n(MapLibre GL + Screening Filters)"]
+    App["Next.js 16 Standalone\n(FSD Layers · Route Handlers)"]
+    DB[("PostgreSQL 17 + PostGIS 3.5\n(Drizzle ORM · GiST Spatial Index)")]
+    Media[("Media Storage Port\n(Docker Volume · HTTP 206 Range)")]
+    TG["Telegram OAuth\n(Server HMAC-SHA256)"]
+
+    Phone -->|"HTTPS"| App
+    Admin -->|"HTTPS"| App
+    App -->|"SQL & ST_Distance"| DB
+    App -->|"Verified Blobs"| Media
+    Phone -.->|"Redirect Sign-In"| TG
 ```
 
+### Stack
+
+- **Application:** Next.js 16 (App Router, `standalone`), React 19, TypeScript (`strict`, `noUncheckedIndexedAccess`), Tailwind CSS v4, `next-intl` (`en` / `id` / `ru`)
+- **UI Architecture:** Feature-Sliced Design enforced by **Steiger**, zero-headless native HTML primitives in `src/shared/ui` ([ADR-0003](./docs/decisions/0003-native-html-components.md)), `Onest` Latin + Cyrillic typography, `lucide-react` icons
+- **Maps & Spatial Data:** MapLibre GL JS + OpenFreeMap vector tiles ([ADR-0006](./docs/decisions/0006-maplibre-openfreemap.md)), PostgreSQL 17 + PostGIS 3.5 (`geometry(Point, 4326)`), Drizzle ORM
+- **Auth & Media:** Telegram OAuth redirect with local HMAC-SHA256 signature verification and revocable DB sessions ([ADR-0007](./docs/decisions/0007-telegram-login-db-sessions.md)), server storage port (`src/shared/storage`, [ADR-0008](./docs/decisions/0008-media-storage-port.md))
+- **Quality & Delivery:** Biome 2, Steiger, Knip, Vitest + Testing Library, Playwright + `@axe-core/playwright`, Lighthouse CI, Gitleaks, CodeQL, Lefthook, Docker + GitHub Actions auto-deploy with `/api/ready` rollback
+
+### Feature-Sliced Design Layout
+
+```text
+app/                 # Thin Next.js App Router pages and API Route Handlers
+pages/               # Placeholder preventing Next.js legacy Pages Router collision
+scripts/             # Build helpers (MapLibre v6 CSP worker copy)
+src/
+├── app/             # Global styles, Tailwind v4 @theme tokens, providers, i18n routing
+├── pages/           # Screen compositions (sign-in, home, visit-new, visit-detail, admin-*)
+├── widgets/         # Composite UI blocks (admin-shell, visits-map with Error Boundary)
+├── features/        # User actions (submit-visit, manage-geo, manage-team, review-visit, auth-*)
+├── entities/        # Domain models, Zod schemas, and server queries (geo, outlet, visit, media, user, session)
+└── shared/          # Native HTML UI kit (ui/), Drizzle schema & seed (db/), storage/, i18n/, lib/, config/
+drizzle/             # SQL migrations (including PostGIS extension & spatial indexes)
+docs/                # Architecture guides (docs/architecture/) and ADRs (docs/decisions/)
+deploy/              # Production Compose specification and health-checked rollout script
+```
+
+Detailed guides: [System Architecture](./docs/architecture/README.md) · [FSD Map](./docs/architecture/fsd.md) · [Auth & Sessions](./docs/architecture/auth.md) · [Native UI System](./docs/architecture/ui.md) · [Offline Resilience](./docs/architecture/resilience.md) · [Quality Gates](./docs/architecture/quality.md) · [ADRs 0001–0008](./docs/decisions/)
+
 ---
 
-## Local Development
+## Jakarta Pilot Dataset (10 Real Smartphone Stores)
 
-1. Copy environment template and fill in database and Telegram bot values:
+Startup migrations enable PostGIS and run an idempotent reference seed (`onConflictDoNothing`, preserving admin edits) with **16 smartphone brands**, **18 active OJK-aligned Indonesian financing services**, and **10 real Jakarta smartphone outlets** spanning Grade-A malls and high-density ITC electronics centers:
+
+| #   | Store                                                                                                    | Mall / Trade Center             | Floor & Unit          | Format                         |
+| :-- | :------------------------------------------------------------------------------------------------------- | :------------------------------ | :-------------------- | :----------------------------- |
+| 1   | **Erafone Grand Indonesia**                                                                              | Grand Indonesia East Mall       | `3A · 22`             | Flagship multibrand            |
+| 2   | **iBox Mall Kota Kasablanka**                                                                            | Mall Kota Kasablanka            | `UG · 36–38`          | Apple authorized reseller      |
+| 3   | **Digimap Pondok Indah Mall 2**                                                                          | Pondok Indah Mall 2             | `GF`                  | Apple authorized reseller      |
+| 4   | **Erafone Central Park**                                                                                 | Central Park Mall               | `1 · 102`             | Mall multibrand                |
+| 5   | [**Samsung Experience Store Mall Kelapa Gading 3**](https://www.samsung.com/id/offer/online-to-offline/) | Summarecon Mall Kelapa Gading 3 | `—`                   | Monobrand OEM flagship         |
+| 6   | **Xiaomi Authorized Store AEON Mall Jakarta Garden City**                                                | AEON Mall Jakarta Garden City   | `GF · G-32`           | Monobrand OEM store            |
+| 7   | **Sumber Roxy**                                                                                          | ITC Roxy Mas                    | `Lantai Dasar · 86`   | ITC trade-center kiosk         |
+| 8   | **Maujual - Mall Ambasador**                                                                             | Mall Ambasador                  | `Lantai 3 · 5`        | Trade-center trade-in & retail |
+| 9   | **Jakarta Gadget**                                                                                       | ITC Kuningan                    | `3 (Jembatan 2) · 42` | ITC bridge multibrand counter  |
+| 10  | **Sentra Ponsel - ITC Cempaka Mas**                                                                      | ITC Cempaka Mas Mega Grosir     | `4 · Blok A No. 7–8`  | Mass-market ITC counter        |
+
+---
+
+## Local Development & Quality Gates
+
+### Quick Start
+
+1. Copy the environment template and set PostgreSQL and Telegram bot credentials:
 
    ```bash
    cp .env.example .env
    ```
 2. Start PostgreSQL 17 with PostGIS (`postgis/postgis:17-3.5-alpine`) matching `DATABASE_URL`.
-3. Install dependencies and start the development server (migrations and the Jakarta pilot seed run automatically on startup):
+3. Install dependencies and start the app (PostGIS migrations and the Jakarta reference seed run automatically on boot):
 
    ```bash
    pnpm install
    pnpm dev
    ```
 
-### Local Scripts
+### Verification Commands
 
-```bash
-pnpm install        # Install dependencies
-pnpm dev            # Copy MapLibre worker and run local dev server
-pnpm check          # Biome, TypeScript, Steiger (FSD), Knip, and Vitest
-pnpm format         # Format codebase with Biome
-pnpm build          # Copy MapLibre worker and run standalone production build
-pnpm test           # Unit & component tests
-pnpm test:e2e       # Playwright responsive + axe tests (4 viewports)
-pnpm lhci           # Lighthouse CI mobile audit against production build
-```
+| Command         | What it verifies                                                                                                                                                                                                                                                                |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm check`    | Runs **Biome 2** (`lint`/format), **TypeScript** (`tsc --noEmit`), **Steiger** (FSD boundaries), **Knip** (unused files/exports/deps), and **Vitest** unit/component suites                                                                                                     |
+| `pnpm test:e2e` | **Playwright + `@axe-core/playwright`** across 4 viewports (`360×740`, `390×844`, iPad Mini, `1440×900`) and 3 locales (`en`, `id`, `ru`): zero horizontal overflow, `>= 44×44 px` touch targets, accessibility, offline media recovery, and lead invalidation on repeat visits |
+| `pnpm lhci`     | **Lighthouse CI** mobile audit against the production build (`Performance >= 0.90`, `Accessibility >= 0.95`, `Best Practices >= 0.95`, `SEO >= 0.90`)                                                                                                                           |
+| `pnpm build`    | Copies the MapLibre CSP worker and compiles the standalone production bundle                                                                                                                                                                                                    |
 
----
-
-## Contribution Flow
-
-All changes land via short-lived branches and pull requests verified by CI. See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit conventions, FSD boundaries, and local hook setup.
+All changes land through short-lived branches and pull requests gated by CI (`quality`, `e2e`, `lighthouse`, `secrets`, `image`). See [CONTRIBUTING.md](./CONTRIBUTING.md) for commit and FSD conventions.
 
 ---
 
 ## Who Did What
 
-[Renat](https://github.com/renat2006) defined the field workflow, chose the stack and UI direction, reviewed changes and set up deployment. The team can add cities, countries and financing providers from the admin console.
+[**Renat**](https://github.com/renat2006) owned product framing, domain scoping for Indonesian smartphone retail, UX direction (Figma v2 design system, native HTML component policy, and multilingual layout rules), system architecture (ADRs `0001`–`0008`), CI/CD and VPS rollout infrastructure, and final acceptance testing on live builds.
 
 ## How AI Was Used
 
-AI assistants helped research Jakarta retail, draft screens, implement features and write tests. We checked the resulting flows with Playwright, including a lost connection after taking a photo and a newer store report that invalidates a previous lead. GPS is a review signal because reception inside a mall can be poor.
+We ran a spec-first workflow rather than ad-hoc prompt coding:
+
+1. **Domain & compliance discovery before code:** Specialized research passes mapped Jakarta retail formats (Grade-A malls vs. multi-floor `ITC` kiosk centers), OJK-licensed BNPL/multifinance/Finance+ providers, shopkeeper counter habits (`pcs/day × 30`), and Indonesia's `UU PDP No. 27/2022` audio consent rules, which we froze into ADRs (`docs/decisions/`) and a Figma v2 UI kit before scaffolding application slices.
+2. **Implementation paired with independent blind audits:** AI coding agents accelerated FSD slice implementation, SQL/PostGIS queries, and `EN` / `ID` / `RU` translations, while a separate `Codex` agent audited the deployed production app with zero internal context to expose UX friction, edge-case filter conflicts, and repeat-visit lead prioritization gaps.
+3. **Deterministic acceptance gates:** Every AI-assisted change had to pass Biome, strict TypeScript, Steiger FSD boundary checks, Knip dead-code checks, Vitest, Lighthouse CI, and multi-viewport Playwright + axe E2E scenarios — including dropped connections after photo capture, idempotent retries, and newer store reports invalidating outdated cash-only leads.
