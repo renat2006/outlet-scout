@@ -67,9 +67,11 @@ flowchart TB
 | `users`                 | Telegram-authenticated agents and admins                         | `id`, `telegram_id`, `first_name`, `last_name`, `username`, `photo_url`, `role (agent/admin)`, `status (active/blocked)`, `last_login_at`                                                                                                   |
 | `sessions`              | Server-verified auth sessions                                    | `id`, `user_id`, `token_hash (SHA-256)`, `user_agent`, `expires_at`, `last_seen_at`                                                                                                                                                         |
 
-### Zero-Code Geography
+### Zero-Code Geography & Admin Visits Map
 
 Admins manage countries and cities directly at `/{locale}/admin/geo` with localized `EN` / `ID` / `RU` names, map center coordinates (pasted from Google Maps links or entered directly), visibility toggles, and non-destructive archival. Startup migrations enable PostGIS and run an idempotent reference seed (`onConflictDoNothing` on natural keys) that populates Indonesia, Jakarta, 12 smartphone brands, 13 Indonesian installment providers, and 10 real Jakarta outlets without ever overwriting admin edits or archives.
+
+At `/{locale}/admin/visits`, admins filter visits via URL query parameters (city, brand, installment provider, whitespace "without provider", GPS status, review status, search), inspect photos/audio/GPS in a `?visit=<uuid>` slide-over drawer, and browse clustered outlets on a MapLibre GL JS + OpenFreeMap vector map (`src/widgets/visits-map`) wrapped in an Error Boundary fallback so unavailable WebGL or tile outages never block the list or drawer.
 
 ---
 
