@@ -10,6 +10,7 @@
     "src/shared/storage/index.ts",
     "src/entities/geo/index.ts",
     "src/entities/outlet/index.ts",
+    "src/entities/user/index.ts",
     "src/entities/visit/index.ts"
   ],
   "project": ["app/**/*.{ts,tsx}", "src/**/*.{ts,tsx,css}", "e2e/**/*.ts", "*.{ts,mjs}"]

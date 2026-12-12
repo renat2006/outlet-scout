@@ -144,6 +144,7 @@ const optionalQueryParam = z
 
 export const adminVisitFiltersSchema = z.object({
   city: optionalUuidParam,
+  agent: optionalUuidParam,
   brand: optionalSlugParam,
   provider: optionalSlugParam,
   noProvider: optionalSlugParam,

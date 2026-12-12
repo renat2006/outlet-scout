@@ -374,6 +374,9 @@ export async function listAdminVisits(
   if (filters.city) {
     conditions.push(eq(visits.cityId, filters.city));
   }
+  if (filters.agent) {
+    conditions.push(eq(visits.agentId, filters.agent));
+  }
   if (filters.gps) {
     conditions.push(eq(visits.gpsStatus, filters.gps));
   }
@@ -666,7 +669,7 @@ export async function getAdminVisitDetail(id: string): Promise<AdminVisitDetail 
 
 export async function listAdminFilterOptions(): Promise<AdminFilterOptions> {
   const db = getDb();
-  const [cityRows, brandRows, providerRows] = await Promise.all([
+  const [cityRows, brandRows, providerRows, agentRows] = await Promise.all([
     db
       .select({
         id: cities.id,
@@ -696,6 +699,15 @@ export async function listAdminFilterOptions(): Promise<AdminFilterOptions> {
       .from(installmentProviders)
       .where(eq(installmentProviders.isActive, true))
       .orderBy(asc(installmentProviders.sortOrder), asc(installmentProviders.name)),
+    db
+      .select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        username: users.username,
+      })
+      .from(users)
+      .orderBy(asc(users.firstName), asc(users.lastName)),
   ]);
 
   const seenProviders = new Set<string>();
@@ -710,5 +722,10 @@ export async function listAdminFilterOptions(): Promise<AdminFilterOptions> {
     cities: cityRows,
     brands: brandRows,
     providers: uniqueProviders,
+    agents: agentRows.map((item) => ({
+      id: item.id,
+      name: formatAgentName(item.firstName, item.lastName),
+      username: item.username,
+    })),
   };
 }

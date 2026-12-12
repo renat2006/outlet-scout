@@ -13,18 +13,20 @@ Mobile-first field retail audit web application for smartphone outlets paired wi
 
 ## Features
 
-- **Mobile 3-step agent visit form (`/[locale]/visit/new`):**
+- **Mobile 3-step agent visit form (`/[locale]/visit/new`) & visit history (`/[locale]/visit/[id]`):**
   - Pick an existing outlet (searchable, sorted by live GPS distance) or add a new store via a Google Maps link (including SSRF-safe short link resolution) or device GPS.
-  - Multi-select smartphone brands + custom brand entry, smart multibrand toggle, monthly total and installment sales with live share calculation and validation, sales source selector, and country-scoped installment/BNPL services.
-  - Camera and gallery photo uploads with client-side JPEG compression (`maxSide <= 1600px`), plus optional voice note recording (`MediaRecorder` with seller consent checkbox), audio file upload, or external recording link.
+  - Multi-select smartphone brands + custom brand entry, smart multibrand toggle, monthly total and installment sales with integer validation and live share calculation, sales source selector, and country-scoped installment/BNPL services.
+  - Camera and gallery photo uploads with client-side JPEG compression (`maxSide <= 1600px`), plus optional voice note recording (`MediaRecorder`), audio file upload, or external recording link gated by seller consent.
+  - Clickable recent visits on Home open a mobile receipt (`/[locale]/visit/[id]`) with submitted sales, photos, voice note, and GPS status.
 - **Admin map, list, and visit drawer (`/[locale]/admin/visits`):**
-  - Split-view MapLibre GL JS + OpenFreeMap clustered map paired with a filterable visit list (mobile List/Map toggle below `lg`).
-  - URL-synced filters: search, city, brand, installment service, **"Without service"** whitespace mode, GPS status, and review status.
-  - Slide-over visit drawer with sales KPIs, brands and installment services, full-size photos, HTTP `206` Range-streamed audio playback with consent indicator, GPS verification details, and review status controls (`New` / `Verified` / `Flagged`).
-- **Zero-code countries & cities (`/[locale]/admin/geo`):** add, edit, localize (`EN` / `ID` / `RU`), toggle visibility, and archive/restore countries and cities without code deployments.
-- **Telegram authentication & RBAC:** Telegram OAuth redirect with local HMAC-SHA256 verification and database-backed sessions (`agent` and `admin` roles).
+  - Split-view MapLibre GL JS + OpenFreeMap clustered map with status-distinct store markers, multi-visit count badges, and a filterable visit list (mobile List/Map toggle below `lg`).
+  - URL-synced filters: search, city, agent, brand, installment service (including **"No installments"**), **"Exclude service"** whitespace mode, GPS status, and review status.
+  - Slide-over visit drawer with outlet visit history switcher, market-timezone timestamps (`Asia/Jakarta` / `WIB`), sales KPIs, brands and installment services, full-size photos, HTTP `206` Range-streamed audio playback with consent indicator, GPS verification details, keyboard `Escape` support, and review status controls (`New` / `Verified` / `Flagged`).
+- **Zero-code countries & cities (`/[locale]/admin/geo`):** add, edit, localize (`EN` / `ID` / `RU`), configure market IANA timezones, toggle visibility, and archive/restore countries and cities from the admin UI.
+- **Team management (`/[locale]/admin/team`):** inspect signed-in field agents and administrators with visit counts (deep-linked to `/admin/visits?agent=<uuid>`), promote/demote `agent` and `admin` roles, and block/unblock accounts with immediate session revocation and self-lockout protection.
+- **Telegram authentication & RBAC:** Telegram OAuth redirect with deep-link `?next=` preservation, local HMAC-SHA256 verification, and database-backed sessions (`agent` and `admin` roles).
 - **GPS proximity check (bonus):** non-blocking `watchPosition` warmup on the agent device + server-side PostGIS `ST_Distance` classification (`Near` / `Far` / `Weak GPS` / `No GPS`).
-- **Offline draft & auto-resend:** debounced `localStorage` draft persistence across reloads, offline indicator banner, and idempotent auto-resubmit (`clientSubmissionId`) when connectivity returns.
+- **Offline draft, IndexedDB media blobs & auto-resend:** debounced `localStorage` draft persistence paired with IndexedDB binary photo/audio `Blob` storage across tab reloads, offline indicator banner, and idempotent auto-upload + auto-resubmit (`clientSubmissionId`) when connectivity returns.
 - **Multilingual UI:** full `EN`, `ID`, and `RU` localization via `next-intl`.
 
 ---

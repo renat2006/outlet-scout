@@ -6,7 +6,7 @@ import { AdminSidebar } from "./AdminSidebar";
 interface AdminShellProps {
   user: SessionUser;
   locale: string;
-  active: "visits" | "geo";
+  active: "visits" | "geo" | "team";
   children: ReactNode;
 }
 
@@ -30,7 +30,6 @@ export function AdminShell({ user, locale, active, children }: AdminShellProps) 
           visits: t("nav.visits"),
           geo: t("nav.geo"),
           team: t("nav.team"),
-          soon: t("nav.soon"),
         }}
       />
 

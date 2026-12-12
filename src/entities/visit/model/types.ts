@@ -84,4 +84,5 @@ export interface AdminFilterOptions {
   }>;
   brands: Array<{ slug: string; name: string }>;
   providers: Array<{ slug: string; name: string }>;
+  agents: Array<{ id: string; name: string; username: string | null }>;
 }
