@@ -10,7 +10,9 @@ import type {
 } from "@/entities/visit";
 import { Button, ButtonLink, Select, TextField } from "@/shared/ui";
 import { AdminShell } from "@/widgets/admin-shell";
+import { VisitsMap } from "@/widgets/visits-map";
 import { VisitDetailDrawer } from "./VisitDetailDrawer";
+import { VisitsSplitLayout } from "./VisitsSplitLayout";
 
 interface AdminVisitsPageProps {
   user: SessionUser;
@@ -21,7 +23,7 @@ interface AdminVisitsPageProps {
   selectedVisit: AdminVisitDetail | null;
 }
 
-function buildVisitsHref(locale: string, filters: AdminVisitFilters, visitId?: string): string {
+function buildFilterQuery(filters: AdminVisitFilters): string {
   const params = new URLSearchParams();
   if (filters.city) params.set("city", filters.city);
   if (filters.brand) params.set("brand", filters.brand);
@@ -30,6 +32,11 @@ function buildVisitsHref(locale: string, filters: AdminVisitFilters, visitId?: s
   if (filters.gps) params.set("gps", filters.gps);
   if (filters.review) params.set("review", filters.review);
   if (filters.q) params.set("q", filters.q);
+  return params.toString();
+}
+
+function buildVisitsHref(locale: string, filters: AdminVisitFilters, visitId?: string): string {
+  const params = new URLSearchParams(buildFilterQuery(filters));
   if (visitId) params.set("visit", visitId);
   const query = params.toString();
   return query ? `/${locale}/admin/visits?${query}` : `/${locale}/admin/visits`;
@@ -108,6 +115,99 @@ export function AdminVisitsPage({
     return t("gps.none");
   };
 
+  const activeCity =
+    (filters.city ? filterOptions.cities.find((city) => city.id === filters.city) : undefined) ??
+    filterOptions.cities[0];
+
+  const mapCenter = activeCity
+    ? {
+        lat: activeCity.centerLat,
+        lng: activeCity.centerLng,
+        zoom: activeCity.defaultZoom,
+      }
+    : { lat: -6.2088, lng: 106.8456, zoom: 11 };
+
+  const mapPoints = visits.map((visit) => ({
+    id: visit.id,
+    lat: visit.lat,
+    lng: visit.lng,
+    label: visit.outletName,
+  }));
+
+  const basePath = `/${locale}/admin/visits`;
+  const baseQuery = buildFilterQuery(filters);
+
+  const listSlot = (
+    <div className="overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
+      {visits.length === 0 ? (
+        <p className="p-6 text-sm text-ink-secondary">{t("empty")}</p>
+      ) : (
+        <ul className="divide-y divide-hairline">
+          {visits.map((visit) => {
+            const selected = selectedVisit?.id === visit.id;
+            const sharePercent =
+              visit.salesTotal > 0
+                ? Math.round((visit.salesInstallment / visit.salesTotal) * 100)
+                : 0;
+            const metaLine = [
+              visit.mallName,
+              localizedName(visit.cityName, locale),
+              visit.agentName,
+              formatShortDate(visit.createdAt, locale),
+            ]
+              .filter(Boolean)
+              .join(" · ");
+
+            return (
+              <li key={visit.id}>
+                <Link
+                  href={buildVisitsHref(locale, filters, visit.id)}
+                  scroll={false}
+                  aria-current={selected ? "true" : undefined}
+                  className={`flex min-h-[60px] flex-col gap-1 px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
+                    selected ? "bg-accent-soft" : "hover:bg-fill"
+                  }`}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="truncate text-[15px] leading-5 font-medium text-ink">
+                      {visit.outletName}
+                    </span>
+                    <span className="shrink-0 text-xs text-ink-secondary">
+                      {t(`review.${visit.reviewStatus}`)}
+                    </span>
+                  </div>
+                  <p className="truncate text-[13px] leading-[18px] text-ink-secondary">
+                    {metaLine}
+                  </p>
+                  <p className="text-[13px] leading-[18px] text-ink-secondary">
+                    {t("salesSummary", {
+                      total: visit.salesTotal,
+                      installment: visit.salesInstallment,
+                      unit: tUnit("pcsUnit"),
+                      percent: sharePercent,
+                    })}{" "}
+                    · {gpsLabel(visit)} · {t("photoCount", { count: visit.photoCount })}
+                    {visit.hasAudio ? ` · ${t("hasAudio")}` : ""}
+                  </p>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+
+  const mapSlot = (
+    <VisitsMap
+      points={mapPoints}
+      selectedId={selectedVisit?.id}
+      center={mapCenter}
+      basePath={basePath}
+      baseQuery={baseQuery}
+    />
+  );
+
   return (
     <AdminShell user={user} locale={locale} active="visits">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5">
@@ -120,7 +220,7 @@ export function AdminVisitsPage({
 
         <form
           method="get"
-          action={`/${locale}/admin/visits`}
+          action={basePath}
           className="flex flex-col gap-3 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-4"
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -170,80 +270,14 @@ export function AdminVisitsPage({
               <Button type="submit" variant="primary" size="desktop">
                 {t("filters.apply")}
               </Button>
-              <ButtonLink href={`/${locale}/admin/visits`} variant="secondary" size="desktop">
+              <ButtonLink href={basePath} variant="secondary" size="desktop">
                 {t("filters.reset")}
               </ButtonLink>
             </div>
           </div>
         </form>
 
-        <div className="lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start lg:gap-5">
-          <div className="overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
-            {visits.length === 0 ? (
-              <p className="p-6 text-sm text-ink-secondary">{t("empty")}</p>
-            ) : (
-              <ul className="divide-y divide-hairline">
-                {visits.map((visit) => {
-                  const selected = selectedVisit?.id === visit.id;
-                  const sharePercent =
-                    visit.salesTotal > 0
-                      ? Math.round((visit.salesInstallment / visit.salesTotal) * 100)
-                      : 0;
-                  const metaLine = [
-                    visit.mallName,
-                    localizedName(visit.cityName, locale),
-                    visit.agentName,
-                    formatShortDate(visit.createdAt, locale),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ");
-
-                  return (
-                    <li key={visit.id}>
-                      <Link
-                        href={buildVisitsHref(locale, filters, visit.id)}
-                        scroll={false}
-                        aria-current={selected ? "true" : undefined}
-                        className={`flex min-h-[60px] flex-col gap-1 px-4 py-3 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
-                          selected ? "bg-accent-soft" : "hover:bg-fill"
-                        }`}
-                      >
-                        <div className="flex items-baseline justify-between gap-2">
-                          <span className="truncate text-[15px] leading-5 font-medium text-ink">
-                            {visit.outletName}
-                          </span>
-                          <span className="shrink-0 text-xs text-ink-secondary">
-                            {t(`review.${visit.reviewStatus}`)}
-                          </span>
-                        </div>
-                        <p className="truncate text-[13px] leading-[18px] text-ink-secondary">
-                          {metaLine}
-                        </p>
-                        <p className="text-[13px] leading-[18px] text-ink-secondary">
-                          {t("salesSummary", {
-                            total: visit.salesTotal,
-                            installment: visit.salesInstallment,
-                            unit: tUnit("pcsUnit"),
-                            percent: sharePercent,
-                          })}{" "}
-                          · {gpsLabel(visit)} · {t("photoCount", { count: visit.photoCount })}
-                          {visit.hasAudio ? ` · ${t("hasAudio")}` : ""}
-                        </p>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-
-          <div
-            data-testid="visits-map-slot"
-            className="hidden h-[calc(100dvh-220px)] min-h-[420px] items-center justify-center rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-6 text-sm text-ink-secondary lg:sticky lg:top-6 lg:flex"
-          >
-            {t("mapPlaceholder")}
-          </div>
-        </div>
+        <VisitsSplitLayout listSlot={listSlot} mapSlot={mapSlot} />
       </div>
 
       {selectedVisit ? (

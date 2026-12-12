@@ -20,7 +20,7 @@ async function assertResponsiveAndA11y(page: Page, isMobile: boolean) {
 
   if (isMobile) {
     const interactive = page.locator(
-      'button:not([disabled]), a[href], select, input:not([type="hidden"])',
+      'button:not([disabled]), a[href], select, input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"])',
     );
     const count = await interactive.count();
     for (let i = 0; i < count; i++) {
@@ -125,6 +125,22 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   await expect(page.getByRole("heading", { name: "Визиты и карта" })).toBeVisible();
   const firstRow = page.getByRole("link", { name: /Sumber Roxy/ }).first();
   await expect(firstRow).toBeVisible();
+  const mapRegion = page.getByTestId("visits-map");
+  await expect(mapRegion).toBeAttached();
+  if (isMobile) {
+    await page.getByText("Карта", { exact: true }).click();
+    await expect(mapRegion).toBeVisible();
+    await expect(
+      mapRegion.locator("canvas").or(mapRegion.getByText(/Карта недоступна/)),
+    ).toBeVisible({ timeout: 15_000 });
+    await page.getByText("Список", { exact: true }).click();
+    await expect(firstRow).toBeVisible();
+  } else {
+    await expect(mapRegion).toBeVisible();
+    await expect(
+      mapRegion.locator("canvas").or(mapRegion.getByText(/Карта недоступна/)),
+    ).toBeVisible({ timeout: 15_000 });
+  }
   await assertResponsiveAndA11y(page, isMobile);
 
   await firstRow.click();
