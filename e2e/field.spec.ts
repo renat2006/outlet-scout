@@ -11,7 +11,7 @@ test("team coverage preserves selection and map pin replaces pasted coordinates"
   await page.getByLabel(/Без визитов команды/).check();
   await expect(page.getByRole("link", { name: /Маршрут до Sumber/ })).toHaveAttribute(
     "href",
-    /^https:\/\/www.google.com\/maps\/dir\/\?api=1&destination=/,
+    "https://www.google.com/maps/dir/?api=1&destination=-6.166277,106.802805",
   );
   await page.getByText("Новая точка", { exact: true }).click();
   await page.getByLabel("Название магазина").fill("Field test");
