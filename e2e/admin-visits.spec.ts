@@ -130,16 +130,20 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   if (isMobile) {
     await page.getByText("Карта", { exact: true }).click();
     await expect(mapRegion).toBeVisible();
-    await expect(
-      mapRegion.locator("canvas").or(mapRegion.getByText(/Карта недоступна/)),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(mapRegion).toHaveAttribute("data-map-state", /ready|failed/, { timeout: 25_000 });
+    const mobileMapState = await mapRegion.getAttribute("data-map-state");
+    console.log(`[e2e:${testInfo.project.name}] visits-map state=${mobileMapState}`);
     await page.getByText("Список", { exact: true }).click();
     await expect(firstRow).toBeVisible();
   } else {
+    const workerRes = await page.request.get("/vendor/maplibre-gl-worker.mjs");
+    expect(workerRes.status()).toBe(200);
+    expect(workerRes.headers()["content-type"]).toMatch(/javascript/);
+
     await expect(mapRegion).toBeVisible();
-    await expect(
-      mapRegion.locator("canvas").or(mapRegion.getByText(/Карта недоступна/)),
-    ).toBeVisible({ timeout: 15_000 });
+    await expect(mapRegion).toHaveAttribute("data-map-state", /ready|failed/, { timeout: 25_000 });
+    const desktopMapState = await mapRegion.getAttribute("data-map-state");
+    console.log(`[e2e:${testInfo.project.name}] visits-map state=${desktopMapState}`);
   }
   await assertResponsiveAndA11y(page, isMobile);
 

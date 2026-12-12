@@ -22,6 +22,7 @@ next-env.d.ts
 
 # Local runtime data
 .data/
+/public/vendor/
 
 # Test & audit artifacts
 coverage/
