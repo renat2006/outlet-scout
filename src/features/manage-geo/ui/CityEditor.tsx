@@ -80,11 +80,19 @@ export function CityEditor({
     return code ? t(`errors.${code}`) : undefined;
   };
 
-  const hasValidCoords =
-    centerLat.trim() !== "" &&
-    centerLng.trim() !== "" &&
-    Number.isFinite(Number(centerLat)) &&
-    Number.isFinite(Number(centerLng));
+  const parsedLat = centerLat.trim() === "" ? Number.NaN : Number(centerLat);
+  const parsedLng = centerLng.trim() === "" ? Number.NaN : Number(centerLng);
+  const parsedZoom = Number.parseInt(defaultZoom, 10);
+  const mapPreviewHref =
+    Number.isFinite(parsedLat) &&
+    Number.isFinite(parsedLng) &&
+    parsedLat >= -90 &&
+    parsedLat <= 90 &&
+    parsedLng >= -180 &&
+    parsedLng <= 180 &&
+    Number.isInteger(parsedZoom)
+      ? `https://www.google.com/maps/@${parsedLat},${parsedLng},${parsedZoom}z`
+      : null;
 
   return (
     <Sheet
@@ -171,9 +179,9 @@ export function CityEditor({
           error={fieldError("defaultZoom")}
         />
 
-        {hasValidCoords ? (
+        {mapPreviewHref ? (
           <a
-            href={`https://www.google.com/maps/@${centerLat},${centerLng},${defaultZoom}z`}
+            href={mapPreviewHref}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-accent hover:underline"
