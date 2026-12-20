@@ -23,17 +23,35 @@ const existingOutletSchema = z.object({
   existingOutletId: z.string().uuid(),
 });
 
+const newMallInlineSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  address: optionalTrimmed(200),
+  lat: z.number().finite().min(-90).max(90),
+  lng: z.number().finite().min(-180).max(180),
+  osmId: optionalTrimmed(80),
+});
+
 const newOutletSchema = z.object({
   new: z.object({
     cityId: z.string().uuid(),
+    mallId: z.string().uuid().optional(),
+    newMall: newMallInlineSchema.optional(),
     storeName: z.string().trim().min(1).max(120),
     mallName: optionalTrimmed(120),
+    address: optionalTrimmed(200),
     floor: optionalTrimmed(40),
     unitNo: optionalTrimmed(40),
     lat: z.number().finite().min(-90).max(90),
     lng: z.number().finite().min(-180).max(180),
+    osmId: optionalTrimmed(80),
     gmapsUrl: optionalHttpsUrl,
-    locationSource: z.enum(["agent_gmaps", "agent_gps", "agent_manual"]),
+    locationSource: z.enum([
+      "agent_search",
+      "agent_mall",
+      "agent_gmaps",
+      "agent_gps",
+      "agent_manual",
+    ]),
   }),
 });
 
@@ -44,11 +62,11 @@ export const visitSubmissionSchema = z
     outlet: z.union([existingOutletSchema, newOutletSchema]),
     brandSlugs: z.array(z.string().trim().min(1).max(60)).max(50),
     customBrandsText: optionalTrimmed(200),
-    isMultibrand: z.boolean(),
+    isMultibrand: z.boolean().optional(),
     salesTotal: z.number().int().min(0).max(100_000),
     salesInstallment: z.number().int().min(0).max(100_000),
-    installmentStatus: z.enum(["yes", "no", "unknown"]).optional(),
-    salesSource: z.enum(["pos", "owner", "staff", "estimate"]),
+    installmentStatus: z.enum(["yes", "no"]).optional(),
+    salesSource: z.enum(["pos", "owner", "staff", "estimate"]).optional().default("staff"),
     providerSlugs: z.array(z.string().trim().min(1).max(60)).max(50).default([]),
     customProvidersText: optionalTrimmed(200),
     notes: optionalTrimmed(1000),
@@ -74,46 +92,28 @@ export const visitSubmissionSchema = z
     if (data.brandSlugs.length === 0 && !data.customBrandsText) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
-        message: "Select at least one brand or enter a custom brand",
+        message: "Select at least one brand",
         path: ["brandSlugs"],
       });
     }
 
-    const uniqueSelectedBrands = new Set(
-      data.brandSlugs.map((slug) => slug.trim().toLowerCase()).filter(Boolean),
-    );
-    const customBrandsCount = data.customBrandsText
-      ? data.customBrandsText
-          .split(",")
-          .map((part) => part.trim())
-          .filter(Boolean).length
-      : 0;
-    if (uniqueSelectedBrands.size + customBrandsCount >= 2 && !data.isMultibrand) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Multibrand must be enabled when two or more brands are selected",
-        path: ["isMultibrand"],
-      });
-    }
+    const hasProviders = data.providerSlugs.length > 0 || Boolean(data.customProvidersText);
+    const effectiveStatus =
+      data.installmentStatus ?? (data.salesInstallment > 0 || hasProviders ? "yes" : "no");
 
-    if ((data.audioLink || data.audioMediaId) && data.audioConsent !== true) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "Seller consent is required for audio recordings",
-        path: ["audioConsent"],
-      });
-    }
-
-    if (
-      data.installmentStatus === "no" &&
-      (data.salesInstallment > 0 ||
-        data.providerSlugs.length > 0 ||
-        Boolean(data.customProvidersText))
-    ) {
+    if (effectiveStatus === "no" && (data.salesInstallment > 0 || hasProviders)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         message: "Cash-only stores cannot include installment sales or providers",
         path: ["installmentStatus"],
+      });
+    }
+
+    if (effectiveStatus === "yes" && !hasProviders) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Select at least one installment provider when installments are available",
+        path: ["providerSlugs"],
       });
     }
 
@@ -155,6 +155,7 @@ export const adminVisitFiltersSchema = z.object({
     .preprocess(singleParam, z.enum(["queue", "large", "cash", "potential"]).optional())
     .catch(undefined),
   city: optionalUuidParam,
+  mall: optionalUuidParam,
   agent: optionalUuidParam,
   brand: optionalSlugParam,
   provider: optionalSlugParam,

@@ -177,21 +177,20 @@ test("admin inspects visits list, opens drawer with photo & GPS, updates review 
   await expect(drawer.getByRole("heading", { name: "Sumber Roxy" })).toBeVisible();
   await expect(drawer.getByText(uniqueNote)).toBeVisible();
   await expect(drawer.locator('img[src^="/api/media/"]').first()).toBeVisible();
-  await expect(drawer.getByText(/Рядом/)).toBeVisible();
+  await expect(drawer.getByText(/На точке/)).toBeVisible();
   await expect(drawer.getByText(/GMT\+7|WIB/).first()).toBeVisible();
   await assertResponsiveAndA11y(page, isMobile);
 
-  const verifiedButton = drawer.getByRole("button", { name: "Проверен" });
+  const verifiedButton = drawer.getByRole("button", { name: "Проверен", exact: true });
   await verifiedButton.click();
   await expect(verifiedButton).toHaveAttribute("aria-pressed", "true");
 
   await page.reload();
   const reloadedDrawer = page.getByRole("dialog");
   await expect(reloadedDrawer.getByRole("heading", { name: "Sumber Roxy" })).toBeVisible();
-  await expect(reloadedDrawer.getByRole("button", { name: "Проверен" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  await expect(
+    reloadedDrawer.getByRole("button", { name: "Проверен", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
 
   await page.keyboard.press("Escape");
   await expect(page).not.toHaveURL(/visit=/);

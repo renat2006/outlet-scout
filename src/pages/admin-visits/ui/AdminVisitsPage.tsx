@@ -9,7 +9,7 @@ import type {
   AdminVisitFilters,
   AdminVisitListItem,
 } from "@/entities/visit";
-import { formatMarketDateTime } from "@/shared/lib";
+import { formatDistanceCompact, formatMarketDateTime } from "@/shared/lib";
 import { Download } from "@/shared/ui";
 import { AdminShell } from "@/widgets/admin-shell";
 import { VisitsMap } from "@/widgets/visits-map";
@@ -31,6 +31,7 @@ function buildFilterQuery(filters: AdminVisitFilters): string {
   const params = new URLSearchParams();
   if (filters.view) params.set("view", filters.view);
   if (filters.city) params.set("city", filters.city);
+  if (filters.mall) params.set("mall", filters.mall);
   if (filters.agent) params.set("agent", filters.agent);
   if (filters.brand) params.set("brand", filters.brand);
   if (filters.provider) params.set("provider", filters.provider);
@@ -73,6 +74,18 @@ export function AdminVisitsPage({
     ...filterOptions.cities.map((city) => ({
       value: city.id,
       label: localizedName(city.nameI18n, locale),
+    })),
+  ];
+
+  const filteredMalls = filters.city
+    ? filterOptions.malls.filter((m) => m.cityId === filters.city)
+    : filterOptions.malls;
+
+  const mallOptions = [
+    allOption,
+    ...filteredMalls.map((mall) => ({
+      value: mall.id,
+      label: mall.name,
     })),
   ];
 
@@ -122,17 +135,20 @@ export function AdminVisitsPage({
   ];
 
   const gpsLabel = (visit: AdminVisitListItem) => {
-    if (visit.gpsStatus === "near") return t("gps.near");
+    if (visit.gpsStatus === "near") {
+      return visit.distanceM !== null
+        ? `${t("gps.near")} (${formatDistanceCompact(visit.distanceM, locale)})`
+        : t("gps.near");
+    }
     if (visit.gpsStatus === "far") {
       return visit.distanceM !== null
-        ? t("gps.farDistance", { meters: visit.distanceM })
+        ? `${t("gps.far")} (${formatDistanceCompact(visit.distanceM, locale)})`
         : t("gps.far");
     }
     if (visit.gpsStatus === "weak") return t("gps.weak");
     return t("gps.none");
   };
 
-  // Deduplicate by outletId using latest visit (visits are sorted newest-first).
   const latestVisitByOutlet = new Map<string, AdminVisitListItem>();
   let newCount = 0;
   let verifiedCount = 0;
@@ -158,15 +174,19 @@ export function AdminVisitsPage({
       : null;
 
   const qNormalized = filters.q?.trim().toLowerCase() ?? "";
+  const mallFilteredOutlets = filters.mall
+    ? targetOutlets.filter((item) => item.mallId === filters.mall)
+    : targetOutlets;
+
   const matchingTargetOutlets = qNormalized
-    ? targetOutlets.filter(
+    ? mallFilteredOutlets.filter(
         (item) =>
           item.storeName.toLowerCase().includes(qNormalized) ||
           (item.mallName?.toLowerCase().includes(qNormalized) ?? false) ||
           (item.floor?.toLowerCase().includes(qNormalized) ?? false) ||
           (item.unitNo?.toLowerCase().includes(qNormalized) ?? false),
       )
-    : targetOutlets;
+    : mallFilteredOutlets;
 
   const hasVisitOnlyFilter = Boolean(
     filters.view ||
@@ -234,6 +254,7 @@ export function AdminVisitsPage({
 
   const activeDropdownCount = [
     filters.city,
+    filters.mall,
     filters.agent,
     filters.brand,
     filters.provider,
@@ -263,8 +284,10 @@ export function AdminVisitsPage({
               visit.salesTotal > 0
                 ? Math.round((visit.salesInstallment / visit.salesTotal) * 100)
                 : null;
+            const floorUnit = [visit.floor, visit.unitNo].filter(Boolean).join(" · ") || null;
             const metaLine = [
               visit.mallName,
+              floorUnit,
               localizedName(visit.cityName, locale),
               visit.agentName,
               formatMarketDateTime(visit.createdAt, locale, visit.countryTimezone),
@@ -424,6 +447,7 @@ export function AdminVisitsPage({
               basePath={basePath}
               filters={filters}
               cityOptions={cityOptions}
+              mallOptions={mallOptions}
               agentOptions={agentOptions}
               brandOptions={brandOptions}
               providerOptions={providerOptions}
@@ -434,13 +458,13 @@ export function AdminVisitsPage({
                 search: t("filters.search"),
                 searchPlaceholder: t("filters.searchPlaceholder"),
                 city: t("filters.city"),
+                mall: t("filters.mall"),
                 agent: t("filters.agent"),
                 brand: t("filters.brand"),
                 provider: t("filters.provider"),
                 noProvider: t("filters.noProvider"),
                 gps: t("filters.gps"),
                 review: t("filters.review"),
-                apply: t("filters.apply"),
                 reset: t("filters.reset"),
                 toggleFilters: t("filters.toggleFilters"),
                 toggleFiltersCount: t("filters.toggleFiltersCount", { count: activeDropdownCount }),

@@ -5,11 +5,16 @@ export type ReviewStatus = "new" | "verified" | "flagged";
 export type InstallmentAvailability = "yes" | "no" | "unknown";
 export type VisitSalesSource = "pos" | "owner" | "staff" | "estimate";
 export type InstallmentProviderType = "bnpl" | "multifinance" | "oem" | "bank_card" | "other";
+export type VisitPhotoSlot = "signage" | "counter" | "extra";
 
 export interface RecentVisitItem {
   id: string;
   outletName: string;
+  mallId: string | null;
   mallName: string | null;
+  floor: string | null;
+  unitNo: string | null;
+  cityId: string;
   createdAt: string;
   gpsStatus: GpsStatus;
   distanceM: number | null;
@@ -32,7 +37,10 @@ export interface AdminVisitListItem {
   isMultibrand: boolean;
   outletId: string;
   outletName: string;
+  mallId: string | null;
   mallName: string | null;
+  floor: string | null;
+  unitNo: string | null;
   lat: number;
   lng: number;
   cityId: string;
@@ -58,8 +66,6 @@ export interface AdminVisitDetail extends AdminVisitListItem {
   outletLocationSource: string;
   outletVisits: OutletVisitHistoryItem[];
   address: string | null;
-  floor: string | null;
-  unitNo: string | null;
   gmapsUrl: string | null;
   salesSource: VisitSalesSource;
   customBrandsText: string | null;
@@ -74,15 +80,13 @@ export interface AdminVisitDetail extends AdminVisitListItem {
   gpsCapturedAt: string | null;
   clientCreatedAt: string;
   providers: Array<{ name: string; type: InstallmentProviderType }>;
-  photos: Array<{ id: string }>;
+  photos: Array<{ id: string; photoSlot: VisitPhotoSlot | null }>;
   audio: { id: string; durationSec: number | null; consentLogged: boolean } | null;
 }
 
 export interface AdminVisitExportRow extends AdminVisitListItem {
   clientCreatedAt: string;
   countryIso: string;
-  floor: string | null;
-  unitNo: string | null;
   customBrandsText: string | null;
   salesSource: VisitSalesSource;
   providerNames: string[];
@@ -98,6 +102,11 @@ export interface AdminFilterOptions {
     centerLat: number;
     centerLng: number;
     defaultZoom: number;
+  }>;
+  malls: Array<{
+    id: string;
+    cityId: string;
+    name: string;
   }>;
   brands: Array<{ slug: string; name: string }>;
   providers: Array<{ slug: string; name: string }>;

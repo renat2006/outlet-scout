@@ -2,9 +2,12 @@
 
 import { DRAFT_MEDIA_DB_NAME, DRAFT_MEDIA_STORE_NAME } from "@/shared/lib";
 
+export type DraftPhotoSlot = "signage" | "counter" | "extra";
+
 export interface StoredDraftMediaBlob {
   localId: string;
   kind: "photo" | "audio";
+  photoSlot?: DraftPhotoSlot;
   blob: Blob;
   fileName: string;
   mimeType: string;

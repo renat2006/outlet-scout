@@ -1,2 +1,7 @@
 export { CountryProvidersManager } from "./ui/CountryProvidersManager";
-export { ArchiveToggleButton, CityEditorTrigger, CountryEditorTrigger } from "./ui/GeoActions";
+export {
+  ArchiveToggleButton,
+  CityAutoDiscoverButton,
+  CityEditorTrigger,
+  CountryEditorTrigger,
+} from "./ui/GeoActions";

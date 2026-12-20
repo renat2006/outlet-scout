@@ -23,9 +23,14 @@ export interface CitySummary {
   nameI18n: LocalizedName;
   centerLat: number;
   centerLng: number;
+  bboxSouth: number | null;
+  bboxNorth: number | null;
+  bboxWest: number | null;
+  bboxEast: number | null;
   defaultZoom: number;
   isActive: boolean;
   archivedAt: string | null;
+  mallCount: number;
   outletCount: number;
 }
 
@@ -39,7 +44,22 @@ export interface AgentCityOption {
   timezone: string;
   centerLat: number;
   centerLng: number;
+  bboxSouth: number | null;
+  bboxNorth: number | null;
+  bboxWest: number | null;
+  bboxEast: number | null;
   defaultZoom: number;
+}
+
+export interface MallOption {
+  id: string;
+  cityId: string;
+  slug: string;
+  name: string;
+  address: string | null;
+  lat: number;
+  lng: number;
+  outletCount: number;
 }
 
 export interface BrandOption {
@@ -69,4 +89,44 @@ export interface CountryProviderSummary {
 export interface CountryCatalog {
   brands: BrandOption[];
   providers: ProviderOption[];
+}
+
+export interface CitySearchCandidate {
+  osmId: string;
+  nameEn: string;
+  nameId: string;
+  nameRu: string;
+  displayName: string;
+  slug: string;
+  centerLat: number;
+  centerLng: number;
+  bboxSouth: number;
+  bboxNorth: number;
+  bboxWest: number;
+  bboxEast: number;
+  defaultZoom: number;
+}
+
+export interface PlaceSearchCandidate {
+  source: "db_mall" | "db_outlet" | "osm";
+  kind: "mall" | "store";
+  existingId?: string;
+  osmId?: string;
+  name: string;
+  address: string | null;
+  mallId?: string | null;
+  mallName?: string | null;
+  floor?: string | null;
+  unitNo?: string | null;
+  visited?: boolean;
+  lat: number;
+  lng: number;
+}
+
+export interface ReverseLookupResult {
+  nearestMall: MallOption | null;
+  nearestMallDistanceM: number | null;
+  nearestOutletId: string | null;
+  placeName: string | null;
+  address: string | null;
 }

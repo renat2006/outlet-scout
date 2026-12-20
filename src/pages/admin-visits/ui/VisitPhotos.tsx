@@ -3,39 +3,60 @@ import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "@/shared/ui";
 
-export function VisitPhotos({ sources, caption }: { sources: string[]; caption: string }) {
+export function VisitPhotos({
+  sources,
+  slotLabels,
+  caption,
+}: {
+  sources: string[];
+  slotLabels?: Array<string | null>;
+  caption: string;
+}) {
   const t = useTranslations("admin.visits.drawer");
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState(0);
   const src = sources[index];
   if (!src) return null;
+  const activeSlotLabel = slotLabels?.[index] ?? null;
   const move = (step: number) => setIndex((i) => (i + step + sources.length) % sources.length);
   const control =
     "inline-flex size-12 shrink-0 cursor-pointer items-center justify-center rounded-full bg-white/10 hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white";
   return (
     <>
       <div className="grid grid-cols-2 gap-2.5">
-        {sources.map((url, i) => (
-          <button
-            type="button"
-            aria-haspopup="dialog"
-            key={url}
-            onClick={() => {
-              setIndex(i);
-              dialog.current?.showModal();
-            }}
-            aria-label={t("openPhoto", { index: i + 1 })}
-            className="group relative min-h-11 cursor-zoom-in overflow-hidden rounded-xl border border-hairline bg-fill focus-visible:outline-2 focus-visible:outline-accent"
-          >
-            {/* biome-ignore lint/performance/noImgElement: authenticated private photos */}
-            <img
-              src={url}
-              loading="lazy"
-              alt={t("photoAlt", { index: i + 1 })}
-              className="aspect-[4/3] w-full object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
-            />
-          </button>
-        ))}
+        {sources.map((url, i) => {
+          const badge = slotLabels?.[i] ?? null;
+          return (
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              key={url}
+              onClick={() => {
+                setIndex(i);
+                dialog.current?.showModal();
+              }}
+              aria-label={
+                badge
+                  ? `${badge} — ${t("openPhoto", { index: i + 1 })}`
+                  : t("openPhoto", { index: i + 1 })
+              }
+              className="group relative flex min-h-11 cursor-zoom-in flex-col overflow-hidden rounded-xl border border-hairline bg-bg text-left focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              {/* biome-ignore lint/performance/noImgElement: authenticated private photos */}
+              <img
+                src={url}
+                loading="lazy"
+                alt={badge ? "" : t("photoAlt", { index: i + 1 })}
+                className="aspect-[4/3] w-full bg-fill object-cover motion-safe:transition-transform motion-safe:group-hover:scale-105"
+              />
+              {badge ? (
+                <span className="px-2.5 py-1.5 text-xs font-medium text-ink-secondary">
+                  {badge}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
       </div>
       <dialog
         ref={dialog}
@@ -49,6 +70,7 @@ export function VisitPhotos({ sources, caption }: { sources: string[]; caption: 
         <div className="flex items-center justify-between gap-3">
           <span aria-live="polite" className="text-sm tabular-nums">
             {index + 1} / {sources.length}
+            {activeSlotLabel ? ` · ${activeSlotLabel}` : ""}
           </span>
           <a
             href={src}
@@ -78,7 +100,7 @@ export function VisitPhotos({ sources, caption }: { sources: string[]; caption: 
           <img
             key={src}
             src={src}
-            alt={t("photoAlt", { index: index + 1 })}
+            alt={activeSlotLabel ?? t("photoAlt", { index: index + 1 })}
             className="max-h-full max-w-full object-contain"
           />
         </button>

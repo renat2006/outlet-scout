@@ -21,7 +21,7 @@ export function getDb(): Database {
   }
 
   const client = postgres(url, {
-    max: 5,
+    max: 12,
     idle_timeout: 20,
   });
 

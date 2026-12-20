@@ -1,14 +1,15 @@
 import "server-only";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { getServerEnv } from "@/shared/config";
 import * as schema from "./schema";
-import { brands, cities, countries, installmentProviders, outlets } from "./schema";
+import { brands, cities, countries, installmentProviders, malls, outlets } from "./schema";
 import {
   SEED_BRANDS,
   SEED_CITY,
   SEED_COUNTRY,
+  SEED_JAKARTA_MALLS,
   SEED_JAKARTA_OUTLETS,
   SEED_PROVIDERS_ID,
 } from "./seed-data";
@@ -45,6 +46,22 @@ export async function seedReferenceData(): Promise<void> {
         .values({ ...SEED_CITY, countryId: country.id })
         .onConflictDoNothing({ target: [cities.countryId, cities.slug] });
 
+      await tx
+        .update(cities)
+        .set({
+          bboxSouth: SEED_CITY.bboxSouth,
+          bboxNorth: SEED_CITY.bboxNorth,
+          bboxWest: SEED_CITY.bboxWest,
+          bboxEast: SEED_CITY.bboxEast,
+        })
+        .where(
+          and(
+            eq(cities.countryId, country.id),
+            eq(cities.slug, SEED_CITY.slug),
+            isNull(cities.bboxSouth),
+          ),
+        );
+
       const [city] = await tx
         .select({ id: cities.id })
         .from(cities)
@@ -58,14 +75,7 @@ export async function seedReferenceData(): Promise<void> {
       await tx
         .insert(brands)
         .values(SEED_BRANDS.map((brand) => ({ ...brand, isActive: true })))
-        .onConflictDoUpdate({
-          target: brands.slug,
-          set: {
-            name: sql`excluded.name`,
-            sortOrder: sql`excluded.sort_order`,
-            updatedAt: new Date(),
-          },
-        });
+        .onConflictDoNothing({ target: brands.slug });
 
       await tx
         .insert(installmentProviders)
@@ -76,21 +86,38 @@ export async function seedReferenceData(): Promise<void> {
             isActive: true,
           })),
         )
-        .onConflictDoUpdate({
+        .onConflictDoNothing({
           target: [installmentProviders.countryId, installmentProviders.slug],
-          set: {
-            name: sql`excluded.name`,
-            type: sql`excluded.type`,
-            sortOrder: sql`excluded.sort_order`,
-            updatedAt: new Date(),
-          },
         });
+
+      await tx
+        .insert(malls)
+        .values(
+          SEED_JAKARTA_MALLS.map((mall) => ({
+            cityId: city.id,
+            slug: mall.slug,
+            name: mall.name,
+            address: mall.address,
+            location: { x: mall.lng, y: mall.lat },
+            source: "seed",
+          })),
+        )
+        .onConflictDoNothing({ target: [malls.cityId, malls.slug] });
+
+      const cityMalls = await tx
+        .select({ id: malls.id, name: malls.name })
+        .from(malls)
+        .where(eq(malls.cityId, city.id));
+      const mallIdByLowerName = new Map(
+        cityMalls.map((item) => [item.name.trim().toLowerCase(), item.id]),
+      );
 
       await tx
         .insert(outlets)
         .values(
           SEED_JAKARTA_OUTLETS.map((outlet) => ({
             cityId: city.id,
+            mallId: mallIdByLowerName.get(outlet.mallName.trim().toLowerCase()) ?? null,
             seedKey: outlet.slug,
             storeName: outlet.storeName,
             mallName: outlet.mallName,
@@ -105,32 +132,16 @@ export async function seedReferenceData(): Promise<void> {
         )
         .onConflictDoNothing({ target: outlets.seedKey });
 
-      // Preserve the original seed key and visit links. Only correct the original catalog entry.
-      const samsung = SEED_JAKARTA_OUTLETS.find(
-        (item) => item.slug === "samsung-ses-kelapa-gading-2",
-      );
-      if (samsung) {
-        await tx
-          .update(outlets)
-          .set({
-            storeName: samsung.storeName,
-            mallName: samsung.mallName,
-            gmapsUrl: `https://www.google.com/maps/search/?api=1&query=${samsung.gmapsQuery}`,
-            updatedAt: new Date(),
-          })
-          .where(
-            and(
-              eq(outlets.seedKey, samsung.slug),
-              eq(outlets.locationSource, "seed"),
-              eq(outlets.storeName, "Samsung Experience Store Mall Kelapa Gading 2"),
-              eq(outlets.mallName, "Summarecon Mall Kelapa Gading 2"),
-            ),
-          );
-      }
-      await tx
-        .update(outlets)
-        .set({ floor: "Lantai 3", updatedAt: new Date() })
-        .where(and(eq(outlets.seedKey, "maujual-mall-ambasador"), eq(outlets.floor, "LG")));
+      // Backfill mall_id for any existing outlets matching known malls by name.
+      await tx.execute(sql`
+        UPDATE ${outlets} AS o
+        SET mall_id = m.id
+        FROM ${malls} AS m
+        WHERE o.mall_id IS NULL
+          AND o.city_id = m.city_id
+          AND o.mall_name IS NOT NULL
+          AND lower(trim(o.mall_name)) = lower(trim(m.name))
+      `);
     });
   } finally {
     await client.end();

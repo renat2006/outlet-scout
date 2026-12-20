@@ -1,10 +1,11 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import type { CitySummary, CountrySummary } from "@/entities/geo";
 import { useRouter } from "@/shared/i18n";
-import { Button, Plus } from "@/shared/ui";
-import { setCityArchived, setCountryArchived } from "../api/actions";
+import { Button, Plus, RefreshCw } from "@/shared/ui";
+import { runCityAutoDiscovery, setCityArchived, setCountryArchived } from "../api/actions";
 import { CityEditor } from "./CityEditor";
 import { CountryEditor } from "./CountryEditor";
 
@@ -52,6 +53,7 @@ export function CountryEditorTrigger({
 export function CityEditorTrigger({
   mode,
   countryId,
+  countryIso,
   city,
   defaultLat,
   defaultLng,
@@ -59,6 +61,7 @@ export function CityEditorTrigger({
 }: {
   mode: "create" | "edit";
   countryId: string;
+  countryIso: string;
   city?: CitySummary;
   defaultLat?: number;
   defaultLng?: number;
@@ -83,6 +86,7 @@ export function CityEditorTrigger({
         <CityEditor
           open
           countryId={countryId}
+          countryIso={countryIso}
           city={city ?? null}
           defaultLat={defaultLat}
           defaultLng={defaultLng}
@@ -94,6 +98,43 @@ export function CityEditorTrigger({
         />
       ) : null}
     </>
+  );
+}
+
+export function CityAutoDiscoverButton({ cityId, label }: { cityId: string; label: string }) {
+  const t = useTranslations("admin.geo");
+  const [isPending, startTransition] = useTransition();
+  const [summary, setSummary] = useState<string | null>(null);
+  const router = useRouter();
+
+  return (
+    <span className="inline-flex flex-wrap items-center gap-1.5">
+      <Button
+        type="button"
+        variant="secondary"
+        size="desktop"
+        loading={isPending}
+        icon={<RefreshCw className="size-3.5 shrink-0" aria-hidden="true" />}
+        onClick={() => {
+          setSummary(null);
+          startTransition(async () => {
+            const res = await runCityAutoDiscovery(cityId);
+            if (res.ok) {
+              setSummary(
+                t("discoveredSummary", {
+                  malls: res.mallsAdded ?? 0,
+                  outlets: res.outletsAdded ?? 0,
+                }),
+              );
+              router.refresh();
+            }
+          });
+        }}
+      >
+        {label}
+      </Button>
+      {summary ? <span className="text-xs font-medium text-accent">{summary}</span> : null}
+    </span>
   );
 }
 

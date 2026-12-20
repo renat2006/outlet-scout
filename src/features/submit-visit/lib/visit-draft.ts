@@ -1,26 +1,28 @@
-import type { InstallmentAvailability } from "@/entities/visit";
 import { VISIT_DRAFT_STORAGE_NAME } from "@/shared/lib";
-import type { NewOutletDraft } from "../ui/OutletStep";
-import type { SalesSource } from "../ui/SalesStep";
+import type { DraftPhotoSlot } from "./draft-media-idb";
 
 export { VISIT_DRAFT_STORAGE_NAME };
 
 const MAX_DRAFT_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const VALID_SALES_SOURCES = new Set<SalesSource>(["pos", "owner", "staff", "estimate"]);
-const VALID_INSTALLMENT_MODES = new Set<InstallmentAvailability>(["yes", "no", "unknown"]);
-const VALID_LOCATION_SOURCES = new Set<NewOutletDraft["locationSource"]>([
-  "agent_gmaps",
-  "agent_gps",
-  "agent_manual",
-]);
+const VALID_SLOTS = new Set<DraftPhotoSlot>(["signage", "counter", "extra"]);
+
+export interface DraftNewMall {
+  name: string;
+  address: string;
+  lat: string;
+  lng: string;
+  osmId?: string;
+}
 
 interface VisitDraftPhoto {
   mediaId: string;
+  slot: DraftPhotoSlot;
 }
 
 interface VisitDraftPendingPhoto {
   localId: string;
+  slot: DraftPhotoSlot;
 }
 
 interface VisitDraftAudio {
@@ -34,29 +36,29 @@ interface VisitDraftPendingAudio {
 }
 
 export interface VisitDraft {
-  version: 1;
+  version: 2;
   savedAt: string;
   userId?: string;
-  step: 1 | 2 | 3;
   submissionId: string;
   cityId: string;
-  outletMode: "existing" | "new";
+  venueType: "mall" | "street";
+  selectedMallId: string;
+  newMall: DraftNewMall | null;
   selectedOutletId: string;
-  newOutlet: NewOutletDraft;
+  storeName: string;
+  floor: string;
+  unitNo: string;
+  streetAddress: string;
+  streetLat: string;
+  streetLng: string;
+  streetOsmId?: string;
   selectedBrandSlugs: string[];
-  customBrandsText: string;
-  isMultibrand: boolean;
-  multibrandTouched: boolean;
   salesTotal: string;
   salesInstallment: string;
-  installmentMode?: InstallmentAvailability;
-  salesSource: SalesSource;
+  noInstallments: boolean;
   selectedProviderSlugs: string[];
-  customProvidersText: string;
   notes: string;
   audioLink: string;
-  audioConsent: boolean;
-  audioConsentAt?: string | null;
   pendingSubmit?: boolean;
   queuedAt?: string | null;
   photos: VisitDraftPhoto[];
@@ -81,18 +83,20 @@ function asStringArray(value: unknown): string[] {
   return value.filter((item): item is string => typeof item === "string" && item.length > 0);
 }
 
-function parseNewOutlet(value: unknown): NewOutletDraft {
-  const raw = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
-  const loc = asString(raw.locationSource, "agent_manual") as NewOutletDraft["locationSource"];
+function parseNewMall(value: unknown): DraftNewMall | null {
+  if (!value || typeof value !== "object") return null;
+  const raw = value as Record<string, unknown>;
+  const name = asString(raw.name).trim();
+  const lat = asString(raw.lat).trim();
+  const lng = asString(raw.lng).trim();
+  if (!name || !lat || !lng) return null;
+  const osmId = asString(raw.osmId).trim();
   return {
-    storeName: asString(raw.storeName),
-    mallName: asString(raw.mallName),
-    floor: asString(raw.floor),
-    unitNo: asString(raw.unitNo),
-    lat: asString(raw.lat),
-    lng: asString(raw.lng),
-    gmapsUrl: asString(raw.gmapsUrl),
-    locationSource: VALID_LOCATION_SOURCES.has(loc) ? loc : "agent_manual",
+    name,
+    address: asString(raw.address),
+    lat,
+    lng,
+    ...(osmId ? { osmId } : {}),
   };
 }
 
@@ -104,7 +108,7 @@ export function loadVisitDraft(nowMs = Date.now(), currentUserId?: string): Visi
 
     const parsed = JSON.parse(rawText) as Record<string, unknown> | null;
     if (!parsed || typeof parsed !== "object") return null;
-    if (parsed.version !== 1) return null;
+    if (parsed.version !== 2) return null;
 
     const draftUserId =
       typeof parsed.userId === "string" && UUID_RE.test(parsed.userId) ? parsed.userId : undefined;
@@ -123,42 +127,42 @@ export function loadVisitDraft(nowMs = Date.now(), currentUserId?: string): Visi
     const cityId = asString(parsed.cityId);
     if (!UUID_RE.test(submissionId) || !cityId) return null;
 
-    const step = parsed.step;
-    if (step !== 1 && step !== 2 && step !== 3) return null;
-
-    const outletMode = parsed.outletMode === "new" ? "new" : "existing";
-    const rawSource = asString(parsed.salesSource, "estimate") as SalesSource;
-    const salesSource: SalesSource = VALID_SALES_SOURCES.has(rawSource) ? rawSource : "estimate";
-    const rawInstallmentMode = parsed.installmentMode as InstallmentAvailability | undefined;
-    const installmentMode =
-      rawInstallmentMode && VALID_INSTALLMENT_MODES.has(rawInstallmentMode)
-        ? rawInstallmentMode
-        : undefined;
-    const audioConsentAt = asIsoDateOrNull(parsed.audioConsentAt);
+    const venueType = parsed.venueType === "street" ? "street" : "mall";
     const pendingSubmit =
       typeof parsed.pendingSubmit === "boolean" ? parsed.pendingSubmit : undefined;
     const queuedAt = asIsoDateOrNull(parsed.queuedAt);
+    const streetOsmId = asString(parsed.streetOsmId).trim();
 
     const photos: VisitDraftPhoto[] = Array.isArray(parsed.photos)
       ? parsed.photos
-          .filter((item): item is { mediaId: string } => {
+          .filter((item): item is { mediaId: string; slot?: unknown } => {
             if (!item || typeof item !== "object") return false;
             const candidate = (item as Record<string, unknown>).mediaId;
             return typeof candidate === "string" && UUID_RE.test(candidate);
           })
-          .slice(0, 10)
-          .map((item) => ({ mediaId: item.mediaId }))
+          .slice(0, 5)
+          .map((item) => ({
+            mediaId: item.mediaId,
+            slot: VALID_SLOTS.has(item.slot as DraftPhotoSlot)
+              ? (item.slot as DraftPhotoSlot)
+              : "extra",
+          }))
       : [];
 
     const pendingPhotos: VisitDraftPendingPhoto[] = Array.isArray(parsed.pendingPhotos)
       ? parsed.pendingPhotos
-          .filter((item): item is { localId: string } => {
+          .filter((item): item is { localId: string; slot?: unknown } => {
             if (!item || typeof item !== "object") return false;
             const candidate = (item as Record<string, unknown>).localId;
             return typeof candidate === "string" && UUID_RE.test(candidate);
           })
-          .slice(0, Math.max(0, 10 - photos.length))
-          .map((item) => ({ localId: item.localId }))
+          .slice(0, Math.max(0, 5 - photos.length))
+          .map((item) => ({
+            localId: item.localId,
+            slot: VALID_SLOTS.has(item.slot as DraftPhotoSlot)
+              ? (item.slot as DraftPhotoSlot)
+              : "extra",
+          }))
       : [];
 
     let audio: VisitDraftAudio | null = null;
@@ -196,29 +200,29 @@ export function loadVisitDraft(nowMs = Date.now(), currentUserId?: string): Visi
     }
 
     return {
-      version: 1,
+      version: 2,
       savedAt,
       ...(draftUserId ? { userId: draftUserId } : {}),
-      step,
       submissionId,
       cityId,
-      outletMode,
+      venueType,
+      selectedMallId: asString(parsed.selectedMallId),
+      newMall: parseNewMall(parsed.newMall),
       selectedOutletId: asString(parsed.selectedOutletId),
-      newOutlet: parseNewOutlet(parsed.newOutlet),
+      storeName: asString(parsed.storeName),
+      floor: asString(parsed.floor),
+      unitNo: asString(parsed.unitNo),
+      streetAddress: asString(parsed.streetAddress),
+      streetLat: asString(parsed.streetLat),
+      streetLng: asString(parsed.streetLng),
+      ...(streetOsmId ? { streetOsmId } : {}),
       selectedBrandSlugs: asStringArray(parsed.selectedBrandSlugs),
-      customBrandsText: asString(parsed.customBrandsText),
-      isMultibrand: Boolean(parsed.isMultibrand),
-      multibrandTouched: Boolean(parsed.multibrandTouched),
       salesTotal: asString(parsed.salesTotal),
       salesInstallment: asString(parsed.salesInstallment),
-      ...(installmentMode ? { installmentMode } : {}),
-      salesSource,
+      noInstallments: Boolean(parsed.noInstallments),
       selectedProviderSlugs: asStringArray(parsed.selectedProviderSlugs),
-      customProvidersText: asString(parsed.customProvidersText),
       notes: asString(parsed.notes),
       audioLink: asString(parsed.audioLink),
-      audioConsent: Boolean(parsed.audioConsent),
-      ...(audioConsentAt !== undefined ? { audioConsentAt } : {}),
       ...(pendingSubmit !== undefined ? { pendingSubmit } : {}),
       ...(queuedAt !== undefined ? { queuedAt } : {}),
       photos,

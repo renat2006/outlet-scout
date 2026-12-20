@@ -1,9 +1,10 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { AdminVisitFilters } from "@/entities/visit";
-import { Button, ButtonLink, ChevronDown, Select, type SelectOption, TextField } from "@/shared/ui";
+import { ButtonLink, ChevronDown, Select, type SelectOption, TextField } from "@/shared/ui";
 
 const views = {
   all: { all: "", queue: "queue", large: "large", cash: "cash" },
@@ -17,6 +18,7 @@ interface VisitsFilterFormProps {
   basePath: string;
   filters: AdminVisitFilters;
   cityOptions: readonly SelectOption[];
+  mallOptions: readonly SelectOption[];
   agentOptions: readonly SelectOption[];
   brandOptions: readonly SelectOption[];
   providerOptions: readonly SelectOption[];
@@ -27,13 +29,13 @@ interface VisitsFilterFormProps {
     search: string;
     searchPlaceholder: string;
     city: string;
+    mall: string;
     agent: string;
     brand: string;
     provider: string;
     noProvider: string;
     gps: string;
     review: string;
-    apply: string;
     reset: string;
     toggleFilters: string;
     toggleFiltersCount: string;
@@ -45,6 +47,7 @@ export function VisitsFilterForm({
   basePath,
   filters,
   cityOptions,
+  mallOptions,
   agentOptions,
   brandOptions,
   providerOptions,
@@ -54,8 +57,20 @@ export function VisitsFilterForm({
   labels,
 }: VisitsFilterFormProps) {
   const t = useTranslations("admin.visits.quick");
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const debounceRef = useRef<number | null>(null);
+  const [searchValue, setSearchValue] = useState(filters.q ?? "");
+
+  useEffect(() => {
+    return () => {
+      if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+    };
+  }, []);
+
   const activeDropdownCount = [
     filters.city,
+    filters.mall,
     filters.agent,
     filters.brand,
     filters.provider,
@@ -66,24 +81,56 @@ export function VisitsFilterForm({
 
   const [expanded, setExpanded] = useState(activeDropdownCount > 0);
 
+  const pushCurrentForm = (overrideView?: string) => {
+    const form = formRef.current;
+    if (!form) return;
+    const fd = new FormData(form);
+    const params = new URLSearchParams();
+    for (const [key, val] of fd.entries()) {
+      if (typeof val === "string" && val.trim() !== "") {
+        params.set(key, val.trim());
+      }
+    }
+    const nextView = overrideView !== undefined ? overrideView : (filters.view ?? "");
+    if (nextView) {
+      params.set("view", nextView);
+    } else {
+      params.delete("view");
+    }
+    const query = params.toString();
+    router.replace(query ? `${basePath}?${query}` : basePath, { scroll: false });
+  };
+
   return (
     <form
+      ref={formRef}
       method="get"
       action={basePath}
+      onSubmit={(e) => {
+        e.preventDefault();
+        pushCurrentForm();
+      }}
       className="flex flex-col gap-2 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-2.5"
     >
-      <div className="flex flex-col gap-2.5 sm:max-lg:flex-row sm:max-lg:items-center">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
         <div className="min-w-0 flex-1 [&_label]:sr-only">
           <TextField
             type="search"
             className="min-h-11!"
             name="q"
             label={labels.search}
-            defaultValue={filters.q ?? ""}
+            value={searchValue}
+            onChange={(e) => {
+              setSearchValue(e.target.value);
+              if (debounceRef.current !== null) window.clearTimeout(debounceRef.current);
+              debounceRef.current = window.setTimeout(() => {
+                pushCurrentForm();
+              }, 280);
+            }}
             placeholder={labels.searchPlaceholder}
           />
         </div>
-        <div className="flex flex-wrap items-center gap-2 [&>*]:flex-1 [&>*]:px-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             aria-expanded={expanded}
@@ -100,15 +147,6 @@ export function VisitsFilterForm({
               aria-hidden="true"
             />
           </button>
-          <Button
-            type="submit"
-            name="view"
-            value={filters.view ?? ""}
-            variant="primary"
-            size="desktop"
-          >
-            {labels.apply}
-          </Button>
           {activeDropdownCount || filters.q || filters.view ? (
             <ButtonLink href={basePath} variant="secondary" size="desktop">
               {labels.reset}
@@ -127,42 +165,56 @@ export function VisitsFilterForm({
           label={labels.city}
           defaultValue={filters.city ?? ""}
           options={cityOptions}
+          onChange={() => pushCurrentForm()}
+        />
+        <Select
+          name="mall"
+          label={labels.mall}
+          defaultValue={filters.mall ?? ""}
+          options={mallOptions}
+          onChange={() => pushCurrentForm()}
         />
         <Select
           name="agent"
           label={labels.agent}
           defaultValue={filters.agent ?? ""}
           options={agentOptions}
+          onChange={() => pushCurrentForm()}
         />
         <Select
           name="brand"
           label={labels.brand}
           defaultValue={filters.brand ?? ""}
           options={brandOptions}
+          onChange={() => pushCurrentForm()}
         />
         <Select
           name="provider"
           label={labels.provider}
           defaultValue={filters.provider ?? ""}
           options={providerOptions}
+          onChange={() => pushCurrentForm()}
         />
         <Select
           name="noProvider"
           label={labels.noProvider}
           defaultValue={filters.noProvider ?? ""}
           options={excludeProviderOptions}
+          onChange={() => pushCurrentForm()}
         />
         <Select
           name="gps"
           label={labels.gps}
           defaultValue={filters.gps ?? ""}
           options={gpsOptions}
+          onChange={() => pushCurrentForm()}
         />
         <Select
           name="review"
           label={labels.review}
           defaultValue={filters.review ?? ""}
           options={reviewOptions}
+          onChange={() => pushCurrentForm()}
         />
       </div>
 
@@ -178,11 +230,14 @@ export function VisitsFilterForm({
           return (
             <button
               key={item}
-              type="submit"
-              name="view"
-              value={next}
+              type="button"
               aria-pressed={selected}
-              className={`min-h-11 cursor-pointer rounded-xl border px-1.5 sm:max-lg:px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${selected ? "border-accent bg-accent-soft text-accent" : "border-hairline bg-bg text-ink hover:bg-fill"}`}
+              onClick={() => pushCurrentForm(next)}
+              className={`min-h-11 cursor-pointer rounded-xl border px-1.5 sm:max-lg:px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-accent ${
+                selected
+                  ? "border-accent bg-accent-soft text-accent"
+                  : "border-hairline bg-bg text-ink hover:bg-fill"
+              }`}
             >
               {t(item)}
             </button>

@@ -4,8 +4,9 @@ import type { SessionUser } from "@/entities/session";
 import type { TeamStats, TeamUserFilters, TeamUserSummary } from "@/entities/user";
 import { TeamMemberActions } from "@/features/manage-team";
 import { formatMarketDateTime } from "@/shared/lib";
-import { Button, ButtonLink, ChevronRight, Select, TextField } from "@/shared/ui";
+import { ChevronRight } from "@/shared/ui";
 import { AdminShell } from "@/widgets/admin-shell";
+import { TeamFilterForm } from "./TeamFilterForm";
 
 interface AdminTeamPageProps {
   user: SessionUser;
@@ -81,38 +82,19 @@ export function AdminTeamPage({ user, locale, filters, members, stats }: AdminTe
           </div>
         </dl>
 
-        <form
-          method="get"
-          action={basePath}
-          className="grid grid-cols-1 gap-3 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg p-3.5 sm:grid-cols-2 sm:p-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto]"
-        >
-          <TextField
-            name="q"
-            label={t("filters.search")}
-            defaultValue={filters.q ?? ""}
-            placeholder={t("filters.searchPlaceholder")}
-          />
-          <Select
-            name="role"
-            label={t("filters.role")}
-            defaultValue={filters.role ?? ""}
-            options={roleOptions}
-          />
-          <Select
-            name="status"
-            label={t("filters.status")}
-            defaultValue={filters.status ?? ""}
-            options={statusOptions}
-          />
-          <div className="flex items-end gap-2">
-            <Button type="submit" variant="primary" size="desktop">
-              {t("filters.apply")}
-            </Button>
-            <ButtonLink href={basePath} variant="secondary" size="desktop">
-              {t("filters.reset")}
-            </ButtonLink>
-          </div>
-        </form>
+        <TeamFilterForm
+          basePath={basePath}
+          filters={filters}
+          roleOptions={roleOptions}
+          statusOptions={statusOptions}
+          labels={{
+            search: t("filters.search"),
+            searchPlaceholder: t("filters.searchPlaceholder"),
+            role: t("filters.role"),
+            status: t("filters.status"),
+            reset: t("filters.reset"),
+          }}
+        />
 
         <div className="overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
           {members.length === 0 ? (

@@ -32,8 +32,8 @@
     "recentVisitsEmpty": "You have not logged any visits yet.",
     "recentVisitsHint": "Tap New visit to record a store, monthly sales, and at least one storefront photo.",
     "photoCount": "{count, plural, one {# photo} other {# photos}}",
-    "gpsNear": "Near store",
-    "gpsFar": "Far from store",
+    "gpsNear": "On site",
+    "gpsFar": "Remote",
     "gpsWeak": "Weak GPS",
     "gpsNone": "No GPS",
     "review": {
@@ -41,23 +41,31 @@
       "verified": "Verified",
       "flagged": "Flagged"
     },
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "continueMall": "Next store in {mall}"
   },
   "visit": {
     "homeLink": "Home",
     "stepIndicator": "Step {current} of 3",
     "back": "Back",
     "next": "Next",
-    "submit": "Send visit",
+    "submit": "Submit report",
     "emptyCities": "No active cities available yet.",
     "blockers": {
       "selectStore": "Select a store from the list to continue",
-      "enterStoreName": "Enter the new store name to continue",
+      "enterStoreName": "Enter the store name",
       "setCoordinates": "Paste a Google Maps link or tap Use my location",
       "coordsOutsideCity": "Store coordinates are outside the selected city",
       "selectBrand": "Select at least 1 smartphone brand",
-      "enterSales": "Enter monthly total and installment units",
-      "addPhoto": "Add at least 1 storefront photo to send"
+      "enterSales": "Enter total monthly sales and installment units",
+      "addPhoto": "Add at least 1 storefront photo to send",
+      "selectMall": "Select a mall / market from the list or auto-search",
+      "enterFloorUnit": "Enter the floor and unit number inside the mall",
+      "selectStreetLocation": "Find the store via auto-search or pin it on the city map",
+      "selectProviders": "Select active installment services (or No installments)",
+      "addSignagePhoto": "Add Photo 1: Storefront & unit number",
+      "addCounterPhoto": "Add Photo 2: Counter & POS stands",
+      "addAudio": "Record or attach a voice report"
     },
     "step1": {
       "title": "Store",
@@ -192,12 +200,13 @@
       "truncated": "Only the first 1,000 characters fit. Check the end of the note."
     },
     "gps": {
-      "near": "GPS confirmed near the store",
+      "near": "On site — GPS confirmed",
       "newOutletGps": "New store coordinates saved from your current GPS",
-      "far": "GPS far from the store",
+      "far": "Filled remotely",
       "farDistance": "GPS recorded {meters} m from the store",
       "weak": "GPS accuracy was too low to confirm proximity",
-      "none": "Saved without GPS coordinates"
+      "none": "Saved without GPS coordinates",
+      "remoteDistance": "Filled remotely ({distance})"
     },
     "success": {
       "title": "Visit saved",
@@ -223,6 +232,73 @@
       "submitFailed": "Could not save the visit. Check your entries and try again.",
       "networkFailed": "Connection lost. Tap Send visit again when ready.",
       "retry": "Retry"
+    },
+    "checklistTitle": "Store checklist",
+    "conveyor": {
+      "saveAndNextInMall": "Save & next in {mall}",
+      "nextInMall": "Next store in {mall}",
+      "savedToast": "✓ {store} saved · Next store in {mall}"
+    },
+    "location": {
+      "heading": "1. Location & store",
+      "linkedExistingBadge": "In catalog",
+      "cityLabel": "City",
+      "nearbyMallBanner": "Nearby: {name} ({distance})",
+      "pickAction": "Select",
+      "venueLegend": "Store venue type",
+      "venueMall": "In mall / market",
+      "venueStreet": "Street shop",
+      "changeMall": "Change mall",
+      "mallSearchLabel": "Auto-search mall or market",
+      "mallSearchPlaceholder": "ITC Roxy Mas, Ambasador, Senayan...",
+      "searchingHint": "Searching places...",
+      "mallStoreCount": "{count, plural, one {# store} other {# stores}}",
+      "autoFoundBadge": "Auto-found",
+      "fromCatalogBadge": "In catalog",
+      "mallSearchEmpty": "Type a mall or market name to auto-search",
+      "floorLabel": "Floor",
+      "floorPlaceholder": "Lantai Dasar / Floor 3",
+      "unitLabel": "Unit / kiosk",
+      "unitPlaceholder": "86 / Block B-12",
+      "storeNameLabel": "Store name",
+      "storeNamePlaceholder": "Sumber Roxy, Erafone, iBox...",
+      "knownStoresInMall": "Known stores in this mall (tap to select):",
+      "visitedTag": "Visited",
+      "unvisitedTag": "Unvisited",
+      "streetSearchLabel": "Auto-search store or address",
+      "streetSearchPlaceholder": "Store name or street...",
+      "streetStorePlaceholder": "Planet Gadget, Quality Cell...",
+      "detectByMyGps": "Use my GPS",
+      "pickOnCityMap": "Pin on city map",
+      "hideMap": "Hide map",
+      "streetLocationHint": "Find the store via auto-search above or drop a pin on the city map"
+    },
+    "brands": {
+      "heading": "2. Brands on display",
+      "monobrandAuto": "Monobrand",
+      "multibrandAuto": "Multibrand · {count}",
+      "addChip": "Brand",
+      "newBrandLabel": "New brand",
+      "saveChip": "Add",
+      "cancelChip": "Cancel"
+    },
+    "sales": {
+      "heading": "3. Monthly sales & installments",
+      "noInstallmentsChip": "No installments (cash / QRIS)",
+      "addProviderChip": "Service",
+      "newProviderLabel": "New installment service"
+    },
+    "media": {
+      "photosHeading": "4. Required store photos",
+      "requiredSlotsCount": "{done} of 2 req.",
+      "slotSignageTitle": "1. Storefront & unit number",
+      "slotSignageHint": "Store sign and kiosk number so the shop can be located on the floor or street",
+      "slotCounterTitle": "2. Counter & POS stands (BNPL / QRIS)",
+      "slotCounterHint": "Kredivo / Home Credit / PayJoy counter tents & stickers (or clean counter)",
+      "shootOrPick": "Take or choose photo",
+      "addExtraPhoto": "Extra showcase photo (optional)",
+      "audioHeading": "5. Voice report",
+      "audioHint": "Record a short voice report on the store or attach an audio recording"
     }
   },
   "admin": {
@@ -323,7 +399,17 @@
         "defaultZoom": "Default map zoom",
         "active": "Active",
         "visibleToAgents": "Visible to agents"
-      }
+      },
+      "mallCount": "{count, plural, one {# mall} other {# malls}}",
+      "discoverPlaces": "Auto-discover malls & stores",
+      "discoveredSummary": "+{malls} malls, +{outlets} stores",
+      "autoCountryLabel": "Select country (auto-fill)",
+      "autoCountryPlaceholder": "Choose country from directory...",
+      "autoParamsDetails": "Parameters (auto-filled)",
+      "autoCitySearchLabel": "Auto-search city",
+      "autoCitySearchPlaceholder": "Type a city name (Surabaya, Bandung, Manila...)",
+      "searchingCities": "Searching cities...",
+      "autoDiscoverOnCreate": "Auto-discover malls & phone stores for this city"
     },
     "visits": {
       "title": "Visits & map",
@@ -357,7 +443,8 @@
         "reset": "Reset",
         "toggleFilters": "Filters",
         "toggleFiltersCount": "Filters ({count})",
-        "conflictWarning": "The same installment service is selected in both Include and Without filters."
+        "conflictWarning": "The same installment service is selected in both Include and Without filters.",
+        "mall": "Mall or market"
       },
       "empty": "No visits match the selected filters.",
       "salesSummary": "{total} {unit}/mo · {installment} on installments ({percent}%)",
@@ -371,8 +458,8 @@
       "viewList": "List",
       "viewMap": "Map",
       "gps": {
-        "near": "Near store",
-        "far": "Far from store",
+        "near": "On site",
+        "far": "Remote",
         "farDistance": "Far ({meters} m)",
         "weak": "Weak GPS",
         "none": "No GPS"
@@ -380,7 +467,8 @@
       "review": {
         "new": "New",
         "verified": "Verified",
-        "flagged": "Flagged"
+        "flagged": "Flagged",
+        "verifyAndNext": "Verify & next"
       },
       "drawer": {
         "close": "Close visit details",
@@ -432,7 +520,12 @@
         "original": "Original",
         "closePhoto": "Close photo",
         "prevPhoto": "Previous photo",
-        "nextPhoto": "Next photo"
+        "nextPhoto": "Next photo",
+        "formatMultibrand": "multibrand",
+        "formatMonobrand": "monobrand",
+        "photoSlotSignage": "1. Storefront",
+        "photoSlotCounter": "2. Counter & POS",
+        "photoSlotExtra": "Showcase"
       },
       "remaining": "Still to visit · {count}",
       "directions": "Directions",

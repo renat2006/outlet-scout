@@ -43,6 +43,8 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         id: result.id,
+        outletId: result.outletId,
+        mallId: result.mallId,
         duplicate: true,
         gpsStatus: result.gpsStatus,
         distanceM: result.distanceM,
@@ -54,6 +56,8 @@ export async function POST(request: Request) {
   return NextResponse.json(
     {
       id: result.id,
+      outletId: result.outletId,
+      mallId: result.mallId,
       gpsStatus: result.gpsStatus,
       distanceM: result.distanceM,
     },

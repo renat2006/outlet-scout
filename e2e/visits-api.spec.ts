@@ -127,7 +127,7 @@ test("media upload, visit submission with near GPS, idempotency, ownership, and 
     gpsStatus: string;
     distanceM: number;
   };
-  expect(duplicated).toEqual({
+  expect(duplicated).toMatchObject({
     id: created.id,
     duplicate: true,
     gpsStatus: "near",
