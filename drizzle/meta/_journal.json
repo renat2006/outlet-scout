@@ -43,6 +43,13 @@
       "when": 1797047300477,
       "tag": "0005_premium_raza",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797775494433,
+      "tag": "0006_chemical_shotgun",
+      "breakpoints": true
     }
   ]
 }

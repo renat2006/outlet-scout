@@ -40,6 +40,7 @@ export const gpsStatusEnum = pgEnum("gps_status", ["near", "far", "weak", "none"
 export const reviewStatusEnum = pgEnum("review_status", ["new", "verified", "flagged"]);
 export const mediaKindEnum = pgEnum("media_kind", ["photo", "audio"]);
 export const mediaStatusEnum = pgEnum("media_status", ["pending", "attached"]);
+export const photoSlotEnum = pgEnum("photo_slot", ["signage", "counter", "extra"]);
 
 export const users = pgTable("users", {
   id: uuid("id").defaultRandom().primaryKey(),
@@ -101,6 +102,10 @@ export const cities = pgTable(
     nameI18n: jsonb("name_i18n").$type<LocalizedName>().notNull(),
     centerLat: doublePrecision("center_lat").notNull(),
     centerLng: doublePrecision("center_lng").notNull(),
+    bboxSouth: doublePrecision("bbox_south"),
+    bboxNorth: doublePrecision("bbox_north"),
+    bboxWest: doublePrecision("bbox_west"),
+    bboxEast: doublePrecision("bbox_east"),
     defaultZoom: smallint("default_zoom").notNull().default(12),
     isActive: boolean("is_active").notNull().default(true),
     archivedAt: timestamp("archived_at", { withTimezone: true }),
@@ -143,6 +148,29 @@ export const installmentProviders = pgTable(
   ],
 );
 
+export const malls = pgTable(
+  "malls",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    cityId: uuid("city_id")
+      .notNull()
+      .references(() => cities.id, { onDelete: "restrict" }),
+    slug: text("slug").notNull(),
+    name: text("name").notNull(),
+    address: text("address"),
+    location: geometry("location", { type: "point", mode: "xy", srid: 4326 }).notNull(),
+    osmId: text("osm_id"),
+    source: text("source").notNull().default("seed"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("malls_city_id_idx").on(table.cityId),
+    uniqueIndex("malls_city_id_slug_uidx").on(table.cityId, table.slug),
+    index("malls_location_gix").using("gist", table.location),
+  ],
+);
+
 export const outlets = pgTable(
   "outlets",
   {
@@ -150,7 +178,9 @@ export const outlets = pgTable(
     cityId: uuid("city_id")
       .notNull()
       .references(() => cities.id, { onDelete: "restrict" }),
+    mallId: uuid("mall_id").references(() => malls.id, { onDelete: "set null" }),
     seedKey: text("seed_key").unique(),
+    osmId: text("osm_id"),
     storeName: text("store_name").notNull(),
     mallName: text("mall_name"),
     floor: text("floor"),
@@ -165,6 +195,7 @@ export const outlets = pgTable(
   },
   (table) => [
     index("outlets_city_id_idx").on(table.cityId),
+    index("outlets_mall_id_idx").on(table.mallId),
     index("outlets_location_gix").using("gist", table.location),
   ],
 );
@@ -248,6 +279,7 @@ export const media = pgTable(
   {
     id: uuid("id").defaultRandom().primaryKey(),
     kind: mediaKindEnum("kind").notNull(),
+    photoSlot: photoSlotEnum("photo_slot"),
     status: mediaStatusEnum("status").notNull().default("pending"),
     storagePath: text("storage_path").notNull(),
     mimeType: text("mime_type").notNull(),

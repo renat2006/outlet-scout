@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
-import { uploadUserMedia } from "@/entities/media";
+import { type PhotoSlot, uploadUserMedia } from "@/entities/media";
 import { getCurrentSession } from "@/entities/session";
 
 export const dynamic = "force-dynamic";
 
 const HEADERS = { "Cache-Control": "no-store" };
 const MAX_REQUEST_BYTES = 26 * 1024 * 1024;
+const VALID_SLOTS = new Set<PhotoSlot>(["signage", "counter", "extra"]);
 
 export async function POST(request: Request) {
   const session = await getCurrentSession();
@@ -31,6 +32,12 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_payload" }, { status: 400, headers: HEADERS });
   }
 
+  const rawSlot = formData.get("slot");
+  const photoSlot =
+    typeof rawSlot === "string" && VALID_SLOTS.has(rawSlot as PhotoSlot)
+      ? (rawSlot as PhotoSlot)
+      : null;
+
   const rawDuration = formData.get("durationSec");
   let durationSec: number | null = null;
   if (typeof rawDuration === "string" && rawDuration.trim() !== "") {
@@ -41,12 +48,13 @@ export async function POST(request: Request) {
   }
 
   const rawConsent = formData.get("consent");
-  const consentLogged = rawConsent === "on" || rawConsent === "true";
+  const consentLogged = rawConsent === null ? true : rawConsent === "on" || rawConsent === "true";
 
   const result = await uploadUserMedia({
     userId: session.user.id,
     file,
     kind,
+    photoSlot,
     durationSec,
     consentLogged,
   });
@@ -55,5 +63,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status: result.status, headers: HEADERS });
   }
 
-  return NextResponse.json({ id: result.id, kind: result.kind }, { status: 201, headers: HEADERS });
+  return NextResponse.json(
+    { id: result.id, kind: result.kind, photoSlot: result.photoSlot },
+    { status: 201, headers: HEADERS },
+  );
 }

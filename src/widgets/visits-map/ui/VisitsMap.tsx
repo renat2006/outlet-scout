@@ -76,6 +76,36 @@ const LOAD_WATCHDOG_MS = 20_000;
 
 type MapLoadState = "loading" | "ready" | "failed";
 
+function spreadCoLocatedMarkers(items: OutletMarkerPoint[]): OutletMarkerPoint[] {
+  const groups = new Map<string, OutletMarkerPoint[]>();
+  for (const item of items) {
+    // Group markers within ~11m (4 decimal places) sharing a Mall building coordinate.
+    const bucketKey = `${item.lat.toFixed(4)}:${item.lng.toFixed(4)}`;
+    const bucket = groups.get(bucketKey) ?? [];
+    bucket.push(item);
+    groups.set(bucketKey, bucket);
+  }
+
+  const spread: OutletMarkerPoint[] = [];
+  for (const bucket of groups.values()) {
+    if (bucket.length === 1) {
+      if (bucket[0]) spread.push(bucket[0]);
+      continue;
+    }
+    const sorted = [...bucket].sort((a, b) => a.outletId.localeCompare(b.outletId));
+    const radiusDeg = 0.00018 + Math.min(0.00022, sorted.length * 0.000012);
+    sorted.forEach((marker, idx) => {
+      const angle = (2 * Math.PI * idx) / sorted.length;
+      spread.push({
+        ...marker,
+        lat: marker.lat + Math.sin(angle) * radiusDeg,
+        lng: marker.lng + Math.cos(angle) * radiusDeg,
+      });
+    });
+  }
+  return spread;
+}
+
 function aggregateOutletPoints(points: VisitMapPoint[], selectedId?: string): OutletMarkerPoint[] {
   const byOutlet = new Map<string, OutletMarkerPoint>();
   for (const point of points) {
@@ -103,7 +133,7 @@ function aggregateOutletPoints(points: VisitMapPoint[], selectedId?: string): Ou
       existing.reviewStatus = point.reviewStatus;
     }
   }
-  return Array.from(byOutlet.values());
+  return spreadCoLocatedMarkers(Array.from(byOutlet.values()));
 }
 
 function toFeatureCollection(markers: OutletMarkerPoint[]) {

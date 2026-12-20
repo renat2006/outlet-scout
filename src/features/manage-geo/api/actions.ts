@@ -7,6 +7,7 @@ import {
   buildNameI18n,
   cityInputSchema,
   countryInputSchema,
+  discoverCityPlaces,
   type ProviderCategory,
   providerInputSchema,
 } from "@/entities/geo";
@@ -43,6 +44,83 @@ function mapZodFieldErrors(
 function formText(formData: FormData, key: string): string {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
+}
+
+type ProviderPresetItem = {
+  slug: string;
+  name: string;
+  type: ProviderCategory;
+  sortOrder: number;
+};
+
+const COUNTRY_PROVIDER_PRESETS: Record<string, readonly ProviderPresetItem[]> = {
+  ID: SEED_PROVIDERS_ID,
+  PH: [
+    { slug: "home-credit", name: "Home Credit", type: "multifinance", sortOrder: 10 },
+    { slug: "salmon", name: "Salmon", type: "multifinance", sortOrder: 20 },
+    { slug: "skyro", name: "Skyro", type: "multifinance", sortOrder: 30 },
+    { slug: "billease", name: "BillEase", type: "bnpl", sortOrder: 40 },
+    { slug: "spaylater", name: "SPayLater", type: "bnpl", sortOrder: 50 },
+    { slug: "ggives", name: "GGives (GCash)", type: "bnpl", sortOrder: 60 },
+    { slug: "samsung-finance-plus", name: "Samsung Finance+", type: "oem", sortOrder: 70 },
+    { slug: "bank-card-0", name: "Credit Card 0% Installment", type: "bank_card", sortOrder: 80 },
+  ],
+  VN: [
+    { slug: "home-credit", name: "Home Credit", type: "multifinance", sortOrder: 10 },
+    { slug: "fe-credit", name: "FE CREDIT", type: "multifinance", sortOrder: 20 },
+    { slug: "hd-saison", name: "HD SAISON", type: "multifinance", sortOrder: 30 },
+    { slug: "mcredit", name: "Mcredit", type: "multifinance", sortOrder: 40 },
+    { slug: "kredivo", name: "Kredivo", type: "bnpl", sortOrder: 50 },
+    { slug: "fundiin", name: "Fundiin", type: "bnpl", sortOrder: 60 },
+    { slug: "samsung-finance-plus", name: "Samsung Finance+", type: "oem", sortOrder: 70 },
+    { slug: "bank-card-0", name: "Trả góp thẻ tín dụng 0%", type: "bank_card", sortOrder: 80 },
+  ],
+  UZ: [
+    { slug: "uzum-nasiya", name: "Uzum Nasiya", type: "bnpl", sortOrder: 10 },
+    { slug: "alif-nasiya", name: "Alif Nasiya", type: "bnpl", sortOrder: 20 },
+    { slug: "solfy", name: "Solfy", type: "bnpl", sortOrder: 30 },
+    { slug: "anorbank-rassrochka", name: "Anorbank Рассрочка", type: "bank_card", sortOrder: 40 },
+    { slug: "intooday", name: "ZoodPay", type: "bnpl", sortOrder: 50 },
+  ],
+  KZ: [
+    { slug: "kaspi-rassrochka", name: "Kaspi Рассрочка 0-0-12", type: "bnpl", sortOrder: 10 },
+    { slug: "halyk-light", name: "Halyk Рассрочка", type: "bank_card", sortOrder: 20 },
+    { slug: "home-credit", name: "Home Credit Bank", type: "multifinance", sortOrder: 30 },
+    { slug: "freedom-superapp", name: "Freedom Рассрочка", type: "bank_card", sortOrder: 40 },
+  ],
+};
+
+const REGIONAL_DEFAULT_PROVIDERS: readonly ProviderPresetItem[] = [
+  { slug: "kredivo", name: "Kredivo", type: "bnpl", sortOrder: 10 },
+  { slug: "spaylater", name: "SPayLater", type: "bnpl", sortOrder: 20 },
+  { slug: "atome", name: "Atome", type: "bnpl", sortOrder: 30 },
+  { slug: "home-credit", name: "Home Credit", type: "multifinance", sortOrder: 40 },
+  { slug: "aeon-credit", name: "AEON Credit", type: "multifinance", sortOrder: 50 },
+  { slug: "samsung-finance-plus", name: "Samsung Finance+", type: "oem", sortOrder: 60 },
+  { slug: "payjoy", name: "PayJoy", type: "oem", sortOrder: 70 },
+  { slug: "bank-cc-installment", name: "Credit Card 0%", type: "bank_card", sortOrder: 80 },
+];
+
+async function insertPresetProvidersForCountry(countryId: string, isoCode: string): Promise<void> {
+  const upper = isoCode.trim().toUpperCase();
+  const preset = COUNTRY_PROVIDER_PRESETS[upper] ?? REGIONAL_DEFAULT_PROVIDERS;
+  const now = new Date();
+  await getDb()
+    .insert(installmentProviders)
+    .values(
+      preset.map((item) => ({
+        countryId,
+        slug: item.slug,
+        name: item.name,
+        type: item.type,
+        sortOrder: item.sortOrder,
+        isActive: true,
+        updatedAt: now,
+      })),
+    )
+    .onConflictDoNothing({
+      target: [installmentProviders.countryId, installmentProviders.slug],
+    });
 }
 
 export async function saveCountry(
@@ -131,7 +209,12 @@ export async function saveCountry(
       })
       .returning({ id: countries.id, isoCode: countries.isoCode });
 
+    if (created) {
+      await insertPresetProvidersForCountry(created.id, created.isoCode);
+    }
+
     revalidatePath("/[locale]/admin/geo", "page");
+    revalidatePath("/[locale]/visit/new", "page");
     return { ok: true, savedId: created?.id, savedIsoCode: created?.isoCode };
   } catch (error) {
     if (isPgUniqueViolation(error)) {
@@ -172,22 +255,6 @@ export async function setCountryArchived(
   revalidatePath("/[locale]/admin/geo", "page");
   return { ok: true };
 }
-
-const REGIONAL_DEFAULT_PROVIDERS: ReadonlyArray<{
-  slug: string;
-  name: string;
-  type: ProviderCategory;
-  sortOrder: number;
-}> = [
-  { slug: "kredivo", name: "Kredivo", type: "bnpl", sortOrder: 10 },
-  { slug: "spaylater", name: "SPayLater", type: "bnpl", sortOrder: 20 },
-  { slug: "atome", name: "Atome", type: "bnpl", sortOrder: 30 },
-  { slug: "home-credit", name: "Home Credit", type: "multifinance", sortOrder: 40 },
-  { slug: "aeon-credit", name: "AEON Credit", type: "multifinance", sortOrder: 50 },
-  { slug: "samsung-finance-plus", name: "Samsung Finance+", type: "oem", sortOrder: 60 },
-  { slug: "payjoy", name: "PayJoy", type: "oem", sortOrder: 70 },
-  { slug: "bank-cc-installment", name: "Credit Card 0%", type: "bank_card", sortOrder: 80 },
-];
 
 export async function addCountryProvider(
   countryId: string,
@@ -269,26 +336,7 @@ export async function seedCountryPresetProviders(
     return { ok: false, error: "invalid" };
   }
 
-  const preset =
-    isoCode.trim().toUpperCase() === "ID" ? SEED_PROVIDERS_ID : REGIONAL_DEFAULT_PROVIDERS;
-  const now = new Date();
-
-  await getDb()
-    .insert(installmentProviders)
-    .values(
-      preset.map((item) => ({
-        countryId: parsedId.data,
-        slug: item.slug,
-        name: item.name,
-        type: item.type,
-        sortOrder: item.sortOrder,
-        isActive: true,
-        updatedAt: now,
-      })),
-    )
-    .onConflictDoNothing({
-      target: [installmentProviders.countryId, installmentProviders.slug],
-    });
+  await insertPresetProvidersForCountry(parsedId.data, isoCode);
 
   revalidatePath("/[locale]/admin/geo", "page");
   revalidatePath("/[locale]/visit/new", "page");
@@ -318,6 +366,10 @@ export async function saveCity(
     nameRu: formText(formData, "nameRu"),
     centerLat: formText(formData, "centerLat"),
     centerLng: formText(formData, "centerLng"),
+    bboxSouth: formText(formData, "bboxSouth"),
+    bboxNorth: formText(formData, "bboxNorth"),
+    bboxWest: formText(formData, "bboxWest"),
+    bboxEast: formText(formData, "bboxEast"),
     defaultZoom: formText(formData, "defaultZoom"),
     isActive: formData.get("isActive") === "on",
   };
@@ -335,6 +387,7 @@ export async function saveCity(
   const nameI18n = buildNameI18n(data);
   const now = new Date();
   const db = getDb();
+  const autoDiscover = formData.get("autoDiscover") === "on";
 
   try {
     if (id?.success) {
@@ -345,6 +398,10 @@ export async function saveCity(
           nameI18n,
           centerLat: data.centerLat,
           centerLng: data.centerLng,
+          bboxSouth: data.bboxSouth ?? null,
+          bboxNorth: data.bboxNorth ?? null,
+          bboxWest: data.bboxWest ?? null,
+          bboxEast: data.bboxEast ?? null,
           defaultZoom: data.defaultZoom,
           isActive: data.isActive,
           updatedAt: now,
@@ -368,13 +425,22 @@ export async function saveCity(
         nameI18n,
         centerLat: data.centerLat,
         centerLng: data.centerLng,
+        bboxSouth: data.bboxSouth ?? null,
+        bboxNorth: data.bboxNorth ?? null,
+        bboxWest: data.bboxWest ?? null,
+        bboxEast: data.bboxEast ?? null,
         defaultZoom: data.defaultZoom,
         isActive: data.isActive,
         updatedAt: now,
       })
       .returning({ id: cities.id });
 
+    if (created && autoDiscover) {
+      await discoverCityPlaces(created.id).catch(() => undefined);
+    }
+
     revalidatePath("/[locale]/admin/geo", "page");
+    revalidatePath("/[locale]/visit/new", "page");
     return { ok: true, savedId: created?.id };
   } catch (error) {
     if (isPgUniqueViolation(error)) {
@@ -386,6 +452,28 @@ export async function saveCity(
     }
     throw error;
   }
+}
+
+export async function runCityAutoDiscovery(cityId: string): Promise<{
+  ok: boolean;
+  mallsAdded?: number;
+  outletsAdded?: number;
+}> {
+  const session = await getAdminSession();
+  if (!session) {
+    return { ok: false };
+  }
+
+  const parsedId = uuidSchema.safeParse(cityId);
+  if (!parsedId.success) {
+    return { ok: false };
+  }
+
+  const result = await discoverCityPlaces(parsedId.data);
+  revalidatePath("/[locale]/admin/geo", "page");
+  revalidatePath("/[locale]/admin/visits", "page");
+  revalidatePath("/[locale]/visit/new", "page");
+  return { ok: true, ...result };
 }
 
 export async function setCityArchived(

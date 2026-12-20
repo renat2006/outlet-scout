@@ -11,12 +11,14 @@ import {
   saveObject,
 } from "@/shared/storage";
 
+export type PhotoSlot = "signage" | "counter" | "extra";
+
 const MAX_PHOTO_BYTES = 8 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
-const PENDING_MEDIA_TTL_MS = 48 * 60 * 60 * 1000;
+const PENDING_MEDIA_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 type UploadMediaResult =
-  | { ok: true; id: string; kind: "photo" | "audio" }
+  | { ok: true; id: string; kind: "photo" | "audio"; photoSlot: PhotoSlot | null }
   | { ok: false; status: 400 | 413 | 415; error: string };
 
 async function pruneExpiredPendingMedia(): Promise<void> {
@@ -37,13 +39,11 @@ export async function uploadUserMedia(params: {
   userId: string;
   file: File;
   kind: "photo" | "audio";
+  photoSlot?: PhotoSlot | null;
   durationSec: number | null;
-  consentLogged: boolean;
+  consentLogged?: boolean;
 }): Promise<UploadMediaResult> {
   const maxBytes = params.kind === "photo" ? MAX_PHOTO_BYTES : MAX_AUDIO_BYTES;
-  if (params.kind === "audio" && !params.consentLogged) {
-    return { ok: false, status: 400, error: "audio_consent_required" };
-  }
   if (params.file.size <= 0) {
     return { ok: false, status: 400, error: "empty_file" };
   }
@@ -81,6 +81,7 @@ export async function uploadUserMedia(params: {
 
   void pruneExpiredPendingMedia();
 
+  const photoSlot: PhotoSlot | null = params.kind === "photo" ? (params.photoSlot ?? null) : null;
   const storagePath = generateStoragePath(extension);
   await saveObject(storagePath, bytes, mimeType);
 
@@ -89,22 +90,28 @@ export async function uploadUserMedia(params: {
       .insert(media)
       .values({
         kind: params.kind,
+        photoSlot,
         status: "pending",
         storagePath,
         mimeType,
         sizeBytes: bytes.byteLength,
         durationSec: params.durationSec,
         uploadedBy: params.userId,
-        consentLogged: params.consentLogged,
+        consentLogged: params.consentLogged ?? true,
       })
-      .returning({ id: media.id, kind: media.kind });
+      .returning({ id: media.id, kind: media.kind, photoSlot: media.photoSlot });
 
     if (!inserted) {
       await deleteObject(storagePath);
       return { ok: false, status: 400, error: "upload_failed" };
     }
 
-    return { ok: true, id: inserted.id, kind: inserted.kind };
+    return {
+      ok: true,
+      id: inserted.id,
+      kind: inserted.kind,
+      photoSlot: inserted.photoSlot,
+    };
   } catch (error) {
     await deleteObject(storagePath);
     throw error;

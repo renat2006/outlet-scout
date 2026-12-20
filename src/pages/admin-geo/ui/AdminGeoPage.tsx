@@ -9,6 +9,7 @@ import {
 import type { SessionUser } from "@/entities/session";
 import {
   ArchiveToggleButton,
+  CityAutoDiscoverButton,
   CityEditorTrigger,
   CountryEditorTrigger,
   CountryProvidersManager,
@@ -68,7 +69,7 @@ export function AdminGeoPage({
             <h2 className="text-sm font-semibold text-ink-secondary">
               {t("geo.countriesHeading")}
             </h2>
-            <div className="overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg divide-y divide-hairline">
+            <div className="divide-y divide-hairline overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg">
               {countries.length === 0 ? (
                 <p className="p-4 text-sm text-ink-secondary">{t("geo.emptyCountries")}</p>
               ) : (
@@ -155,13 +156,21 @@ export function AdminGeoPage({
                               </p>
                               <p className="text-[13px] leading-[18px] text-ink-secondary">
                                 {city.slug} · {cityStatus(city)} ·{" "}
+                                {t("geo.mallCount", { count: city.mallCount })} ·{" "}
                                 {t("geo.outletCount", { count: city.outletCount })}
                               </p>
                             </div>
-                            <div className="flex shrink-0 flex-wrap items-center gap-1">
+                            <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+                              {!city.archivedAt ? (
+                                <CityAutoDiscoverButton
+                                  cityId={city.id}
+                                  label={t("geo.discoverPlaces")}
+                                />
+                              ) : null}
                               <CityEditorTrigger
                                 mode="edit"
                                 countryId={selectedCountry.id}
+                                countryIso={selectedCountry.isoCode}
                                 city={city}
                                 label={t("geo.edit")}
                               />
@@ -185,6 +194,7 @@ export function AdminGeoPage({
                     <CityEditorTrigger
                       mode="create"
                       countryId={selectedCountry.id}
+                      countryIso={selectedCountry.isoCode}
                       defaultLat={selectedCountry.centerLat}
                       defaultLng={selectedCountry.centerLng}
                       label={t("geo.addCity")}

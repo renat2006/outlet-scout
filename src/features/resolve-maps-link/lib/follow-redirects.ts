@@ -1,24 +1,21 @@
-import { type Coordinates, parseGoogleMapsCoordinates } from "@/shared/lib";
+import {
+  type Coordinates,
+  extractPlaceNameFromUrl,
+  parseGoogleMapsCoordinates,
+  parseMapsShareInput,
+} from "@/shared/lib";
+
+const GOOGLE_HOST_RE = /^(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|com\.[a-z]{2}|co\.[a-z]{2})$/i;
 
 function resolveAllowlistedOrigin(host: string): string | null {
-  switch (host) {
-    case "maps.app.goo.gl":
-      return "https://maps.app.goo.gl";
-    case "goo.gl":
-      return "https://goo.gl";
-    case "maps.google.com":
-      return "https://maps.google.com";
-    case "www.google.com":
-      return "https://www.google.com";
-    case "google.com":
-      return "https://google.com";
-    case "www.google.co.id":
-      return "https://www.google.co.id";
-    case "maps.google.co.id":
-      return "https://maps.google.co.id";
-    default:
-      return null;
+  const lower = host.toLowerCase();
+  if (lower === "maps.app.goo.gl" || lower === "goo.gl") {
+    return `https://${lower}`;
   }
+  if (GOOGLE_HOST_RE.test(lower)) {
+    return `https://${lower}`;
+  }
+  return null;
 }
 
 const MAX_HOPS = 5;
@@ -27,9 +24,12 @@ const TIMEOUT_MS = 5000;
 
 const HTML_3D_4D_RE = /!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/;
 const HTML_AT_RE = /@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:[,/z?&"'\\]|$)/;
+const OG_TITLE_RE =
+  /<meta[^>]+(?:property|name)=["'](?:og:title|twitter:title)["'][^>]+content=["']([^"']+)["']/i;
+const TITLE_TAG_RE = /<title>([^<]+)<\/title>/i;
 
 type ResolveMapsResult =
-  | { ok: true; lat: number; lng: number }
+  | { ok: true; lat: number; lng: number; placeName?: string | null; address?: string | null }
   | { ok: false; error: "unsupported" | "unresolved" };
 
 interface AllowlistedTarget {
@@ -71,18 +71,34 @@ function validatePair(rawLat: string, rawLng: string): Coordinates | null {
   return { lat, lng };
 }
 
-function extractFromHtml(html: string): Coordinates | null {
+function cleanHtmlTitle(raw: string): string | null {
+  const decoded = raw
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/\s*[·|-]\s*Google\s+(Maps|Карты).*$/i, "")
+    .trim();
+  if (!decoded || /^Google\s*(Maps|Карты)?$/i.test(decoded)) return null;
+  return decoded.slice(0, 120);
+}
+
+function extractFromHtml(html: string): { coords: Coordinates | null; placeName: string | null } {
+  const ogTitle = OG_TITLE_RE.exec(html)?.[1];
+  const tagTitle = TITLE_TAG_RE.exec(html)?.[1];
+  const placeName =
+    (ogTitle ? cleanHtmlTitle(ogTitle) : null) ?? (tagTitle ? cleanHtmlTitle(tagTitle) : null);
+
   const pinMatch = HTML_3D_4D_RE.exec(html);
   if (pinMatch?.[1] && pinMatch[2]) {
     const coords = validatePair(pinMatch[1], pinMatch[2]);
-    if (coords) return coords;
+    if (coords) return { coords, placeName };
   }
   const atMatch = HTML_AT_RE.exec(html);
   if (atMatch?.[1] && atMatch[2]) {
     const coords = validatePair(atMatch[1], atMatch[2]);
-    if (coords) return coords;
+    if (coords) return { coords, placeName };
   }
-  return null;
+  return { coords: null, placeName };
 }
 
 async function readTextCapped(response: Response, maxBytes: number): Promise<string> {
@@ -117,20 +133,28 @@ async function readTextCapped(response: Response, maxBytes: number): Promise<str
 }
 
 export async function resolveGoogleMapsUrl(
-  rawUrl: string,
+  rawInput: string,
   fetchImpl: typeof fetch = fetch,
 ): Promise<ResolveMapsResult> {
-  const initial = parseAllowlistedTarget(rawUrl);
+  const share = parseMapsShareInput(rawInput);
+  const candidateUrl = share.url ?? rawInput.trim();
+  const initial = parseAllowlistedTarget(candidateUrl);
   if (!initial) {
     return { ok: false, error: "unsupported" };
   }
 
   const immediate = parseGoogleMapsCoordinates(initial.href);
   if (immediate) {
-    return { ok: true, ...immediate };
+    return {
+      ok: true,
+      ...immediate,
+      placeName: share.placeName ?? extractPlaceNameFromUrl(initial.href),
+      address: share.address,
+    };
   }
 
   let current = initial;
+  let discoveredName = share.placeName;
 
   for (let hop = 0; hop <= MAX_HOPS; hop += 1) {
     let response: Response;
@@ -164,9 +188,16 @@ export async function resolveGoogleMapsUrl(
         return { ok: false, error: "unsupported" };
       }
 
+      discoveredName = discoveredName ?? extractPlaceNameFromUrl(validated.href);
+
       const fromRedirect = parseGoogleMapsCoordinates(validated.href);
       if (fromRedirect) {
-        return { ok: true, ...fromRedirect };
+        return {
+          ok: true,
+          ...fromRedirect,
+          placeName: discoveredName,
+          address: share.address,
+        };
       }
 
       current = validated;
@@ -176,8 +207,13 @@ export async function resolveGoogleMapsUrl(
     if (response.status === 200) {
       const html = await readTextCapped(response, MAX_HTML_BYTES);
       const fromHtml = extractFromHtml(html);
-      if (fromHtml) {
-        return { ok: true, ...fromHtml };
+      if (fromHtml.coords) {
+        return {
+          ok: true,
+          ...fromHtml.coords,
+          placeName: discoveredName ?? fromHtml.placeName,
+          address: share.address,
+        };
       }
     }
 

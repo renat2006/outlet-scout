@@ -13,7 +13,7 @@ test("non-admin user is redirected from /ru/admin/geo to /ru/app", async ({ page
   await expect(page).toHaveURL(/\/ru\/app$/);
 });
 
-test("admin views seeded Jakarta outlets, adds a city via Google Maps link, archives and restores it", async ({
+test("admin views seeded Jakarta malls & outlets, adds a city via live auto-search, archives and restores it", async ({
   page,
   isMobile,
 }, testInfo) => {
@@ -23,7 +23,7 @@ test("admin views seeded Jakarta outlets, adds a city via Google Maps link, arch
   await expect(page.getByText("Индонезия").first()).toBeVisible();
   await expect(page.getByText(/Asia\/Jakarta/)).toBeVisible();
   await expect(page.getByText("Джакарта")).toBeVisible();
-  await expect(page.getByText(/10 точек/)).toBeVisible();
+  await expect(page.getByText(/12 ТЦ/)).toBeVisible();
 
   const overflow = await page.evaluate(() => ({
     scrollWidth: document.documentElement.scrollWidth,
@@ -58,18 +58,38 @@ test("admin views seeded Jakarta outlets, adds a city via Google Maps link, arch
   const cityName = `Surabaya ${testInfo.project.name}`;
   const citySlug = `surabaya-${testInfo.project.name}`;
 
+  await page.route("**/api/geo/search**", (route) =>
+    route.fulfill({
+      json: {
+        cities: [
+          {
+            osmId: `r:${citySlug}`,
+            nameEn: cityName,
+            nameId: cityName,
+            nameRu: cityName,
+            displayName: `${cityName}, East Java, Indonesia`,
+            slug: citySlug,
+            centerLat: -7.2575,
+            centerLng: 112.7521,
+            bboxSouth: -7.35,
+            bboxNorth: -7.19,
+            bboxWest: 112.6,
+            bboxEast: 112.85,
+            defaultZoom: 12,
+          },
+        ],
+      },
+    }),
+  );
+
   await page.getByRole("button", { name: "Добавить город" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
 
-  await dialog.getByLabel("Название (English)").fill(cityName);
-  await dialog.getByLabel("Slug").fill(citySlug);
-  await dialog
-    .getByLabel("Вставьте ссылку Google Maps")
-    .fill("https://www.google.com/maps/@-7.2575,112.7521,12z");
-
-  await expect(dialog.getByLabel("Широта (lat)")).toHaveValue("-7.2575");
-  await expect(dialog.getByLabel("Долгота (lng)")).toHaveValue("112.7521");
+  // Disable external OSM discovery during fast E2E test creation.
+  await dialog.getByText(/Сразу спарсить ТЦ/).click();
+  await dialog.getByLabel("Автопоиск города").fill("Surabaya");
+  await dialog.getByRole("button", { name: new RegExp(cityName) }).click();
 
   await dialog.getByRole("button", { name: "Сохранить" }).click();
   await expect(dialog).toBeHidden();
@@ -88,6 +108,7 @@ test("admin views seeded Jakarta outlets, adds a city via Google Maps link, arch
 
   await expect(page.getByRole("heading", { name: "Сервисы рассрочки" })).toBeVisible();
   await expect(page.getByRole("button", { name: /Kredivo/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /MegaZip/ })).toBeVisible();
   const customService = `PayLater ${testInfo.project.name}`;
   await page.getByLabel("Название сервиса").fill(customService);
   await page.getByRole("button", { name: "Добавить", exact: true }).click();

@@ -32,8 +32,8 @@
     "recentVisitsEmpty": "Вы ещё не добавили ни одного визита.",
     "recentVisitsHint": "Нажмите «Новый визит», чтобы записать магазин, продажи за месяц и фото витрины.",
     "photoCount": "{count, plural, one {# фото} few {# фото} many {# фото} other {# фото}}",
-    "gpsNear": "Рядом",
-    "gpsFar": "Далеко",
+    "gpsNear": "На точке",
+    "gpsFar": "Вне точки",
     "gpsWeak": "Слабый GPS",
     "gpsNone": "Без GPS",
     "review": {
@@ -41,23 +41,31 @@
       "verified": "Проверен",
       "flagged": "Под вопросом"
     },
-    "signOut": "Выйти"
+    "signOut": "Выйти",
+    "continueMall": "Следующая точка в {mall}"
   },
   "visit": {
     "homeLink": "Главная",
     "stepIndicator": "Шаг {current} из 3",
     "back": "Назад",
     "next": "Далее",
-    "submit": "Отправить",
+    "submit": "Отправить отчёт",
     "emptyCities": "Нет доступных активных городов.",
     "blockers": {
       "selectStore": "Выберите магазин из списка, чтобы продолжить",
-      "enterStoreName": "Укажите название новой точки, чтобы продолжить",
+      "enterStoreName": "Укажите название магазина",
       "setCoordinates": "Вставьте ссылку Google Maps или нажмите «Моё местоположение»",
       "coordsOutsideCity": "Координаты точки находятся за пределами выбранного города",
-      "selectBrand": "Выберите хотя бы 1 бренд смартфонов",
+      "selectBrand": "Отметьте минимум 1 бренд смартфонов",
       "enterSales": "Укажите продажи всего в месяц и в рассрочку",
-      "addPhoto": "Добавьте минимум 1 фото точки для отправки"
+      "addPhoto": "Добавьте минимум 1 фото точки для отправки",
+      "selectMall": "Выберите ТЦ / рынок из списка или через автопоиск",
+      "enterFloorUnit": "Укажите этаж и номер павильона внутри ТЦ",
+      "selectStreetLocation": "Найдите магазин через автопоиск или укажите на карте города",
+      "selectProviders": "Отметьте активные сервисы рассрочки (или «Рассрочки нет»)",
+      "addSignagePhoto": "Добавьте фото 1: Вывеска и вход",
+      "addCounterPhoto": "Добавьте фото 2: Прилавок и касса",
+      "addAudio": "Запишите или прикрепите голосовой отчёт"
     },
     "step1": {
       "title": "Точка продаж",
@@ -192,12 +200,13 @@
       "truncated": "Лимит 1000 символов. Конец диктовки не поместился, проверьте текст."
     },
     "gps": {
-      "near": "Рядом с точкой — GPS подтверждён",
+      "near": "На точке — GPS подтверждён",
       "newOutletGps": "Координаты новой точки сохранены по вашему текущему GPS",
-      "far": "Далеко от точки",
+      "far": "Заполнено вне точки",
       "farDistance": "GPS зафиксирован в {meters} м от точки",
       "weak": "Слабый GPS — точности недостаточно для проверки",
-      "none": "Сохранено без GPS-координат"
+      "none": "Сохранено без GPS-координат",
+      "remoteDistance": "Заполнено вне точки ({distance})"
     },
     "success": {
       "title": "Визит сохранён",
@@ -223,6 +232,73 @@
       "submitFailed": "Не удалось сохранить визит. Проверьте поля и попробуйте снова.",
       "networkFailed": "Нет связи с сервером. Нажмите «Отправить» ещё раз.",
       "retry": "Повторить"
+    },
+    "checklistTitle": "Анкета точки",
+    "conveyor": {
+      "saveAndNextInMall": "Сохранить и следующая в {mall}",
+      "nextInMall": "Ещё точка в {mall}",
+      "savedToast": "✓ {store} сохранён · Следующая точка в {mall}"
+    },
+    "location": {
+      "heading": "1. Локация и точка",
+      "linkedExistingBadge": "В базе",
+      "cityLabel": "Город",
+      "nearbyMallBanner": "Рядом: {name} ({distance})",
+      "pickAction": "Выбрать",
+      "venueLegend": "Тип расположения точки",
+      "venueMall": "В ТЦ / на рынке",
+      "venueStreet": "На улице",
+      "changeMall": "Сменить ТЦ",
+      "mallSearchLabel": "Автопоиск ТЦ или рынка",
+      "mallSearchPlaceholder": "ITC Roxy Mas, Ambasador, Senayan...",
+      "searchingHint": "Ищем объекты...",
+      "mallStoreCount": "{count, plural, one {# точка} few {# точки} many {# точек} other {# точек}}",
+      "autoFoundBadge": "Автопоиск",
+      "fromCatalogBadge": "В базе",
+      "mallSearchEmpty": "Введите название ТЦ или рынка для автопоиска",
+      "floorLabel": "Этаж",
+      "floorPlaceholder": "Lantai Dasar / Lt. 3",
+      "unitLabel": "Павильон / №",
+      "unitPlaceholder": "86 / Блок B-12",
+      "storeNameLabel": "Название магазина",
+      "storeNamePlaceholder": "Sumber Roxy, Erafone, iBox...",
+      "knownStoresInMall": "Точки этого ТЦ (нажмите, чтобы выбрать):",
+      "visitedTag": "Был визит",
+      "unvisitedTag": "Не посещена",
+      "streetSearchLabel": "Автопоиск магазина или адреса",
+      "streetSearchPlaceholder": "Название магазина или улица...",
+      "streetStorePlaceholder": "Planet Gadget, Quality Cell...",
+      "detectByMyGps": "По моему GPS",
+      "pickOnCityMap": "Точка на карте города",
+      "hideMap": "Скрыть карту",
+      "streetLocationHint": "Найдите магазин через автопоиск выше или отметьте точку на карте города"
+    },
+    "brands": {
+      "heading": "2. Бренды на витрине",
+      "monobrandAuto": "Монобренд",
+      "multibrandAuto": "Мультибренд · {count}",
+      "addChip": "Бренд",
+      "newBrandLabel": "Новый бренд",
+      "saveChip": "Добавить",
+      "cancelChip": "Отмена"
+    },
+    "sales": {
+      "heading": "3. Продажи в месяц и рассрочка",
+      "noInstallmentsChip": "Рассрочки нет (нал / QRIS)",
+      "addProviderChip": "Сервис",
+      "newProviderLabel": "Новый сервис рассрочки"
+    },
+    "media": {
+      "photosHeading": "4. Обязательные фото точки",
+      "requiredSlotsCount": "{done} из 2 обяз.",
+      "slotSignageTitle": "1. Вывеска и вход (номер павильона)",
+      "slotSignageHint": "Фасад магазина и номер павильона, чтобы точку легко нашли на этаже или улице",
+      "slotCounterTitle": "2. Прилавок и касса (POS рассрочки / QRIS)",
+      "slotCounterHint": "Тейбл-тенты и наклейки Kredivo / Home Credit / PayJoy на кассе (или чистая касса)",
+      "shootOrPick": "Снять или выбрать фото",
+      "addExtraPhoto": "Доп. фото витрины (по желанию)",
+      "audioHeading": "5. Голосовой отчёт по точке",
+      "audioHint": "Запишите короткий голосовой отчёт по точке или прикрепите готовую запись"
     }
   },
   "admin": {
@@ -323,7 +399,17 @@
         "defaultZoom": "Масштаб карты",
         "active": "Активна",
         "visibleToAgents": "Виден агентам"
-      }
+      },
+      "mallCount": "{count, plural, one {# ТЦ} few {# ТЦ} many {# ТЦ} other {# ТЦ}}",
+      "discoverPlaces": "Автопоиск ТЦ и точек",
+      "discoveredSummary": "+{malls} ТЦ, +{outlets} точек",
+      "autoCountryLabel": "Выберите страну (автозаполнение)",
+      "autoCountryPlaceholder": "Выберите страну из справочника...",
+      "autoParamsDetails": "Параметры (заполнены автоматически)",
+      "autoCitySearchLabel": "Автопоиск города",
+      "autoCitySearchPlaceholder": "Начните вводить город (Surabaya, Bandung, Manila...)",
+      "searchingCities": "Ищем города...",
+      "autoDiscoverOnCreate": "Сразу спарсить ТЦ и магазины смартфонов города"
     },
     "visits": {
       "title": "Визиты и карта",
@@ -357,7 +443,8 @@
         "reset": "Сбросить",
         "toggleFilters": "Фильтры",
         "toggleFiltersCount": "Фильтры ({count})",
-        "conflictWarning": "Один и тот же сервис выбран одновременно в фильтрах включения и исключения."
+        "conflictWarning": "Один и тот же сервис выбран одновременно в фильтрах включения и исключения.",
+        "mall": "ТЦ или рынок"
       },
       "empty": "По выбранным фильтрам визитов нет.",
       "salesSummary": "{total} {unit}/мес. · {installment} в рассрочку ({percent}%)",
@@ -371,8 +458,8 @@
       "viewList": "Список",
       "viewMap": "Карта",
       "gps": {
-        "near": "Рядом",
-        "far": "Далеко",
+        "near": "На точке",
+        "far": "Вне точки",
         "farDistance": "Далеко ({meters} м)",
         "weak": "Слабый GPS",
         "none": "Без GPS"
@@ -380,7 +467,8 @@
       "review": {
         "new": "Новый",
         "verified": "Проверен",
-        "flagged": "Под вопросом"
+        "flagged": "Под вопросом",
+        "verifyAndNext": "Проверено и дальше"
       },
       "drawer": {
         "close": "Закрыть карточку визита",
@@ -432,7 +520,12 @@
         "original": "Оригинал",
         "closePhoto": "Закрыть фото",
         "prevPhoto": "Предыдущее фото",
-        "nextPhoto": "Следующее фото"
+        "nextPhoto": "Следующее фото",
+        "formatMultibrand": "мультибренд",
+        "formatMonobrand": "монобренд",
+        "photoSlotSignage": "1. Вывеска и вход",
+        "photoSlotCounter": "2. Прилавок и POS",
+        "photoSlotExtra": "Витрина"
       },
       "remaining": "Осталось посетить · {count}",
       "directions": "Маршрут",

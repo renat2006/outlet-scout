@@ -6,7 +6,7 @@ function redirectResponse(location: string, status = 302): Response {
 }
 
 describe("resolveGoogleMapsUrl", () => {
-  it("follows allowlisted redirects and extracts coordinates", async () => {
+  it("follows allowlisted redirects and extracts coordinates and place name", async () => {
     const chain: Record<string, Response> = {
       "https://maps.app.goo.gl/short1": redirectResponse("https://goo.gl/maps/hop2"),
       "https://goo.gl/maps/hop2": redirectResponse(
@@ -22,20 +22,50 @@ describe("resolveGoogleMapsUrl", () => {
     };
 
     const result = await resolveGoogleMapsUrl("https://maps.app.goo.gl/short1", mockFetch);
-    expect(result).toEqual({ ok: true, lat: -6.196194, lng: 106.821816 });
+    expect(result).toEqual({
+      ok: true,
+      lat: -6.196194,
+      lng: 106.821816,
+      placeName: "Erafone",
+      address: null,
+    });
+  });
+
+  it("extracts place name, address, and coordinates from multiline mobile Share text", async () => {
+    const mockFetch: typeof fetch = async () =>
+      redirectResponse(
+        "https://www.google.ru/maps/place/ITC+Roxy+Mas/@-6.166277,106.802805,17z/data=!3d-6.166277!4d106.802805",
+      );
+
+    const shareText =
+      "Sumber Roxy\nITC Roxy Mas, Jl. KH Hasyim Ashari\nhttps://maps.app.goo.gl/roxy123";
+    const result = await resolveGoogleMapsUrl(shareText, mockFetch);
+    expect(result).toEqual({
+      ok: true,
+      lat: -6.166277,
+      lng: 106.802805,
+      placeName: "Sumber Roxy",
+      address: "ITC Roxy Mas, Jl. KH Hasyim Ashari",
+    });
   });
 
   it("extracts coordinates from final 200 HTML when URL has none", async () => {
     const mockFetch: typeof fetch = async () =>
       new Response(
-        '<html><meta content="https://maps.google.com/@-6.223657,106.826411,17z"></html>',
+        '<html><title>Mall Ambasador - Google Maps</title><meta content="https://maps.google.com/@-6.223657,106.826411,17z"></html>',
         {
           status: 200,
         },
       );
 
     const result = await resolveGoogleMapsUrl("https://maps.app.goo.gl/htmlonly", mockFetch);
-    expect(result).toEqual({ ok: true, lat: -6.223657, lng: 106.826411 });
+    expect(result).toEqual({
+      ok: true,
+      lat: -6.223657,
+      lng: 106.826411,
+      placeName: "Mall Ambasador",
+      address: null,
+    });
   });
 
   it("rejects non-https URLs and non-allowlisted hosts mid-chain (SSRF protection)", async () => {

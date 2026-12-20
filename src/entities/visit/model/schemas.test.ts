@@ -4,6 +4,7 @@ import { adminVisitFiltersSchema, visitSubmissionSchema } from "./schemas";
 const VALID_UUID = "11111111-2222-4333-8444-555555555555";
 const PHOTO_UUID = "22222222-3333-4444-8555-666666666666";
 const OUTLET_UUID = "33333333-4444-4555-8666-777777777777";
+const MALL_UUID = "44444444-5555-4666-8777-888888888888";
 
 function validSubmission() {
   return {
@@ -11,17 +12,16 @@ function validSubmission() {
     clientCreatedAt: "2026-12-12T01:00:00.000Z",
     outlet: { existingOutletId: OUTLET_UUID },
     brandSlugs: ["samsung", "xiaomi"],
-    isMultibrand: true,
     salesTotal: 120,
     salesInstallment: 50,
-    salesSource: "owner" as const,
+    installmentStatus: "yes" as const,
     providerSlugs: ["kredivo"],
     photoMediaIds: [PHOTO_UUID],
   };
 }
 
-describe("visitSubmissionSchema", () => {
-  it("accepts a valid existing-outlet visit payload", () => {
+describe("visitSubmissionSchema v2", () => {
+  it("accepts a valid visit payload without requiring manual multibrand or salesSource", () => {
     const parsed = visitSubmissionSchema.safeParse(validSubmission());
     expect(parsed.success).toBe(true);
   });
@@ -35,20 +35,12 @@ describe("visitSubmissionSchema", () => {
     expect(parsed.success).toBe(false);
   });
 
-  it("rejects empty brands when customBrandsText is also empty", () => {
+  it("rejects empty brands", () => {
     const parsed = visitSubmissionSchema.safeParse({
       ...validSubmission(),
       brandSlugs: [],
-      customBrandsText: "   ",
     });
     expect(parsed.success).toBe(false);
-
-    const withCustom = visitSubmissionSchema.safeParse({
-      ...validSubmission(),
-      brandSlugs: [],
-      customBrandsText: "Advan",
-    });
-    expect(withCustom.success).toBe(true);
   });
 
   it("rejects zero photos or more than 10 photos", () => {
@@ -66,39 +58,46 @@ describe("visitSubmissionSchema", () => {
     ).toBe(false);
   });
 
-  it("rejects contradictory multibrand=false when 2+ brands are selected", () => {
+  it("rejects unknown installmentStatus and requires providers when installments exist", () => {
     expect(
       visitSubmissionSchema.safeParse({
         ...validSubmission(),
-        brandSlugs: ["samsung", "apple"],
-        isMultibrand: false,
+        installmentStatus: "unknown",
       }).success,
     ).toBe(false);
+
+    expect(
+      visitSubmissionSchema.safeParse({
+        ...validSubmission(),
+        salesInstallment: 30,
+        providerSlugs: [],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      visitSubmissionSchema.safeParse({
+        ...validSubmission(),
+        salesInstallment: 0,
+        installmentStatus: "no",
+        providerSlugs: [],
+      }).success,
+    ).toBe(true);
   });
 
-  it("requires audioConsent=true for audioLink or audioMediaId and rejects http:// audioLink", () => {
+  it("accepts https:// audioLink directly without consent checkbox blockade and rejects http://", () => {
     expect(
       visitSubmissionSchema.safeParse({
         ...validSubmission(),
         audioLink: "https://example.com/voice.m4a",
       }).success,
-    ).toBe(false);
+    ).toBe(true);
 
     expect(
       visitSubmissionSchema.safeParse({
         ...validSubmission(),
         audioLink: "http://example.com/voice.m4a",
-        audioConsent: true,
       }).success,
     ).toBe(false);
-
-    expect(
-      visitSubmissionSchema.safeParse({
-        ...validSubmission(),
-        audioLink: "https://example.com/voice.m4a",
-        audioConsent: true,
-      }).success,
-    ).toBe(true);
   });
 
   it("rejects contradictory installmentStatus=no when installment sales or providers exist", () => {
@@ -112,9 +111,10 @@ describe("visitSubmissionSchema", () => {
 });
 
 describe("adminVisitFiltersSchema", () => {
-  it("parses valid filters and drops invalid values without throwing", () => {
+  it("parses valid filters including mall and drops invalid values without throwing", () => {
     const parsed = adminVisitFiltersSchema.parse({
       city: "not-a-uuid",
+      mall: MALL_UUID,
       brand: "samsung",
       provider: "",
       noProvider: "kredivo",
@@ -126,6 +126,7 @@ describe("adminVisitFiltersSchema", () => {
 
     expect(parsed).toEqual({
       city: undefined,
+      mall: MALL_UUID,
       brand: "samsung",
       provider: undefined,
       noProvider: "kredivo",

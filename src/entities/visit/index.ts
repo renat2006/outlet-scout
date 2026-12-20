@@ -30,5 +30,6 @@ export type {
   InstallmentProviderType,
   RecentVisitItem,
   ReviewStatus,
+  VisitPhotoSlot,
   VisitSalesSource,
 } from "./model/types";

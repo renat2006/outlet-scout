@@ -1,7 +1,7 @@
 import { useTranslations } from "next-intl";
 import { localizedName } from "@/entities/geo";
-import type { AdminVisitDetail } from "@/entities/visit";
-import { formatMarketDateTime } from "@/shared/lib";
+import type { AdminVisitDetail, VisitPhotoSlot } from "@/entities/visit";
+import { formatDistanceCompact, formatMarketDateTime } from "@/shared/lib";
 import { ButtonLink, ChevronLeft, ExternalLink } from "@/shared/ui";
 
 interface VisitDetailPageProps {
@@ -69,15 +69,25 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
     .join(" · ");
 
   const gpsText = () => {
-    if (detail.outletLocationSource === "agent_gps") return t("drawer.gpsNewOutletPinned");
-    if (detail.gpsStatus === "near") return t("gps.near");
+    if (detail.gpsStatus === "near") {
+      return detail.distanceM !== null
+        ? `${t("gps.near")} (${formatDistanceCompact(detail.distanceM, locale)})`
+        : t("gps.near");
+    }
     if (detail.gpsStatus === "far") {
       return detail.distanceM !== null
-        ? t("gps.farDistance", { meters: detail.distanceM })
+        ? `${t("gps.far")} (${formatDistanceCompact(detail.distanceM, locale)})`
         : t("gps.far");
     }
     if (detail.gpsStatus === "weak") return t("gps.weak");
     return t("gps.none");
+  };
+
+  const slotLabel = (slot: VisitPhotoSlot | null) => {
+    if (slot === "signage") return t("drawer.photoSlotSignage");
+    if (slot === "counter") return t("drawer.photoSlotCounter");
+    if (slot === "extra") return t("drawer.photoSlotExtra");
+    return null;
   };
 
   return (
@@ -130,7 +140,7 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
           <h2 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
             {t("drawer.salesHeading")}
           </h2>
-          <dl className="grid grid-cols-2 gap-3 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4">
+          <dl className="grid grid-cols-3 gap-3 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4">
             <div>
               <dt className="text-xs text-ink-secondary">{t("drawer.salesTotal")}</dt>
               <dd className="mt-0.5 text-base font-semibold text-ink">
@@ -145,14 +155,8 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
             </div>
             <div>
               <dt className="text-xs text-ink-secondary">{t("drawer.salesShare")}</dt>
-              <dd className="mt-0.5 text-sm font-medium text-ink">
+              <dd className="mt-0.5 text-base font-semibold text-ink">
                 {sharePercent !== null ? `${sharePercent}%` : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-ink-secondary">{t("drawer.salesSource")}</dt>
-              <dd className="mt-0.5 text-sm font-medium text-ink">
-                {tStep2(`source.${detail.salesSource}`)}
               </dd>
             </div>
           </dl>
@@ -164,39 +168,25 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
           </h2>
           <dl className="flex flex-col gap-2.5 rounded-[var(--radius-mobile-card)] border border-hairline bg-bg p-4 text-sm">
             <div>
-              <dt className="text-xs text-ink-secondary">{t("drawer.brands")}</dt>
+              <dt className="text-xs text-ink-secondary">
+                {t("drawer.brands")} (
+                {detail.isMultibrand ? t("drawer.formatMultibrand") : t("drawer.formatMonobrand")})
+              </dt>
               <dd className="mt-0.5 text-ink">
-                {detail.brandNames.length > 0 ? detail.brandNames.join(", ") : t("drawer.none")}
-              </dd>
-            </div>
-            {detail.customBrandsText ? (
-              <div>
-                <dt className="text-xs text-ink-secondary">{t("drawer.customBrands")}</dt>
-                <dd className="mt-0.5 text-ink">{detail.customBrandsText}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt className="text-xs text-ink-secondary">{t("drawer.multibrand")}</dt>
-              <dd className="mt-0.5 text-ink">
-                {detail.isMultibrand ? t("drawer.yes") : t("drawer.no")}
+                {[...detail.brandNames, detail.customBrandsText].filter(Boolean).join(", ") ||
+                  t("drawer.none")}
               </dd>
             </div>
             <div>
               <dt className="text-xs text-ink-secondary">{t("drawer.providers")}</dt>
               <dd className="mt-0.5 text-ink">
-                {detail.providers.length > 0
-                  ? detail.providers.map((item) => item.name).join(", ")
-                  : detail.installmentStatus === "no"
-                    ? t("drawer.noInstallments")
-                    : t("drawer.notSpecified")}
+                {detail.providers.length > 0 || detail.customProvidersText
+                  ? [...detail.providers.map((item) => item.name), detail.customProvidersText]
+                      .filter(Boolean)
+                      .join(", ")
+                  : t("drawer.noInstallments")}
               </dd>
             </div>
-            {detail.customProvidersText ? (
-              <div>
-                <dt className="text-xs text-ink-secondary">{t("drawer.customProviders")}</dt>
-                <dd className="mt-0.5 text-ink">{detail.customProvidersText}</dd>
-              </div>
-            ) : null}
           </dl>
         </section>
 
@@ -209,22 +199,32 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
               {detail.photos.map((photo, index) => {
                 const href = buildMediaHref(photo.id);
                 if (!href) return null;
+                const badge = slotLabel(photo.photoSlot);
                 return (
                   <a
                     key={photo.id}
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label={t("drawer.openPhoto", { index: index + 1 })}
-                    className="block min-h-[44px] min-w-[44px] overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-fill"
+                    aria-label={
+                      badge
+                        ? `${badge} — ${t("drawer.openPhoto", { index: index + 1 })}`
+                        : t("drawer.openPhoto", { index: index + 1 })
+                    }
+                    className="flex min-h-[44px] min-w-[44px] flex-col overflow-hidden rounded-[var(--radius-desktop-card)] border border-hairline bg-bg"
                   >
                     {/* biome-ignore lint/performance/noImgElement: authenticated API route serves original store photos */}
                     <img
                       src={href}
                       loading="lazy"
-                      alt={t("drawer.photoAlt", { index: index + 1 })}
-                      className="aspect-[4/3] w-full object-cover"
+                      alt={badge ? "" : t("drawer.photoAlt", { index: index + 1 })}
+                      className="aspect-[4/3] w-full bg-fill object-cover"
                     />
+                    {badge ? (
+                      <span className="px-2.5 py-1.5 text-xs font-medium text-ink-secondary">
+                        {badge}
+                      </span>
+                    ) : null}
                   </a>
                 );
               })}
@@ -242,35 +242,23 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
                 <>
                   {/* biome-ignore lint/a11y/useMediaCaption: field voice note recorded by agent */}
                   <audio controls preload="metadata" src={audioSrc} className="w-full" />
-                  <p className="text-xs text-ink-secondary">
-                    {detail.audio?.consentLogged
-                      ? t("drawer.audioConsentYes")
-                      : t("drawer.audioConsentNo")}
-                    {detail.audio?.durationSec !== null && detail.audio?.durationSec !== undefined
-                      ? ` · ${t("drawer.audioDuration", { seconds: Math.round(detail.audio.durationSec) })}`
-                      : ""}
-                  </p>
-                </>
-              ) : null}
-              {safeAudioLink ? (
-                <>
-                  <a
-                    href={safeAudioLink}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-accent hover:underline"
-                  >
-                    <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
-                    <span>{tVisit("detail.openExternalRecording")}</span>
-                  </a>
-                  {!audioSrc ? (
+                  {detail.audio?.durationSec !== null && detail.audio?.durationSec !== undefined ? (
                     <p className="text-xs text-ink-secondary">
-                      {detail.audioConsent
-                        ? t("drawer.audioConsentYes")
-                        : t("drawer.audioConsentNo")}
+                      {t("drawer.audioDuration", { seconds: Math.round(detail.audio.durationSec) })}
                     </p>
                   ) : null}
                 </>
+              ) : null}
+              {safeAudioLink ? (
+                <a
+                  href={safeAudioLink}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+                >
+                  <ExternalLink className="size-4 shrink-0" aria-hidden="true" />
+                  <span>{tVisit("detail.openExternalRecording")}</span>
+                </a>
               ) : null}
             </div>
           </section>
@@ -296,14 +284,6 @@ export function VisitDetailPage({ detail, locale, isAdmin }: VisitDetailPageProp
               <dt className="text-xs text-ink-secondary">{t("drawer.gpsStatus")}</dt>
               <dd className="font-medium text-ink">{gpsText()}</dd>
             </div>
-            {detail.distanceM !== null && detail.outletLocationSource !== "agent_gps" ? (
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-xs text-ink-secondary">{t("drawer.gpsDistance")}</dt>
-                <dd className="text-ink">
-                  {t("drawer.metersValue", { meters: detail.distanceM })}
-                </dd>
-              </div>
-            ) : null}
             <div className="flex items-baseline justify-between gap-3">
               <dt className="text-xs text-ink-secondary">{t("drawer.submittedAt")}</dt>
               <dd className="text-ink">

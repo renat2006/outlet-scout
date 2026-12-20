@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { listAgentCities, listCatalogForCountry } from "@/entities/geo";
+import { listAgentCities, listCatalogForCountry, listMallsForCity } from "@/entities/geo";
 import { listOutletsForCity } from "@/entities/outlet";
 import { getCurrentSession } from "@/entities/session";
 
@@ -24,12 +24,19 @@ export async function GET(request: Request) {
 
   if (!selectedCity) {
     return NextResponse.json(
-      { cities: [], cityId: null, outlets: [], catalog: { brands: [], providers: [] } },
+      {
+        cities: [],
+        cityId: null,
+        malls: [],
+        outlets: [],
+        catalog: { brands: [], providers: [] },
+      },
       { status: 200, headers: HEADERS },
     );
   }
 
-  const [outlets, catalog] = await Promise.all([
+  const [malls, outlets, catalog] = await Promise.all([
+    listMallsForCity(selectedCity.id),
     listOutletsForCity(selectedCity.id),
     listCatalogForCountry(selectedCity.countryId),
   ]);
@@ -38,6 +45,7 @@ export async function GET(request: Request) {
     {
       cities,
       cityId: selectedCity.id,
+      malls,
       outlets,
       catalog,
     },

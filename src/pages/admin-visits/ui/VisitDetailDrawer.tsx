@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { localizedName } from "@/entities/geo";
-import type { AdminVisitDetail } from "@/entities/visit";
+import type { AdminVisitDetail, VisitPhotoSlot } from "@/entities/visit";
 import { ReviewStatusControl } from "@/features/review-visit";
-import { formatMarketDateTime } from "@/shared/lib";
+import { formatDistanceCompact, formatMarketDateTime } from "@/shared/lib";
 import { ChevronLeft, ChevronRight, ExternalLink, X } from "@/shared/ui";
 import { VisitDrawerShell } from "./VisitDrawerShell";
 import { VisitPhotos } from "./VisitPhotos";
@@ -91,16 +91,31 @@ export function VisitDetailDrawer({
     .join(" · ");
 
   const gpsText = () => {
-    if (detail.outletLocationSource === "agent_gps") return t("drawer.gpsNewOutletPinned");
-    if (detail.gpsStatus === "near") return t("gps.near");
+    if (detail.gpsStatus === "near") {
+      return detail.distanceM !== null
+        ? `${t("gps.near")} (${formatDistanceCompact(detail.distanceM, locale)})`
+        : t("gps.near");
+    }
     if (detail.gpsStatus === "far") {
       return detail.distanceM !== null
-        ? t("gps.farDistance", { meters: detail.distanceM })
+        ? `${t("gps.far")} (${formatDistanceCompact(detail.distanceM, locale)})`
         : t("gps.far");
     }
     if (detail.gpsStatus === "weak") return t("gps.weak");
     return t("gps.none");
   };
+
+  const slotLabel = (slot: VisitPhotoSlot | null) => {
+    if (slot === "signage") return t("drawer.photoSlotSignage");
+    if (slot === "counter") return t("drawer.photoSlotCounter");
+    if (slot === "extra") return t("drawer.photoSlotExtra");
+    return null;
+  };
+
+  const validPhotos = detail.photos.flatMap((photo) => {
+    const src = buildMediaHref(photo.id);
+    return src ? [{ src, slotLabel: slotLabel(photo.photoSlot) }] : [];
+  });
 
   return (
     <VisitDrawerShell visitId={detail.id} closeHref={closeHref} ariaLabelledBy="visit-drawer-title">
@@ -185,11 +200,12 @@ export function VisitDetailDrawer({
             </span>
           </Link>
         ) : null}
+
         <div className="flex flex-col gap-2.5">
           <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
             {t("drawer.salesHeading")}
           </h3>
-          <dl className="grid grid-cols-2 gap-3 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg-grouped p-3.5">
+          <dl className="grid grid-cols-3 gap-3 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg-grouped p-3.5">
             <div>
               <dt className="text-xs text-ink-secondary">{t("drawer.salesTotal")}</dt>
               <dd className="mt-0.5 text-base font-semibold text-ink">
@@ -204,14 +220,8 @@ export function VisitDetailDrawer({
             </div>
             <div>
               <dt className="text-xs text-ink-secondary">{t("drawer.salesShare")}</dt>
-              <dd className="mt-0.5 text-sm font-medium text-ink">
+              <dd className="mt-0.5 text-base font-semibold text-ink">
                 {sharePercent !== null ? `${sharePercent}%` : "—"}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-ink-secondary">{t("drawer.salesSource")}</dt>
-              <dd className="mt-0.5 text-sm font-medium text-ink">
-                {tVisit(`source.${detail.salesSource}`)}
               </dd>
             </div>
           </dl>
@@ -223,43 +233,29 @@ export function VisitDetailDrawer({
           </h3>
           <dl className="flex flex-col gap-2.5 text-sm">
             <div>
-              <dt className="text-xs text-ink-secondary">{t("drawer.brands")}</dt>
+              <dt className="text-xs text-ink-secondary">
+                {t("drawer.brands")} (
+                {detail.isMultibrand ? t("drawer.formatMultibrand") : t("drawer.formatMonobrand")})
+              </dt>
               <dd className="mt-0.5 text-ink">
-                {detail.brandNames.length > 0 ? detail.brandNames.join(", ") : t("drawer.none")}
-              </dd>
-            </div>
-            {detail.customBrandsText ? (
-              <div>
-                <dt className="text-xs text-ink-secondary">{t("drawer.customBrands")}</dt>
-                <dd className="mt-0.5 text-ink">{detail.customBrandsText}</dd>
-              </div>
-            ) : null}
-            <div>
-              <dt className="text-xs text-ink-secondary">{t("drawer.multibrand")}</dt>
-              <dd className="mt-0.5 text-ink">
-                {detail.isMultibrand ? t("drawer.yes") : t("drawer.no")}
+                {[...detail.brandNames, detail.customBrandsText].filter(Boolean).join(", ") ||
+                  t("drawer.none")}
               </dd>
             </div>
             <div>
               <dt className="text-xs text-ink-secondary">{t("drawer.providers")}</dt>
               <dd className="mt-0.5 text-ink">
-                {detail.providers.length > 0
-                  ? detail.providers.map((item) => item.name).join(", ")
-                  : detail.installmentStatus === "no"
-                    ? t("drawer.noInstallments")
-                    : t("drawer.notSpecified")}
+                {detail.providers.length > 0 || detail.customProvidersText
+                  ? [...detail.providers.map((item) => item.name), detail.customProvidersText]
+                      .filter(Boolean)
+                      .join(", ")
+                  : t("drawer.noInstallments")}
               </dd>
             </div>
-            {detail.customProvidersText ? (
-              <div>
-                <dt className="text-xs text-ink-secondary">{t("drawer.customProviders")}</dt>
-                <dd className="mt-0.5 text-ink">{detail.customProvidersText}</dd>
-              </div>
-            ) : null}
           </dl>
         </div>
 
-        {detail.photos.length > 0 ? (
+        {validPhotos.length > 0 ? (
           <div className="flex flex-col gap-2.5">
             <h3 className="text-[13px] leading-[18px] font-semibold text-ink-secondary">
               {t("drawer.photosHeading")}
@@ -273,10 +269,8 @@ export function VisitDetailDrawer({
               ]
                 .filter(Boolean)
                 .join(" · ")}
-              sources={detail.photos.flatMap((photo) => {
-                const src = buildMediaHref(photo.id);
-                return src ? [src] : [];
-              })}
+              sources={validPhotos.map((p) => p.src)}
+              slotLabels={validPhotos.map((p) => p.slotLabel)}
             />
           </div>
         ) : null}
@@ -290,14 +284,11 @@ export function VisitDetailDrawer({
               <div className="flex flex-col gap-2 rounded-[var(--radius-desktop-card)] border border-hairline bg-bg-grouped p-3">
                 {/* biome-ignore lint/a11y/useMediaCaption: field voice note recorded by agent */}
                 <audio controls preload="metadata" src={audioSrc} className="w-full" />
-                <p className="text-xs text-ink-secondary">
-                  {detail.audio?.consentLogged
-                    ? t("drawer.audioConsentYes")
-                    : t("drawer.audioConsentNo")}
-                  {detail.audio?.durationSec !== null && detail.audio?.durationSec !== undefined
-                    ? ` · ${t("drawer.audioDuration", { seconds: Math.round(detail.audio.durationSec) })}`
-                    : ""}
-                </p>
+                {detail.audio?.durationSec !== null && detail.audio?.durationSec !== undefined ? (
+                  <p className="text-xs text-ink-secondary">
+                    {t("drawer.audioDuration", { seconds: Math.round(detail.audio.durationSec) })}
+                  </p>
+                ) : null}
               </div>
             ) : null}
             {detail.audioLink ? (
@@ -316,11 +307,6 @@ export function VisitDetailDrawer({
                 ) : (
                   <p className="mt-1 break-all text-ink">{detail.audioLink}</p>
                 )}
-                {!audioSrc ? (
-                  <p className="text-xs text-ink-secondary">
-                    {detail.audioConsent ? t("drawer.audioConsentYes") : t("drawer.audioConsentNo")}
-                  </p>
-                ) : null}
               </div>
             ) : null}
           </div>
@@ -335,20 +321,10 @@ export function VisitDetailDrawer({
               <dt className="text-xs text-ink-secondary">{t("drawer.gpsStatus")}</dt>
               <dd className="text-right font-medium text-ink">{gpsText()}</dd>
             </div>
-            {detail.distanceM !== null && detail.outletLocationSource !== "agent_gps" ? (
-              <div className="flex items-baseline justify-between gap-3">
-                <dt className="text-xs text-ink-secondary">{t("drawer.gpsDistance")}</dt>
-                <dd className="text-ink">
-                  {t("drawer.metersValue", { meters: detail.distanceM })}
-                </dd>
-              </div>
-            ) : null}
             {detail.agentAccuracyM !== null ? (
               <div className="flex items-baseline justify-between gap-3">
                 <dt className="text-xs text-ink-secondary">{t("drawer.gpsAccuracy")}</dt>
-                <dd className="text-ink">
-                  {t("drawer.metersValue", { meters: Math.round(detail.agentAccuracyM) })}
-                </dd>
+                <dd className="text-ink">{formatDistanceCompact(detail.agentAccuracyM, locale)}</dd>
               </div>
             ) : null}
             {detail.gpsCapturedAt ? (
@@ -471,6 +447,7 @@ export function VisitDetailDrawer({
           key={detail.id}
           visitId={detail.id}
           currentStatus={detail.reviewStatus}
+          nextHref={nextHref}
         />
       </footer>
     </VisitDrawerShell>

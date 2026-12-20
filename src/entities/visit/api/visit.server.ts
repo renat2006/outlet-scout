@@ -21,6 +21,7 @@ import {
   countries,
   getDb,
   installmentProviders,
+  malls,
   media,
   outlets,
   users,
@@ -28,7 +29,6 @@ import {
   visitProviders,
   visits,
 } from "@/shared/db";
-import { haversineMeters, MAX_CITY_OUTLET_RADIUS_METERS } from "@/shared/lib";
 import { classifyGpsStatus, type GpsStatus } from "../model/gps";
 import type { AdminVisitFilters, VisitSubmissionInput } from "../model/schemas";
 import type {
@@ -38,12 +38,39 @@ import type {
   AdminVisitListItem,
   InstallmentAvailability,
   RecentVisitItem,
+  VisitPhotoSlot,
 } from "../model/types";
 
 export type SubmitVisitResult =
-  | { ok: true; id: string; duplicate: true; gpsStatus: GpsStatus; distanceM: number | null }
-  | { ok: true; id: string; duplicate: false; gpsStatus: GpsStatus; distanceM: number | null }
+  | {
+      ok: true;
+      id: string;
+      outletId: string;
+      mallId: string | null;
+      duplicate: true;
+      gpsStatus: GpsStatus;
+      distanceM: number | null;
+    }
+  | {
+      ok: true;
+      id: string;
+      outletId: string;
+      mallId: string | null;
+      duplicate: false;
+      gpsStatus: GpsStatus;
+      distanceM: number | null;
+    }
   | { ok: false; status: 400; error: string };
+
+function slugifyMallName(name: string): string {
+  return name
+    .trim()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
 
 export async function submitVisit(
   userId: string,
@@ -58,11 +85,14 @@ export async function submitVisit(
       const [existingVisit] = await tx
         .select({
           id: visits.id,
+          outletId: visits.outletId,
+          mallId: outlets.mallId,
           agentId: visits.agentId,
           gpsStatus: visits.gpsStatus,
           distanceM: visits.distanceM,
         })
         .from(visits)
+        .innerJoin(outlets, eq(visits.outletId, outlets.id))
         .where(eq(visits.clientSubmissionId, input.clientSubmissionId))
         .limit(1);
 
@@ -73,6 +103,8 @@ export async function submitVisit(
         return {
           ok: true,
           id: existingVisit.id,
+          outletId: existingVisit.outletId,
+          mallId: existingVisit.mallId,
           duplicate: true,
           gpsStatus: existingVisit.gpsStatus,
           distanceM: existingVisit.distanceM,
@@ -80,6 +112,9 @@ export async function submitVisit(
       }
 
       let existingOutletId: string | null = null;
+      let resolvedMallId: string | null = null;
+      let resolvedMallName: string | null = null;
+      let resolvedMallAddress: string | null = null;
       let cityId: string;
       let countryId: string;
 
@@ -87,6 +122,7 @@ export async function submitVisit(
         const [row] = await tx
           .select({
             outletId: outlets.id,
+            mallId: outlets.mallId,
             cityId: cities.id,
             countryId: countries.id,
           })
@@ -109,6 +145,7 @@ export async function submitVisit(
         }
 
         existingOutletId = row.outletId;
+        resolvedMallId = row.mallId;
         cityId = row.cityId;
         countryId = row.countryId;
       } else {
@@ -117,8 +154,6 @@ export async function submitVisit(
           .select({
             cityId: cities.id,
             countryId: countries.id,
-            centerLat: cities.centerLat,
-            centerLng: cities.centerLng,
           })
           .from(cities)
           .innerJoin(countries, eq(cities.countryId, countries.id))
@@ -137,16 +172,53 @@ export async function submitVisit(
           return { ok: false, status: 400, error: "invalid_city" };
         }
 
-        const cityCenterDistanceM = haversineMeters(
-          { lat: next.lat, lng: next.lng },
-          { lat: cityRow.centerLat, lng: cityRow.centerLng },
-        );
-        if (cityCenterDistanceM > MAX_CITY_OUTLET_RADIUS_METERS) {
-          return { ok: false, status: 400, error: "outlet_outside_city" };
-        }
-
         cityId = cityRow.cityId;
         countryId = cityRow.countryId;
+
+        if (next.mallId) {
+          const [mallRow] = await tx
+            .select({ id: malls.id, name: malls.name, address: malls.address })
+            .from(malls)
+            .where(and(eq(malls.id, next.mallId), eq(malls.cityId, cityId)))
+            .limit(1);
+          if (!mallRow) {
+            return { ok: false, status: 400, error: "invalid_mall" };
+          }
+          resolvedMallId = mallRow.id;
+          resolvedMallName = mallRow.name;
+          resolvedMallAddress = mallRow.address;
+        } else if (next.newMall) {
+          const mallSlug = slugifyMallName(next.newMall.name) || `mall-${Date.now()}`;
+          const [existingMall] = await tx
+            .select({ id: malls.id, name: malls.name, address: malls.address })
+            .from(malls)
+            .where(and(eq(malls.cityId, cityId), eq(malls.slug, mallSlug)))
+            .limit(1);
+
+          if (existingMall) {
+            resolvedMallId = existingMall.id;
+            resolvedMallName = existingMall.name;
+            resolvedMallAddress = existingMall.address;
+          } else {
+            const [createdMall] = await tx
+              .insert(malls)
+              .values({
+                cityId,
+                slug: mallSlug,
+                name: next.newMall.name,
+                address: next.newMall.address ?? null,
+                location: { x: next.newMall.lng, y: next.newMall.lat },
+                osmId: next.newMall.osmId ?? null,
+                source: "agent_search",
+              })
+              .returning({ id: malls.id, name: malls.name, address: malls.address });
+            if (createdMall) {
+              resolvedMallId = createdMall.id;
+              resolvedMallName = createdMall.name;
+              resolvedMallAddress = createdMall.address;
+            }
+          }
+        }
       }
 
       const uniqueBrandSlugs = [...new Set(input.brandSlugs)];
@@ -188,7 +260,7 @@ export async function submitVisit(
         ? [...uniquePhotoIds, input.audioMediaId]
         : uniquePhotoIds;
       const pendingMedia = await tx
-        .select({ id: media.id, kind: media.kind, consentLogged: media.consentLogged })
+        .select({ id: media.id, kind: media.kind })
         .from(media)
         .where(
           and(
@@ -213,9 +285,6 @@ export async function submitVisit(
         if (audioItem?.kind !== "audio") {
           return { ok: false, status: 400, error: "invalid_media" };
         }
-        if (!audioItem.consentLogged) {
-          return { ok: false, status: 400, error: "audio_consent_required" };
-        }
       }
 
       let outletId: string;
@@ -227,8 +296,11 @@ export async function submitVisit(
           .insert(outlets)
           .values({
             cityId,
+            mallId: resolvedMallId,
+            osmId: next.osmId ?? null,
             storeName: next.storeName,
-            mallName: next.mallName ?? null,
+            mallName: resolvedMallName ?? next.mallName ?? null,
+            address: next.address ?? resolvedMallAddress ?? null,
             floor: next.floor ?? null,
             unitNo: next.unitNo ?? null,
             location: { x: next.lng, y: next.lat },
@@ -269,19 +341,23 @@ export async function submitVisit(
       }
 
       const gpsStatus = classifyGpsStatus(distanceM, input.agentAccuracyM ?? null);
+      const customBrandsCount = input.customBrandsText
+        ? input.customBrandsText
+            .split(",")
+            .map((part) => part.trim())
+            .filter(Boolean).length
+        : 0;
+      const computedMultibrand = resolvedBrands.length + customBrandsCount >= 2;
+
       const hasInstallmentEvidence =
         input.salesInstallment > 0 ||
         resolvedProviders.length > 0 ||
         Boolean(input.customProvidersText?.trim());
-      const installmentStatus: InstallmentAvailability = hasInstallmentEvidence
-        ? "yes"
-        : input.installmentStatus === "no"
-          ? "no"
-          : "unknown";
+      const installmentStatus: InstallmentAvailability = hasInstallmentEvidence ? "yes" : "no";
 
       const hasAnyAudio = Boolean(input.audioMediaId || input.audioLink);
-      const audioConsent = Boolean(hasAnyAudio && input.audioConsent === true);
-      const audioConsentAt = audioConsent
+      const audioConsent = Boolean(hasAnyAudio);
+      const audioConsentAt = hasAnyAudio
         ? input.audioConsentAt
           ? new Date(input.audioConsentAt)
           : new Date()
@@ -294,12 +370,12 @@ export async function submitVisit(
           outletId,
           cityId,
           agentId: userId,
-          isMultibrand: input.isMultibrand,
+          isMultibrand: computedMultibrand,
           customBrandsText: input.customBrandsText ?? null,
           salesTotal: input.salesTotal,
           salesInstallment: input.salesInstallment,
           installmentStatus,
-          salesSource: input.salesSource,
+          salesSource: input.salesSource ?? "staff",
           customProvidersText: input.customProvidersText ?? null,
           notes: input.notes ?? null,
           audioLink: input.audioLink ?? null,
@@ -359,6 +435,8 @@ export async function submitVisit(
       return {
         ok: true,
         id: createdVisit.id,
+        outletId,
+        mallId: resolvedMallId,
         duplicate: false,
         gpsStatus,
         distanceM,
@@ -378,7 +456,11 @@ export async function listMyRecentVisits(userId: string, limit = 10): Promise<Re
     .select({
       id: visits.id,
       outletName: outlets.storeName,
+      mallId: outlets.mallId,
       mallName: outlets.mallName,
+      floor: outlets.floor,
+      unitNo: outlets.unitNo,
+      cityId: visits.cityId,
       createdAt: visits.createdAt,
       gpsStatus: visits.gpsStatus,
       distanceM: visits.distanceM,
@@ -394,7 +476,15 @@ export async function listMyRecentVisits(userId: string, limit = 10): Promise<Re
     .innerJoin(countries, eq(cities.countryId, countries.id))
     .leftJoin(media, eq(media.visitId, visits.id))
     .where(eq(visits.agentId, userId))
-    .groupBy(visits.id, outlets.storeName, outlets.mallName, countries.timezone)
+    .groupBy(
+      visits.id,
+      outlets.storeName,
+      outlets.mallId,
+      outlets.mallName,
+      outlets.floor,
+      outlets.unitNo,
+      countries.timezone,
+    )
     .orderBy(desc(visits.createdAt))
     .limit(limit);
 
@@ -446,7 +536,6 @@ function buildAdminVisitConditions(
   if (filters.view === "queue") {
     conditions.push(inArray(visits.reviewStatus, ["new", "flagged"]));
   } else if (filters.view) {
-    // Select the latest submission first, even when an older report matches a filter.
     conditions.push(
       sql`${visits.id} = (select recent.id from ${visits} as recent where recent.outlet_id = ${visits.outletId} order by recent.created_at desc, recent.id desc limit 1)`,
     );
@@ -455,6 +544,9 @@ function buildAdminVisitConditions(
   }
   if (filters.city) {
     conditions.push(eq(visits.cityId, filters.city));
+  }
+  if (filters.mall) {
+    conditions.push(eq(outlets.mallId, filters.mall));
   }
   if (filters.agent) {
     conditions.push(eq(visits.agentId, filters.agent));
@@ -546,7 +638,10 @@ export async function listAdminVisits(
       isMultibrand: visits.isMultibrand,
       outletId: outlets.id,
       outletName: outlets.storeName,
+      mallId: outlets.mallId,
       mallName: outlets.mallName,
+      floor: outlets.floor,
+      unitNo: outlets.unitNo,
       lat: sql<number>`ST_Y(${outlets.location})`,
       lng: sql<number>`ST_X(${outlets.location})`,
       cityId: cities.id,
@@ -593,7 +688,10 @@ export async function listAdminVisits(
     isMultibrand: row.isMultibrand,
     outletId: row.outletId,
     outletName: row.outletName,
+    mallId: row.mallId,
     mallName: row.mallName,
+    floor: row.floor,
+    unitNo: row.unitNo,
     lat: Number(row.lat),
     lng: Number(row.lng),
     cityId: row.cityId,
@@ -633,6 +731,7 @@ export async function listAdminVisitsForExport(
       notes: visits.notes,
       outletId: outlets.id,
       outletName: outlets.storeName,
+      mallId: outlets.mallId,
       mallName: outlets.mallName,
       floor: outlets.floor,
       unitNo: outlets.unitNo,
@@ -695,6 +794,7 @@ export async function listAdminVisitsForExport(
     notes: row.notes,
     outletId: row.outletId,
     outletName: row.outletName,
+    mallId: row.mallId,
     mallName: row.mallName,
     floor: row.floor,
     unitNo: row.unitNo,
@@ -712,6 +812,12 @@ export async function listAdminVisitsForExport(
     hasAudio: Boolean(row.hasAudio),
   }));
 }
+
+const SLOT_SORT_ORDER: Record<string, number> = {
+  signage: 0,
+  counter: 1,
+  extra: 2,
+};
 
 export async function getAdminVisitDetail(
   id: string,
@@ -751,6 +857,7 @@ export async function getAdminVisitDetail(
       gpsCapturedAt: visits.gpsCapturedAt,
       outletId: outlets.id,
       outletName: outlets.storeName,
+      mallId: outlets.mallId,
       mallName: outlets.mallName,
       address: outlets.address,
       floor: outlets.floor,
@@ -795,6 +902,7 @@ export async function getAdminVisitDetail(
       .select({
         id: media.id,
         kind: media.kind,
+        photoSlot: media.photoSlot,
         durationSec: media.durationSec,
         consentLogged: media.consentLogged,
       })
@@ -820,7 +928,17 @@ export async function getAdminVisitDetail(
           .limit(25),
   ]);
 
-  const photos = mediaRows.filter((item) => item.kind === "photo").map((item) => ({ id: item.id }));
+  const photos = mediaRows
+    .filter((item) => item.kind === "photo")
+    .sort((a, b) => {
+      const orderA = a.photoSlot ? (SLOT_SORT_ORDER[a.photoSlot] ?? 9) : 9;
+      const orderB = b.photoSlot ? (SLOT_SORT_ORDER[b.photoSlot] ?? 9) : 9;
+      return orderA - orderB;
+    })
+    .map((item) => ({
+      id: item.id,
+      photoSlot: (item.photoSlot as VisitPhotoSlot | null) ?? null,
+    }));
   const audioRow = mediaRows.find((item) => item.kind === "audio") ?? null;
 
   return {
@@ -856,6 +974,7 @@ export async function getAdminVisitDetail(
       salesInstallment: item.salesInstallment,
       reviewStatus: item.reviewStatus,
     })),
+    mallId: row.mallId,
     mallName: row.mallName,
     address: row.address,
     floor: row.floor,
@@ -885,7 +1004,7 @@ export async function getAdminVisitDetail(
 
 export async function listAdminFilterOptions(): Promise<AdminFilterOptions> {
   const db = getDb();
-  const [cityRows, brandRows, providerRows, agentRows] = await Promise.all([
+  const [cityRows, mallRows, brandRows, providerRows, agentRows] = await Promise.all([
     db
       .select({
         id: cities.id,
@@ -905,6 +1024,24 @@ export async function listAdminFilterOptions(): Promise<AdminFilterOptions> {
         ),
       )
       .orderBy(asc(countries.isoCode), asc(cities.slug)),
+    db
+      .select({
+        id: malls.id,
+        cityId: malls.cityId,
+        name: malls.name,
+      })
+      .from(malls)
+      .innerJoin(cities, eq(malls.cityId, cities.id))
+      .innerJoin(countries, eq(cities.countryId, countries.id))
+      .where(
+        and(
+          eq(cities.isActive, true),
+          isNull(cities.archivedAt),
+          eq(countries.isActive, true),
+          isNull(countries.archivedAt),
+        ),
+      )
+      .orderBy(asc(malls.name)),
     db
       .select({ slug: brands.slug, name: brands.name })
       .from(brands)
@@ -936,6 +1073,7 @@ export async function listAdminFilterOptions(): Promise<AdminFilterOptions> {
 
   return {
     cities: cityRows,
+    malls: mallRows,
     brands: brandRows,
     providers: uniqueProviders,
     agents: agentRows.map((item) => ({

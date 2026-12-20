@@ -32,8 +32,8 @@
     "recentVisitsEmpty": "Belum ada kunjungan yang tercatat.",
     "recentVisitsHint": "Tekan Kunjungan baru untuk mencatat profil toko, estimasi penjualan, dan minimal 1 foto tampak depan toko.",
     "photoCount": "{count, plural, other {# foto}}",
-    "gpsNear": "Dekat toko",
-    "gpsFar": "Jauh dari toko",
+    "gpsNear": "Di lokasi",
+    "gpsFar": "Jarak jauh",
     "gpsWeak": "GPS lemah",
     "gpsNone": "Tanpa GPS",
     "review": {
@@ -41,23 +41,31 @@
       "verified": "Terverifikasi",
       "flagged": "Perlu cek"
     },
-    "signOut": "Keluar"
+    "signOut": "Keluar",
+    "continueMall": "Toko berikutnya di {mall}"
   },
   "visit": {
     "homeLink": "Beranda",
     "stepIndicator": "Langkah {current} dari 3",
     "back": "Kembali",
     "next": "Lanjut",
-    "submit": "Kirim kunjungan",
+    "submit": "Kirim laporan",
     "emptyCities": "Belum ada kota aktif yang tersedia.",
     "blockers": {
       "selectStore": "Pilih toko dari daftar untuk lanjut",
-      "enterStoreName": "Isi nama toko baru untuk lanjut",
+      "enterStoreName": "Isi nama toko",
       "setCoordinates": "Tempel tautan Google Maps atau tekan Gunakan lokasi saya",
       "coordsOutsideCity": "Koordinat berada di luar area kota terpilih",
-      "selectBrand": "Pilih minimal 1 merek HP yang dijual",
-      "enterSales": "Isi penjualan bulanan dan jumlah cicilan",
-      "addPhoto": "Tambahkan minimal 1 foto tampak depan toko"
+      "selectBrand": "Pilih minimal 1 merek HP",
+      "enterSales": "Isi penjualan bulanan total dan via cicilan",
+      "addPhoto": "Tambahkan minimal 1 foto tampak depan toko",
+      "selectMall": "Pilih mal / ITC dari daftar atau pencarian otomatis",
+      "enterFloorUnit": "Isi lantai dan nomor kios di dalam mal",
+      "selectStreetLocation": "Cari toko secara otomatis atau tandai di peta kota",
+      "selectProviders": "Pilih layanan cicilan aktif (atau Tanpa cicilan)",
+      "addSignagePhoto": "Tambahkan Foto 1: Papan nama & nomor kios",
+      "addCounterPhoto": "Tambahkan Foto 2: Meja kasir & akrilik cicilan",
+      "addAudio": "Rekam atau lampirkan laporan suara"
     },
     "step1": {
       "title": "Toko",
@@ -192,12 +200,13 @@
       "truncated": "Batas 1.000 karakter tercapai. Periksa bagian akhir catatan."
     },
     "gps": {
-      "near": "GPS terkonfirmasi dekat toko",
+      "near": "Di lokasi — GPS terkonfirmasi",
       "newOutletGps": "Koordinat toko baru disimpan dari GPS perangkat Anda",
-      "far": "GPS jauh dari toko",
+      "far": "Diisi dari jarak jauh",
       "farDistance": "GPS tercatat {meters} m dari toko",
       "weak": "Akurasi GPS terlalu rendah untuk verifikasi jarak",
-      "none": "Tersimpan tanpa koordinat GPS"
+      "none": "Tersimpan tanpa koordinat GPS",
+      "remoteDistance": "Diisi dari jarak jauh ({distance})"
     },
     "success": {
       "title": "Kunjungan tersimpan",
@@ -223,6 +232,73 @@
       "submitFailed": "Gagal menyimpan kunjungan. Periksa isian lalu coba lagi.",
       "networkFailed": "Koneksi terputus. Tekan Kirim kunjungan lagi saat sinyal stabil.",
       "retry": "Coba lagi"
+    },
+    "checklistTitle": "Data konter",
+    "conveyor": {
+      "saveAndNextInMall": "Simpan & lanjut di {mall}",
+      "nextInMall": "Toko berikutnya di {mall}",
+      "savedToast": "✓ {store} tersimpan · Lanjut di {mall}"
+    },
+    "location": {
+      "heading": "1. Lokasi & toko",
+      "linkedExistingBadge": "Terdaftar",
+      "cityLabel": "Kota",
+      "nearbyMallBanner": "Dekat sini: {name} ({distance})",
+      "pickAction": "Pilih",
+      "venueLegend": "Jenis lokasi toko",
+      "venueMall": "Di mal / ITC",
+      "venueStreet": "Pinggir jalan",
+      "changeMall": "Ganti mal",
+      "mallSearchLabel": "Cari otomatis mal atau pusat HP",
+      "mallSearchPlaceholder": "ITC Roxy Mas, Ambasador, Senayan...",
+      "searchingHint": "Mencari lokasi...",
+      "mallStoreCount": "{count, plural, other {# toko}}",
+      "autoFoundBadge": "Otomatis",
+      "fromCatalogBadge": "Terdaftar",
+      "mallSearchEmpty": "Ketik nama mal atau ITC untuk pencarian otomatis",
+      "floorLabel": "Lantai",
+      "floorPlaceholder": "Lantai Dasar / Lt. 3",
+      "unitLabel": "Blok / no. kios",
+      "unitPlaceholder": "86 / Blok B-12",
+      "storeNameLabel": "Nama toko",
+      "storeNamePlaceholder": "Sumber Roxy, Erafone, iBox...",
+      "knownStoresInMall": "Toko di mal ini (ketuk untuk pilih):",
+      "visitedTag": "Sudah dicek",
+      "unvisitedTag": "Belum dicek",
+      "streetSearchLabel": "Cari otomatis toko atau alamat",
+      "streetSearchPlaceholder": "Nama toko atau jalan...",
+      "streetStorePlaceholder": "Planet Gadget, Quality Cell...",
+      "detectByMyGps": "Gunakan GPS saya",
+      "pickOnCityMap": "Tandai di peta kota",
+      "hideMap": "Tutup peta",
+      "streetLocationHint": "Cari toko lewat pencarian otomatis di atas atau tandai di peta kota"
+    },
+    "brands": {
+      "heading": "2. Merek yang dijual",
+      "monobrandAuto": "Monobrand",
+      "multibrandAuto": "Multibrand · {count}",
+      "addChip": "Merek",
+      "newBrandLabel": "Merek baru",
+      "saveChip": "Tambah",
+      "cancelChip": "Batal"
+    },
+    "sales": {
+      "heading": "3. Penjualan bulanan & cicilan",
+      "noInstallmentsChip": "Tanpa cicilan (tunai / QRIS)",
+      "addProviderChip": "Layanan",
+      "newProviderLabel": "Layanan cicilan baru"
+    },
+    "media": {
+      "photosHeading": "4. Foto wajib konter",
+      "requiredSlotsCount": "{done} dari 2 wajib",
+      "slotSignageTitle": "1. Papan nama & nomor kios",
+      "slotSignageHint": "Tampak depan dan nomor kios agar toko mudah ditemukan di lantai atau jalan",
+      "slotCounterTitle": "2. Meja kasir & akrilik cicilan / QRIS",
+      "slotCounterHint": "Akrilik & stiker Kredivo / Home Credit / PayJoy di meja kasir",
+      "shootOrPick": "Ambil atau pilih foto",
+      "addExtraPhoto": "Foto etalase tambahan (opsional)",
+      "audioHeading": "5. Laporan suara",
+      "audioHint": "Rekam laporan suara singkat tentang konter atau unggah rekaman"
     }
   },
   "admin": {
@@ -323,7 +399,17 @@
         "defaultZoom": "Zoom peta bawaan",
         "active": "Aktif",
         "visibleToAgents": "Tampil untuk tim"
-      }
+      },
+      "mallCount": "{count, plural, other {# mal}}",
+      "discoverPlaces": "Cari otomatis mal & toko",
+      "discoveredSummary": "+{malls} mal, +{outlets} toko",
+      "autoCountryLabel": "Pilih negara (isi otomatis)",
+      "autoCountryPlaceholder": "Pilih negara dari daftar...",
+      "autoParamsDetails": "Parameter (terisi otomatis)",
+      "autoCitySearchLabel": "Cari kota otomatis",
+      "autoCitySearchPlaceholder": "Ketik nama kota (Surabaya, Bandung, Manila...)",
+      "searchingCities": "Mencari kota...",
+      "autoDiscoverOnCreate": "Langsung kumpulkan mal & toko HP kota ini"
     },
     "visits": {
       "title": "Kunjungan & peta",
@@ -357,7 +443,8 @@
         "reset": "Reset",
         "toggleFilters": "Filter",
         "toggleFiltersCount": "Filter ({count})",
-        "conflictWarning": "Layanan cicilan yang sama dipilih pada kedua filter."
+        "conflictWarning": "Layanan cicilan yang sama dipilih pada kedua filter.",
+        "mall": "Mal atau ITC"
       },
       "empty": "Belum ada kunjungan yang sesuai filter.",
       "salesSummary": "{total} {unit}/bulan · {installment} cicilan ({percent}%)",
@@ -371,8 +458,8 @@
       "viewList": "Daftar",
       "viewMap": "Peta",
       "gps": {
-        "near": "Dekat toko",
-        "far": "Jauh dari toko",
+        "near": "Di lokasi",
+        "far": "Jarak jauh",
         "farDistance": "Jauh ({meters} m)",
         "weak": "GPS lemah",
         "none": "Tanpa GPS"
@@ -380,7 +467,8 @@
       "review": {
         "new": "Baru",
         "verified": "Terverifikasi",
-        "flagged": "Perlu cek"
+        "flagged": "Perlu cek",
+        "verifyAndNext": "Valid & lanjut"
       },
       "drawer": {
         "close": "Tutup detail kunjungan",
@@ -432,7 +520,12 @@
         "original": "Foto asli",
         "closePhoto": "Tutup foto",
         "prevPhoto": "Foto sebelumnya",
-        "nextPhoto": "Foto berikutnya"
+        "nextPhoto": "Foto berikutnya",
+        "formatMultibrand": "multibrand",
+        "formatMonobrand": "monobrand",
+        "photoSlotSignage": "1. Papan nama",
+        "photoSlotCounter": "2. Meja kasir & POS",
+        "photoSlotExtra": "Etalase"
       },
       "remaining": "Belum dikunjungi · {count}",
       "directions": "Rute",

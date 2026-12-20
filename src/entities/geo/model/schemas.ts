@@ -17,6 +17,16 @@ function numberFromInput(min: number, max: number, integer = false) {
   );
 }
 
+function optionalNumberFromInput(min: number, max: number) {
+  return z.preprocess(
+    (value) =>
+      value === null || value === undefined || (typeof value === "string" && value.trim() === "")
+        ? undefined
+        : value,
+    z.coerce.number().finite().min(min).max(max).optional(),
+  );
+}
+
 const checkboxBoolean = z.preprocess((value) => {
   if (typeof value === "boolean") return value;
   if (typeof value === "string") return value === "on" || value === "true" || value === "1";
@@ -58,6 +68,8 @@ export type CountryInput = z.infer<typeof countryInputSchema>;
 export function slugifyCityName(name: string): string {
   return name
     .trim()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
@@ -75,6 +87,10 @@ export const cityInputSchema = z
     nameRu: optionalShortText,
     centerLat: numberFromInput(-90, 90),
     centerLng: numberFromInput(-180, 180),
+    bboxSouth: optionalNumberFromInput(-90, 90),
+    bboxNorth: optionalNumberFromInput(-90, 90),
+    bboxWest: optionalNumberFromInput(-180, 180),
+    bboxEast: optionalNumberFromInput(-180, 180),
     defaultZoom: numberFromInput(3, 18, true),
     isActive: checkboxBoolean,
   })
@@ -103,6 +119,19 @@ export const providerInputSchema = z
   }))
   .refine((data) => data.slug.length >= 2 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(data.slug), {
     message: "Invalid provider name",
+    path: ["name"],
+  });
+
+export const brandInputSchema = z
+  .object({
+    name: z.string().trim().min(1).max(60),
+  })
+  .transform((data) => ({
+    name: data.name,
+    slug: slugifyCityName(data.name),
+  }))
+  .refine((data) => data.slug.length >= 2 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(data.slug), {
+    message: "Invalid brand name",
     path: ["name"],
   });
 

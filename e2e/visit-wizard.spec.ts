@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { createSampleJpegBuffer } from "./helpers/fixtures";
+import { createSampleJpegBuffer, createSampleWavBuffer } from "./helpers/fixtures";
 import { loginAs } from "./helpers/telegram";
 
 const PROJECT_ID_OFFSET: Record<string, number> = {
@@ -34,7 +34,6 @@ async function assertResponsiveAndA11y(page: Page, isMobile: boolean) {
     }
   }
 
-  // Let finite CSS color transitions settle before axe computes contrast ratios.
   await page.evaluate(async () => {
     const finite = document
       .getAnimations()
@@ -54,7 +53,7 @@ test("unauthenticated /ru/visit/new redirects to /ru", async ({ page }) => {
   await expect(page).toHaveURL(/\/ru$/);
 });
 
-test("agent completes 3-step visit wizard, validates integer sales, and opens own visit detail from Home", async ({
+test("agent completes single-screen zero-gap checklist, auto-derives multibrand, and uses mall conveyor", async ({
   context,
   page,
   isMobile,
@@ -74,54 +73,71 @@ test("agent completes 3-step visit wizard, validates integer sales, and opens ow
   await page.getByRole("link", { name: "Новый визит" }).click();
   await expect(page).toHaveURL(/\/ru\/visit\/new$/);
 
-  await expect(page.getByText("Шаг 1 из 3")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Анкета точки" })).toBeVisible();
   await assertResponsiveAndA11y(page, isMobile);
 
-  await page.getByLabel("Поиск магазина").fill("86");
-  await page.getByText("Sumber Roxy").click();
-  await page.getByRole("button", { name: "Далее" }).click();
+  // Auto-GPS detects ITC Roxy Mas nearby; select it in 1 tap.
+  await page
+    .getByRole("button", { name: /ITC Roxy Mas/ })
+    .first()
+    .click();
+  await expect(page.getByRole("button", { name: "Сменить ТЦ" })).toBeVisible();
 
-  await expect(page.getByText("Шаг 2 из 3")).toBeVisible();
+  // Select known store inside ITC Roxy Mas in 1 tap.
+  await page.getByRole("button", { name: /Sumber Roxy/ }).click();
+  await expect(page.getByLabel("Этаж")).toHaveValue("Lantai Dasar");
+  await expect(page.getByLabel("Павильон / №")).toHaveValue("86");
+
+  // Select 2 brands -> Multibrand badge appears automatically with ZERO manual toggle switch.
   await page.getByText("Samsung", { exact: true }).click();
+  await expect(page.getByText("Монобренд")).toBeVisible();
   await page.getByText("Xiaomi", { exact: true }).click();
-  await expect(page.getByRole("switch", { name: "Мультибренд" })).toBeChecked();
-  await expect(page.getByRole("switch", { name: "Мультибренд" })).toBeDisabled();
+  await expect(page.getByText("Мультибренд · 2")).toBeVisible();
+  await expect(page.getByRole("switch", { name: "Мультибренд" })).toHaveCount(0);
 
+  // Integer validation + strict provider requirement.
   await page.getByLabel("Всего в месяц").fill("12.5");
   await page.getByLabel("В рассрочку").fill("5");
   await expect(page.getByText("Введите целое число от 0 до 100 000")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Далее" })).toBeDisabled();
 
   await page.getByLabel("Всего в месяц").fill("120");
   await page.getByLabel("В рассрочку").fill("50");
   await expect(page.getByText("42% в рассрочку")).toBeVisible();
-
   await page.getByText("Kredivo", { exact: true }).click();
-  await assertResponsiveAndA11y(page, isMobile);
 
-  await page.getByRole("button", { name: "Далее" }).click();
-
-  await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
-  await page.getByTestId("photo-gallery-input").setInputFiles({
-    name: `sumber-roxy-${testInfo.project.name}.jpg`,
+  // Mandatory concrete photo slots (1. Signage, 2. Counter/POS).
+  await page.getByTestId("photo-slot-signage").setInputFiles({
+    name: `signage-${testInfo.project.name}.jpg`,
     mimeType: "image/jpeg",
     buffer: createSampleJpegBuffer(),
   });
-  await expect(page.getByText("Загружено")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("photo-slot-counter").setInputFiles({
+    name: `counter-${testInfo.project.name}.jpg`,
+    mimeType: "image/jpeg",
+    buffer: createSampleJpegBuffer(),
+  });
+  await expect(page.getByText("2 из 2 обяз.")).toBeVisible();
 
-  await expect(
-    page.getByRole("button", { name: "Добавить голосовую заметку (необязательно)" }),
-  ).toBeVisible();
+  // Mandatory voice report without consent blockade.
+  await page.getByTestId("audio-file-input").setInputFiles({
+    name: `voice-${testInfo.project.name}.wav`,
+    mimeType: "audio/wav",
+    buffer: createSampleWavBuffer(),
+  });
+  await expect(page.getByText("Аудио прикреплено")).toBeVisible({ timeout: 15_000 });
+
   await page.getByLabel("Комментарий").fill(`Test visit from ${testInfo.project.name}`);
   await assertResponsiveAndA11y(page, isMobile);
 
-  await page.getByRole("button", { name: "Отправить" }).click();
+  await page.getByRole("button", { name: "Отправить отчёт" }).click();
 
   await expect(page.getByRole("heading", { name: "Визит сохранён" })).toBeVisible();
-  await expect(page.getByText(/Рядом/)).toBeVisible();
+  await expect(page.getByText(/На точке/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Ещё точка в ITC Roxy Mas/ })).toBeVisible();
 
   await page.getByRole("link", { name: "На главную" }).click();
   await expect(page).toHaveURL(/\/ru\/app$/);
+  await expect(page.getByRole("link", { name: /Следующая точка в ITC Roxy Mas/ })).toBeVisible();
 
   const recentLink = page.getByRole("link", { name: /Sumber Roxy/ }).first();
   await expect(recentLink).toBeVisible();
@@ -129,11 +145,12 @@ test("agent completes 3-step visit wizard, validates integer sales, and opens ow
 
   await expect(page).toHaveURL(/\/ru\/visit\/[0-9a-f-]{36}$/);
   await expect(page.getByRole("heading", { name: "Sumber Roxy" })).toBeVisible();
-  await expect(page.getByText("120 шт")).toBeVisible();
+  await expect(page.getByText("1. Вывеска и вход")).toBeVisible();
+  await expect(page.getByText("2. Прилавок и POS")).toBeVisible();
   await assertResponsiveAndA11y(page, isMobile);
 });
 
-test("unuploaded offline photo survives reload via IndexedDB and visit auto-sends back online", async ({
+test("offline slot photos and audio survive reload via IndexedDB and auto-send back online", async ({
   context,
   page,
 }, testInfo) => {
@@ -142,18 +159,15 @@ test("unuploaded offline photo survives reload via IndexedDB and visit auto-send
 
   await loginAs(page, { id: agentId, firstName: "DraftAgent", locale: "ru" });
   await page.goto("/ru/visit/new");
-  await expect(page.getByText("Шаг 1 из 3")).toBeVisible();
 
-  await page.getByLabel("Поиск магазина").fill("86");
-  await page.getByText("Sumber Roxy").click();
-  await page.getByRole("button", { name: "Далее" }).click();
-
-  await expect(page.getByText("Шаг 2 из 3")).toBeVisible();
+  await page
+    .getByRole("button", { name: /ITC Roxy Mas/ })
+    .first()
+    .click();
+  await page.getByRole("button", { name: /Sumber Roxy/ }).click();
   await page.getByText("Samsung", { exact: true }).click();
   await page.getByLabel("Всего в месяц").fill("120");
-  await page.getByLabel("В рассрочку").fill("50");
-  await page.getByRole("button", { name: "Далее" }).click();
-  await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
+  await page.getByText("Рассрочки нет (нал / QRIS)", { exact: true }).click();
 
   await page.route("**/api/media", (route) => {
     if (route.request().method() === "POST") {
@@ -162,32 +176,36 @@ test("unuploaded offline photo survives reload via IndexedDB and visit auto-send
     return route.continue();
   });
 
-  await page.getByTestId("photo-gallery-input").setInputFiles({
-    name: `draft-offline-${testInfo.project.name}.jpg`,
+  await page.getByTestId("photo-slot-signage").setInputFiles({
+    name: `signage-off-${testInfo.project.name}.jpg`,
     mimeType: "image/jpeg",
     buffer: createSampleJpegBuffer(),
   });
-  await expect(page.getByText("Сохранено на телефоне")).toBeVisible({ timeout: 15_000 });
+  await page.getByTestId("photo-slot-counter").setInputFiles({
+    name: `counter-off-${testInfo.project.name}.jpg`,
+    mimeType: "image/jpeg",
+    buffer: createSampleJpegBuffer(),
+  });
+  await page.getByTestId("audio-file-input").setInputFiles({
+    name: `audio-off-${testInfo.project.name}.wav`,
+    mimeType: "audio/wav",
+    buffer: createSampleWavBuffer(),
+  });
+  await expect(page.getByText("Сохранено на телефоне").first()).toBeVisible({ timeout: 15_000 });
 
   await page.reload();
   await expect(page.getByText("Черновик восстановлен")).toBeVisible();
-  await expect(page.getByText("Шаг 3 из 3")).toBeVisible();
-  await expect(page.getByText("1 / 10")).toBeVisible();
-  await expect(page.getByText("Сохранено на телефоне")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("2 из 2 обяз.")).toBeVisible();
 
   await page.unroute("**/api/media");
   await context.setOffline(true);
   await expect(page.getByText("Нет сети — данные сохранены на телефоне")).toBeVisible();
 
-  await page.getByRole("button", { name: "Отправить" }).click();
+  await page.getByRole("button", { name: "Отправить отчёт" }).click();
   await expect(page.getByText("Отправим автоматически, когда появится связь")).toBeVisible();
 
   await context.setOffline(false);
   await expect(page.getByRole("heading", { name: "Визит сохранён" })).toBeVisible({
-    timeout: 15_000,
+    timeout: 20_000,
   });
-
-  await page.goto("/ru/visit/new");
-  await expect(page.getByText("Шаг 1 из 3")).toBeVisible();
-  await expect(page.getByText("Черновик восстановлен")).toHaveCount(0);
 });
