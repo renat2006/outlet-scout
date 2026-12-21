@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml/badge.svg)](https://github.com/renat2006/outlet-scout/actions/workflows/ci.yml)
 [![Live App](https://img.shields.io/badge/Live_App-scout.renat.site-2453FF)](https://scout.renat.site/en)
-[![Video Demo](https://img.shields.io/badge/%E2%96%B6_Video_Demo-2m_33s_%C2%B7_1080p-0D0E11)](https://scout.renat.site/demo)
+[![Video Demo](https://img.shields.io/badge/%E2%96%B6_Video_Demo-2m_31s_%C2%B7_1080p-0D0E11)](https://scout.renat.site/demo)
 [![Telegram Bot](https://img.shields.io/badge/Telegram-@outlet__scout__bot-26A5E4)](https://t.me/outlet_scout_bot)
 [![Figma v2](https://img.shields.io/badge/Figma-Design_System_v2-0B0B0F)](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
 
@@ -13,28 +13,28 @@ Outlet Scout is a mobile-first web application for field scouting of smartphone 
 ![Outlet Scout — Operations Map & Mobile Field Wizard](./docs/assets/hero-overview.png)
 
 - **Live Production App:** [scout.renat.site/en](https://scout.renat.site/en) ([`/ru`](https://scout.renat.site/ru) · [`/id`](https://scout.renat.site/id))
-- **Product Demo Video (`2m 33s` · `1080p`):** [Watch in Browser](https://scout.renat.site/demo) · [Direct MP4](https://scout.renat.site/demo/outlet-scout-demo.mp4) · [Repo Copy](./docs/assets/outlet-scout-demo.mp4) · [Release `v1.0.0` Master](https://github.com/renat2006/outlet-scout/releases/tag/v1.0.0)
+- **Product Demo Video (`2m 31s` · `1080p`):** [Watch in Browser](https://scout.renat.site/demo) · [Direct MP4](https://scout.renat.site/demo/outlet-scout-demo.mp4) · [Repo Copy](./docs/assets/outlet-scout-demo.mp4)
 - **Telegram Sign-In Bot:** [@outlet_scout_bot](https://t.me/outlet_scout_bot)
 - **Product Design & CJM (Figma v2):** [Outlet Scout — Product Design](https://www.figma.com/design/DoS7Lu6RLlwOWghldlp7B9)
 - **Architecture & ADRs:** [docs/README.md](./docs/README.md)
 
 ---
 
-## Product Demo (2:33)
+## Product Demo (2:31 · v2 Keynote)
 
-[![Outlet Scout — Product Walkthrough (2m 33s · 1080p)](./docs/assets/demo-video-poster.png)](https://scout.renat.site/demo)
+[![Outlet Scout v2 — Product Keynote (2m 31s · 1080p)](./docs/assets/demo-video-poster.png)](https://scout.renat.site/demo)
 
-**[▶ Watch Interactive Player (`scout.renat.site/demo`)](https://scout.renat.site/demo)** · **[Direct `1080p` Stream](https://scout.renat.site/demo/outlet-scout-demo.mp4)** · **[Repository MP4 (`docs/assets/`)](./docs/assets/outlet-scout-demo.mp4)** · **[Studio Master (`v1.0.0` Release)](https://github.com/renat2006/outlet-scout/releases/download/v1.0.0/outlet-scout-demo-1080p-master.mp4)**
+**[▶ Watch Interactive Player (`scout.renat.site/demo`)](https://scout.renat.site/demo)** · **[Direct `1080p` Stream](https://scout.renat.site/demo/outlet-scout-demo.mp4)** · **[Repository MP4 (`docs/assets/`)](./docs/assets/outlet-scout-demo.mp4)**
 
-| Timestamp                                         | Flow                           | What is demonstrated                                                                                                                                                             |
-| :------------------------------------------------ | :----------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**`0:00`**](https://scout.renat.site/demo?t=0)   | **System Overview**            | How the mobile field wizard and desktop MapLibre operations console connect on the Jakarta pilot.                                                                                |
-| [**`0:17`**](https://scout.renat.site/demo?t=17)  | **Step 1 — Store & GPS**       | One-tap Telegram sign-in, GPS distance sorting, unvisited team coverage filter, multi-floor `ITC` search, map pin & 100 m duplicate guard.                                       |
-| [**`0:39`**](https://scout.renat.site/demo?t=39)  | **Step 2 — Volume & BNPL**     | Counter math (`Per day × 30`: `6/day -> 180/mo`), tri-state financing (`Available` / `Cash & QRIS` / `Not sure`), and 18 OJK services.                                           |
-| [**`1:00`**](https://scout.renat.site/demo?t=60)  | **Step 3 — Offline & Consent** | Speech dictation, `UU PDP` seller audio consent gate, dropped network inside a concrete mall, `IndexedDB` photo retention, and idempotent auto-send.                             |
-| [**`1:22`**](https://scout.renat.site/demo?t=82)  | **Lead Screening & CSV**       | Viewport-fitted MapLibre map, hollow unvisited rings (`○`), `150+ units/mo` + `No installments` lead filter by latest store report, and CSV export.                              |
-| [**`1:43`**](https://scout.renat.site/demo?t=103) | **Evidence & PostGIS GPS**     | `Sumber Roxy` drawer with `+40 pcs/mo` repeat-visit growth after onboarding Home Credit, full-size photo lightbox, streamed audio, and non-blocking `11 m` PostGIS verification. |
-| [**`2:06`**](https://scout.renat.site/demo?t=126) | **Zero-Code Geo & `i18n`**     | Adding `Surabaya` via a Google Maps URL without code, OJK financing catalog, Telegram team roles, and live `RU -> ID -> EN` switching.                                           |
+| Timestamp                                         | Act                             | What is demonstrated                                                                                                                                                  |
+| :------------------------------------------------ | :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**`0:00`**](https://scout.renat.site/demo?t=0)   | **Outlet Scout v2**             | Keynote opening: zero-gap field research with 100% auto-search instead of manual Google Maps links.                                                                   |
+| [**`0:08`**](https://scout.renat.site/demo?t=8)   | **GPS Mall & Live Auto-Search** | Auto-detected `ITC Roxy Mas` in 1 tap, known kiosk suggestions with Floor/Unit autofill, and live Streetfront POI auto-search (`Planet Gadget Condet`).               |
+| [**`0:28`**](https://scout.renat.site/demo?t=28)  | **Auto-Multibrand & 20 OJK**    | Typing `iBox` auto-selects `Apple`; picking 2 more brands derives `Multibrand · 3` automatically; monthly volume, quick `33%`, 20 OJK 2026 providers & `Cash / QRIS`. |
+| [**`0:49`**](https://scout.renat.site/demo?t=49)  | **Photo Slots & Mall Conveyor** | Concrete slots `1. Signage & entrance` + `2. Counter & POS`, 1-tap voice report, and **`Save & next in ITC Roxy Mas`** keeping Mall + Floor locked.                   |
+| [**`1:15`**](https://scout.renat.site/demo?t=75)  | **Instant Map & Spider-Rings**  | Auto-applying MapLibre filters (`150+ units/mo`, `No installments`, Mall filter), 4 co-located kiosks fanning into spider rings on zoom, and CSV export.              |
+| [**`1:37`**](https://scout.renat.site/demo?t=97)  | **Slot Evidence & Review Flow** | `Sumber Roxy` `+40 pcs/mo` repeat growth, slot-tagged photo lightbox, HTTP `206` voice stream, PostGIS `11 m`, and 1-click **`Verified & next →`**.                   |
+| [**`2:02`**](https://scout.renat.site/demo?t=122) | **Zero-Code Auto-Discovery**    | `12 Malls · 10 stores · 20 OJK`, live city auto-search (`Surabaya` in 3 languages + coordinates/bbox), 1-click OSM scraping, and live `RU · ID · EN`.                 |
 
 ---
 
