@@ -26,15 +26,15 @@ Outlet Scout adalah aplikasi web _mobile-first_ untuk kunjungan lapangan (_field
 
 **[▶ Buka Pemutar Interaktif (`scout.renat.site/demo`)](https://scout.renat.site/demo)** · **[Stream `1080p` Langsung](https://scout.renat.site/demo/outlet-scout-demo.mp4)** · **[Berkas di Repo (`docs/assets/`)](./docs/assets/outlet-scout-demo.mp4)**
 
-| Waktu                                             | Bab                            | Yang ditunjukkan                                                                                                                                            |
-| :------------------------------------------------ | :----------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**`0:00`**](https://scout.renat.site/demo?t=0)   | **Outlet Scout v2**            | Riset lapangan tanpa celah data dengan pencarian otomatis 100% — tanpa menempel tautan Google Maps.                                                         |
-| [**`0:08`**](https://scout.renat.site/demo?t=8)   | **Mal GPS & Pencarian POI**    | Deteksi otomatis `ITC Roxy Mas` dalam 1 ketukan, saran kios lengkap lantai/unit, dan pencarian langsung toko pinggir jalan (`Planet Gadget Condet`).        |
-| [**`0:28`**](https://scout.renat.site/demo?t=28)  | **Multibrand Otomatis & OJK**  | Mengetik `iBox` otomatis memilih `Apple`; menambah 2 merek otomatis menjadi `Multibrand · 3`; penjualan bulanan, `33%`, 20 layanan OJK 2026 & `Tunai/QRIS`. |
-| [**`0:49`**](https://scout.renat.site/demo?t=49)  | **Slot Foto & Konveyor Mal**   | Slot wajib `1. Papan nama` + `2. Kasir/POS`, laporan suara 1 ketukan, dan **`Simpan & lanjut di ITC Roxy Mas`** (Mal & lantai tetap terkunci).              |
-| [**`1:15`**](https://scout.renat.site/demo?t=75)  | **Peta Instan & Spider-Ring**  | Filter MapLibre instan (`150+ unit/bln`, `Tanpa cicilan`, filter Mal), 4 kios dalam satu mal menyebar melingkar saat diperbesar, dan ekspor CSV.            |
-| [**`1:37`**](https://scout.renat.site/demo?t=97)  | **Bukti Slot & Tinjau Cepat**  | Pertumbuhan `Sumber Roxy` `+40 unit/bln`, penampil foto berlabel slot, audio HTTP `206`, PostGIS `11 m`, dan tombol **`Terverifikasi & lanjut →`**.         |
-| [**`2:02`**](https://scout.renat.site/demo?t=122) | **Ekspansi & Penemuan OSM**    | `12 Mal · 10 toko · 20 OJK`, pencarian kota langsung (`Surabaya` 3 bahasa + koordinat/bbox), tombol penemuan OSM, dan pergantian `RU · ID · EN`.            |
+| Waktu                                             | Bab                           | Yang ditunjukkan                                                                                                                                            |
+| :------------------------------------------------ | :---------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**`0:00`**](https://scout.renat.site/demo?t=0)   | **Outlet Scout v2**           | Riset lapangan tanpa celah data dengan pencarian otomatis 100% — tanpa menempel tautan Google Maps.                                                         |
+| [**`0:08`**](https://scout.renat.site/demo?t=8)   | **Mal GPS & Pencarian POI**   | Deteksi otomatis `ITC Roxy Mas` dalam 1 ketukan, saran kios lengkap lantai/unit, dan pencarian langsung toko pinggir jalan (`Planet Gadget Condet`).        |
+| [**`0:28`**](https://scout.renat.site/demo?t=28)  | **Multibrand Otomatis & OJK** | Mengetik `iBox` otomatis memilih `Apple`; menambah 2 merek otomatis menjadi `Multibrand · 3`; penjualan bulanan, `33%`, 20 layanan OJK 2026 & `Tunai/QRIS`. |
+| [**`0:49`**](https://scout.renat.site/demo?t=49)  | **Slot Foto & Konveyor Mal**  | Slot wajib `1. Papan nama` + `2. Kasir/POS`, laporan suara 1 ketukan, dan **`Simpan & lanjut di ITC Roxy Mas`** (Mal & lantai tetap terkunci).              |
+| [**`1:15`**](https://scout.renat.site/demo?t=75)  | **Peta Instan & Spider-Ring** | Filter MapLibre instan (`150+ unit/bln`, `Tanpa cicilan`, filter Mal), 4 kios dalam satu mal menyebar melingkar saat diperbesar, dan ekspor CSV.            |
+| [**`1:37`**](https://scout.renat.site/demo?t=97)  | **Bukti Slot & Tinjau Cepat** | Pertumbuhan `Sumber Roxy` `+40 unit/bln`, penampil foto berlabel slot, audio HTTP `206`, PostGIS `11 m`, dan tombol **`Terverifikasi & lanjut →`**.         |
+| [**`2:02`**](https://scout.renat.site/demo?t=122) | **Ekspansi & Penemuan OSM**   | `12 Mal · 10 toko · 20 OJK`, pencarian kota langsung (`Surabaya` 3 bahasa + koordinat/bbox), tombol penemuan OSM, dan pergantian `RU · ID · EN`.            |
 
 ---
 

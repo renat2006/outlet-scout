@@ -26,15 +26,15 @@ Outlet Scout is a mobile-first web application for field scouting of smartphone 
 
 **[▶ Watch Interactive Player (`scout.renat.site/demo`)](https://scout.renat.site/demo)** · **[Direct `1080p` Stream](https://scout.renat.site/demo/outlet-scout-demo.mp4)** · **[Repository MP4 (`docs/assets/`)](./docs/assets/outlet-scout-demo.mp4)**
 
-| Timestamp                                         | Act                            | What is demonstrated                                                                                                                                      |
-| :------------------------------------------------ | :----------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [**`0:00`**](https://scout.renat.site/demo?t=0)   | **Outlet Scout v2**            | Keynote opening: zero-gap field research with 100% auto-search instead of manual Google Maps links.                                                       |
-| [**`0:08`**](https://scout.renat.site/demo?t=8)   | **GPS Mall & Live Auto-Search** | Auto-detected `ITC Roxy Mas` in 1 tap, known kiosk suggestions with Floor/Unit autofill, and live Streetfront POI auto-search (`Planet Gadget Condet`).   |
-| [**`0:28`**](https://scout.renat.site/demo?t=28)  | **Auto-Multibrand & 20 OJK**   | Typing `iBox` auto-selects `Apple`; picking 2 more brands derives `Multibrand · 3` automatically; monthly volume, quick `33%`, 20 OJK 2026 providers & `Cash / QRIS`. |
-| [**`0:49`**](https://scout.renat.site/demo?t=49)  | **Photo Slots & Mall Conveyor** | Concrete slots `1. Signage & entrance` + `2. Counter & POS`, 1-tap voice report, and **`Save & next in ITC Roxy Mas`** keeping Mall + Floor locked.       |
-| [**`1:15`**](https://scout.renat.site/demo?t=75)  | **Instant Map & Spider-Rings** | Auto-applying MapLibre filters (`150+ units/mo`, `No installments`, Mall filter), 4 co-located kiosks fanning into spider rings on zoom, and CSV export.  |
-| [**`1:37`**](https://scout.renat.site/demo?t=97)  | **Slot Evidence & Review Flow** | `Sumber Roxy` `+40 pcs/mo` repeat growth, slot-tagged photo lightbox, HTTP `206` voice stream, PostGIS `11 m`, and 1-click **`Verified & next →`**.       |
-| [**`2:02`**](https://scout.renat.site/demo?t=122) | **Zero-Code Auto-Discovery**   | `12 Malls · 10 stores · 20 OJK`, live city auto-search (`Surabaya` in 3 languages + coordinates/bbox), 1-click OSM scraping, and live `RU · ID · EN`.     |
+| Timestamp                                         | Act                             | What is demonstrated                                                                                                                                                  |
+| :------------------------------------------------ | :------------------------------ | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [**`0:00`**](https://scout.renat.site/demo?t=0)   | **Outlet Scout v2**             | Keynote opening: zero-gap field research with 100% auto-search instead of manual Google Maps links.                                                                   |
+| [**`0:08`**](https://scout.renat.site/demo?t=8)   | **GPS Mall & Live Auto-Search** | Auto-detected `ITC Roxy Mas` in 1 tap, known kiosk suggestions with Floor/Unit autofill, and live Streetfront POI auto-search (`Planet Gadget Condet`).               |
+| [**`0:28`**](https://scout.renat.site/demo?t=28)  | **Auto-Multibrand & 20 OJK**    | Typing `iBox` auto-selects `Apple`; picking 2 more brands derives `Multibrand · 3` automatically; monthly volume, quick `33%`, 20 OJK 2026 providers & `Cash / QRIS`. |
+| [**`0:49`**](https://scout.renat.site/demo?t=49)  | **Photo Slots & Mall Conveyor** | Concrete slots `1. Signage & entrance` + `2. Counter & POS`, 1-tap voice report, and **`Save & next in ITC Roxy Mas`** keeping Mall + Floor locked.                   |
+| [**`1:15`**](https://scout.renat.site/demo?t=75)  | **Instant Map & Spider-Rings**  | Auto-applying MapLibre filters (`150+ units/mo`, `No installments`, Mall filter), 4 co-located kiosks fanning into spider rings on zoom, and CSV export.              |
+| [**`1:37`**](https://scout.renat.site/demo?t=97)  | **Slot Evidence & Review Flow** | `Sumber Roxy` `+40 pcs/mo` repeat growth, slot-tagged photo lightbox, HTTP `206` voice stream, PostGIS `11 m`, and 1-click **`Verified & next →`**.                   |
+| [**`2:02`**](https://scout.renat.site/demo?t=122) | **Zero-Code Auto-Discovery**    | `12 Malls · 10 stores · 20 OJK`, live city auto-search (`Surabaya` in 3 languages + coordinates/bbox), 1-click OSM scraping, and live `RU · ID · EN`.                 |
 
 ---
 
